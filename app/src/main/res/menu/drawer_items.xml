@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group
+        android:id="@+id/menu_main_group"
+        android:checkableBehavior="single" />
+    <group
+        android:id="@+id/menu_tabs_group"
+        android:title="@string/your_space"
+        android:checkableBehavior="single" />
+    <group
+        android:id="@+id/menu_kiosks_group"
+        android:title="@string/explore" />
+    <group android:id="@+id/menu_options_about_group" />
+</menu>

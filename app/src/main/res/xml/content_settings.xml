@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="@string/content">
+
+    <ListPreference
+        android:defaultValue="@string/default_localization_key"
+        android:entries="@array/app_language_name"
+        android:entryValues="@array/app_language_code"
+        android:key="@string/app_language_key"
+        android:title="@string/app_language_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <Preference
+        android:key="@string/app_language_android_13_and_up_key"
+        android:title="@string/app_language_title"
+        app:iconSpaceReserved="false"
+        app:isPreferenceVisible="false"
+        app:singleLineTitle="false" />
+
+    <ListPreference
+        android:defaultValue="@string/default_localization_key"
+        android:entries="@array/language_names"
+        android:entryValues="@array/language_codes"
+        android:key="@string/content_language_key"
+        android:title="@string/content_language_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <ListPreference
+        android:defaultValue="@string/default_localization_key"
+        android:entries="@array/country_names"
+        android:entryValues="@array/country_codes"
+        android:key="@string/content_country_key"
+        android:title="@string/default_content_country_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <PreferenceCategory
+        android:title="@string/home_page"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/show_subscriptions_on_home_key"
+            android:summary="@string/show_subscriptions_on_home_summary"
+            android:title="@string/show_subscriptions_on_home_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/show_playlists_on_home_key"
+            android:summary="@string/show_playlists_on_home_summary"
+            android:title="@string/show_playlists_on_home_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+    </PreferenceCategory>
+
+    <ListPreference
+        android:defaultValue="@string/image_quality_default"
+        android:entries="@array/image_quality_description"
+        android:entryValues="@array/image_quality_values"
+        android:key="@string/image_quality_key"
+        android:summary="@string/image_quality_summary"
+        android:title="@string/image_quality_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+</PreferenceScreen>

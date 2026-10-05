@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip behind each home tab: grey when idle, inverted (text colour) when selected.
+     The inset leaves gaps between chips and keeps them shorter than the tab row. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="4dp"
+    android:insetTop="10dp"
+    android:insetRight="4dp"
+    android:insetBottom="10dp">
+    <selector>
+        <item android:state_selected="true">
+            <shape>
+                <solid android:color="?attr/colorOnSurface" />
+                <corners android:radius="8dp" />
+            </shape>
+        </item>
+        <item>
+            <shape>
+                <solid android:color="?attr/card_item_contrast_color" />
+                <corners android:radius="8dp" />
+            </shape>
+        </item>
+    </selector>
+</inset>

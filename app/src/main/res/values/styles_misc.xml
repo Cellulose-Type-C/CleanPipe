@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Follows service's primary color -->
+    <style name="ServiceColoredButton" parent="Widget.AppCompat.Button.Colored">
+        <item name="colorButtonNormal">?attr/colorPrimary</item>
+        <item name="android:textColor">@color/subscribe_text_color</item>
+        <item name="colorControlHighlight">@color/dark_ripple_color</item>
+    </style>
+
+
+    <!--File picker styles-->
+    <style name="FilePickerThemeLight" parent="NNF_BaseTheme.Light">
+        <item name="colorPrimary">@color/calm_light_accent</item>
+        <item name="colorPrimaryDark">@color/calm_light_accent</item>
+        <item name="colorAccent">@color/light_settings_accent_color</item>
+
+        <item name="actionColor">@color/white</item>
+        <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
+
+        <item name="android:windowBackground">@color/light_background_color</item>
+        <item name="nnf_separator_color">@color/light_separator_color</item>
+
+        <item name="alertDialogTheme">@style/FilePickerAlertDialogThemeLight</item>
+    </style>
+
+    <style name="FilePickerThemeDark" parent="NNF_BaseTheme">
+        <item name="colorPrimary">@color/calm_dark_accent</item>
+        <item name="colorPrimaryDark">@color/calm_dark_accent</item>
+        <item name="colorAccent">@color/dark_settings_accent_color</item>
+
+        <item name="actionColor">@color/white</item>
+        <item name="nnf_toolbarTheme">@style/ToolbarTheme</item>
+
+        <item name="android:windowBackground">@color/dark_background_color</item>
+        <item name="nnf_separator_color">@color/black_separator_color</item>
+
+        <item name="alertDialogTheme">@style/FilePickerAlertDialogThemeDark</item>
+    </style>
+
+    <style name="FilePickerAlertDialogThemeLight" parent="Theme.AppCompat.DayNight.Dialog.Alert">
+        <item name="colorPrimary">@color/calm_light_accent</item>
+        <item name="colorPrimaryDark">@color/calm_light_accent</item>
+        <item name="colorAccent">@color/light_settings_accent_color</item>
+    </style>
+
+    <style name="FilePickerAlertDialogThemeDark" parent="Theme.AppCompat.DayNight.Dialog.Alert">
+        <item name="colorPrimary">@color/calm_dark_accent</item>
+        <item name="colorPrimaryDark">@color/calm_dark_accent</item>
+        <item name="colorAccent">@color/dark_settings_accent_color</item>
+    </style>
+
+    <style name="PlayQueueItemTextTheme">
+        <item name="android:textAppearanceLarge">@style/PlayQueueItemTitle</item>
+        <item name="android:textAppearanceSmall">@style/PlayQueueItemSubtitle</item>
+    </style>
+
+    <style name="PlayQueueItemTitle" parent="TextAppearance.AppCompat.Large">
+        <item name="android:textColor">@color/white</item>
+    </style>
+    <style name="PlayQueueItemSubtitle" parent="TextAppearance.AppCompat.Small">
+        <item name="android:textColor">@color/white_secondary</item>
+    </style>
+
+    <style name="FloatingActionButtonTheme" parent="Widget.Design.FloatingActionButton">
+        <item name="tint">@color/white</item>
+    </style>
+
+    <style name="DarkPopupMenu" parent="ThemeOverlay.AppCompat.Dark.ActionBar" />
+
+    <!-- Toolbars sit flat on the page background, so their content follows actionColor
+         (the primary text colour in the app themes, white in the file picker). -->
+    <style name="ToolbarTheme" parent="ThemeOverlay.AppCompat.ActionBar">
+        <item name="popupTheme">@style/ToolbarPopupTheme</item>
+        <item name="colorControlNormal">?attr/actionColor</item>
+        <item name="android:textColorPrimary">?attr/actionColor</item>
+        <item name="android:textColorSecondary">?attr/actionColor</item>
+        <item name="tint">?attr/actionColor</item>
+        <item name="iconTint">?attr/actionColor</item>
+    </style>
+    <style name="ToolbarPopupTheme" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
+        <item name="tint">@color/contrastColor</item>
+    </style>
+    <style name="ContrastToolbarTheme" parent="ThemeOverlay.AppCompat.DayNight.ActionBar">
+        <item name="popupTheme">@style/ToolbarPopupTheme</item>
+        <item name="android:textColorPrimary">@color/contrastColor</item>
+        <item name="android:textColorSecondary">@color/contrastColor</item>
+        <item name="tint">@color/contrastColor</item>
+        <item name="iconTint">@color/contrastColor</item>
+        <item name="toolbarSearchColor">@color/contrastColor</item>
+    </style>
+
+    <style name="WhiteTintTheme">
+        <item name="tint">@color/white</item>
+        <item name="iconTint">@color/white</item>
+    </style>
+    <style name="ContrastTintTheme">
+        <item name="tint">@color/contrastColor</item>
+        <item name="iconTint">@color/contrastColor</item>
+    </style>
+
+    <style name="ToolbarSearchInputTheme">
+        <item name="colorPrimary">?attr/toolbarSearchColor</item>
+        <item name="colorPrimaryDark">?attr/toolbarSearchColor</item>
+        <item name="colorAccent">?attr/toolbarSearchColor</item>
+    </style>
+
+    <!-- Text scale for list items: medium-weight titles, quieter secondary metadata -->
+    <style name="TextAppearance.CleanPipe.ItemTitle" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.CleanPipe.FeedTitle" parent="TextAppearance.CleanPipe.ItemTitle">
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="TextAppearance.CleanPipe.Chip" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
+    <style name="TextAppearance.CleanPipe.ActionLabel" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+    </style>
+
+    <style name="TextAppearance.CleanPipe.NavLabel" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="TextAppearance.CleanPipe.ItemMeta" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+    </style>
+
+    <style name="CircularImageView">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="RoundedImageView">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+</resources>

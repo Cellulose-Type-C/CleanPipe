@@ -15,6 +15,7 @@ public class MainSettingsFragment extends BasePreferenceFragment {
     @Override
     public void onCreatePreferences(final Bundle savedInstanceState, final String rootKey) {
         addPreferencesFromResourceRegistry();
+        requirePreference(R.string.debug_pref_screen_key).setVisible(DEBUG);
 
         setHasOptionsMenu(true); // Otherwise onCreateOptionsMenu is not called
     }

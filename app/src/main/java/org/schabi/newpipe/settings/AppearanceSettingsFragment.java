@@ -1,9 +1,6 @@
 package org.schabi.newpipe.settings;
 
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.widget.Toast;
 
 import androidx.core.app.ActivityCompat;
@@ -64,19 +61,6 @@ public class AppearanceSettingsFragment extends BasePreferenceFragment {
             }
             return false;
         });
-    }
-
-    @Override
-    public boolean onPreferenceTreeClick(final Preference preference) {
-        if (getString(R.string.caption_settings_key).equals(preference.getKey())) {
-            try {
-                startActivity(new Intent(Settings.ACTION_CAPTIONING_SETTINGS));
-            } catch (final ActivityNotFoundException e) {
-                Toast.makeText(getActivity(), R.string.general_error, Toast.LENGTH_SHORT).show();
-            }
-        }
-
-        return super.onPreferenceTreeClick(preference);
     }
 
     private void applyThemeChange(final String beginningThemeKey,

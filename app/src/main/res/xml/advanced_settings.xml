@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:title="@string/advanced_options_title">
+    android:title="@string/advanced_settings">
 
     <PreferenceCategory android:title="@string/content">
         <MultiSelectListPreference
@@ -11,16 +11,6 @@
             android:key="@string/show_channel_tabs_key"
             android:summary="@string/show_channel_tabs_summary"
             android:title="@string/show_channel_tabs" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/show_age_restricted_content"
-            android:summary="@string/show_age_restricted_content_summary"
-            android:title="@string/show_age_restricted_content_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/youtube_restricted_mode_enabled"
-            android:summary="@string/youtube_restricted_mode_enabled_summary"
-            android:title="@string/youtube_restricted_mode_enabled_title" />
         <MultiSelectListPreference
             android:defaultValue="@array/show_search_suggestions_value_list"
             android:entries="@array/show_search_suggestions_description_list"
@@ -39,14 +29,9 @@
             android:title="@string/show_next_and_similar_title" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
-            android:key="@string/show_meta_info_key"
-            android:summary="@string/show_meta_info_summary"
-            android:title="@string/show_meta_info_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="@string/enable_channel_hide_gesture_key"
-            android:summary="@string/enable_channel_hide_gesture_summary"
-            android:title="@string/enable_channel_hide_gesture_title" />
+            android:key="@string/show_hold_to_append_key"
+            android:summary="@string/show_hold_to_append_summary"
+            android:title="@string/show_hold_to_append_title" />
         <org.schabi.newpipe.settings.custom.DurationListPreference
             android:defaultValue="@string/feed_update_threshold_default_value"
             android:entries="@array/feed_update_threshold_options"
@@ -68,97 +53,7 @@
             android:title="@string/feed_fetch_channel_tabs" />
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/settings_category_downloads_title">
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/downloads_storage_ask"
-            android:summary="@string/downloads_storage_ask_summary"
-            android:title="@string/downloads_storage_ask_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="@string/storage_use_saf"
-            android:summary="@string/downloads_storage_use_saf_summary"
-            android:title="@string/downloads_storage_use_saf_title" />
-        <ListPreference
-            android:defaultValue="@string/default_file_charset_value"
-            android:entries="@array/settings_filename_charset_name"
-            android:entryValues="@array/settings_filename_charset"
-            android:key="@string/settings_file_charset_key"
-            android:title="@string/settings_file_charset_title"
-            app:useSimpleSummaryProvider="true" />
-        <EditTextPreference
-            android:defaultValue="@string/settings_file_replacement_character_default_value"
-            android:key="@string/settings_file_replacement_character_key"
-            android:summary="@string/settings_file_replacement_character_summary"
-            android:title="@string/settings_file_replacement_character_title" />
-        <ListPreference
-            android:defaultValue="@string/downloads_maximum_retry_default"
-            android:entries="@array/downloads_maximum_retry_list"
-            android:entryValues="@array/downloads_maximum_retry_list"
-            android:key="@string/downloads_maximum_retry"
-            android:summary="@string/max_retry_desc"
-            android:title="@string/max_retry_msg" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/downloads_cross_network"
-            android:summary="@string/pause_downloads_on_mobile_desc"
-            android:title="@string/pause_downloads_on_mobile" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="@string/downloads_queue_limit"
-            android:summary="@string/enable_queue_limit_desc"
-            android:title="@string/enable_queue_limit" />
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/settings_category_appearance_title">
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="@string/show_hold_to_append_key"
-            android:summary="@string/show_hold_to_append_summary"
-            android:title="@string/show_hold_to_append_title" />
-        <ListPreference
-            android:defaultValue="@string/tablet_mode_auto_key"
-            android:entries="@array/tablet_mode_description"
-            android:entryValues="@array/tablet_mode_values"
-            android:key="@string/tablet_mode_key"
-            android:title="@string/tablet_mode_title"
-            app:useSimpleSummaryProvider="true" />
-        <Preference
-            android:key="@string/caption_settings_key"
-            android:summary="@string/caption_setting_description"
-            android:title="@string/caption_setting_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/main_tabs_position_key"
-            android:summary="@string/main_tabs_position_summary"
-            android:title="@string/main_tabs_position_title" />
-    </PreferenceCategory>
-
     <PreferenceCategory android:title="@string/settings_category_video_audio_title">
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/play_mode_library_only_key"
-            android:summary="@string/play_mode_library_only_summary"
-            android:title="@string/play_mode_library_only" />
-        <ListPreference
-            android:defaultValue="@string/default_popup_resolution_value"
-            android:entries="@array/resolution_list_description"
-            android:entryValues="@array/resolution_list_values"
-            android:key="@string/default_popup_resolution_key"
-            android:title="@string/default_popup_resolution_title"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/show_higher_resolutions_key"
-            android:summary="@string/show_higher_resolutions_summary"
-            android:title="@string/show_higher_resolutions_title" />
-        <ListPreference
-            android:defaultValue="@string/default_video_format_value"
-            android:entries="@array/video_format_description_list"
-            android:entryValues="@array/video_format_values_list"
-            android:key="@string/default_video_format_key"
-            android:title="@string/default_video_format_title"
-            app:useSimpleSummaryProvider="true" />
         <ListPreference
             android:defaultValue="@string/default_audio_format_value"
             android:entries="@array/audio_format_description_list"
@@ -176,11 +71,13 @@
             android:key="@string/prefer_descriptive_audio_key"
             android:summary="@string/prefer_descriptive_audio_summary"
             android:title="@string/prefer_descriptive_audio_title" />
-        <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.ExoPlayerSettingsFragment"
-            android:key="@string/exoplayer_settings_key"
-            android:summary="@string/settings_category_exoplayer_summary"
-            android:title="@string/settings_category_exoplayer_title" />
+        <ListPreference
+            android:defaultValue="@string/preferred_open_action_default"
+            android:entries="@array/preferred_open_action_description_list"
+            android:entryValues="@array/preferred_open_action_values_list"
+            android:key="@string/preferred_open_action_key"
+            android:summary="@string/preferred_open_action_settings_summary"
+            android:title="@string/preferred_open_action_settings_title" />
         <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="@string/use_external_video_player_key"
@@ -195,63 +92,6 @@
             android:key="@string/show_play_with_kodi_key"
             android:summary="@string/show_play_with_kodi_summary"
             android:title="@string/show_play_with_kodi_title" />
-        <ListPreference
-            android:defaultValue="seekbar_preview_thumbnail_high_quality"
-            android:entries="@array/seekbar_preview_thumbnail_type_description"
-            android:entryValues="@array/seekbar_preview_thumbnail_type_key"
-            android:key="@string/seekbar_preview_thumbnail_key"
-            android:title="@string/seekbar_preview_thumbnail_title"
-            app:useSimpleSummaryProvider="true" />
-        <ListPreference
-            android:defaultValue="@string/preferred_open_action_default"
-            android:entries="@array/preferred_open_action_description_list"
-            android:entryValues="@array/preferred_open_action_values_list"
-            android:key="@string/preferred_open_action_key"
-            android:summary="@string/preferred_open_action_settings_summary"
-            android:title="@string/preferred_open_action_settings_title" />
-        <ListPreference
-            android:defaultValue="@string/minimize_on_exit_value"
-            android:entries="@array/minimize_on_exit_action_description"
-            android:entryValues="@array/minimize_on_exit_action_key"
-            android:key="@string/minimize_on_exit_key"
-            android:summary="@string/minimize_on_exit_summary"
-            android:title="@string/minimize_on_exit_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/start_main_player_fullscreen_key"
-            android:summary="@string/start_main_player_fullscreen_summary"
-            android:title="@string/start_main_player_fullscreen_title" />
-        <ListPreference
-            android:defaultValue="@string/autoplay_value"
-            android:entries="@array/autoplay_type_description"
-            android:entryValues="@array/autoplay_type_key"
-            android:key="@string/autoplay_key"
-            android:summary="@string/autoplay_summary"
-            android:title="@string/autoplay_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/auto_queue_key"
-            android:summary="@string/auto_queue_summary"
-            android:title="@string/auto_queue_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/resume_on_audio_focus_gain_key"
-            android:summary="@string/resume_on_audio_focus_gain_summary"
-            android:title="@string/resume_on_audio_focus_gain_title" />
-        <ListPreference
-            android:defaultValue="@string/default_left_gesture_control_value"
-            android:entries="@array/left_gesture_control_description"
-            android:entryValues="@array/left_gesture_control_values"
-            android:key="@string/left_gesture_control_key"
-            android:summary="@string/left_gesture_control_summary"
-            android:title="@string/left_gesture_control_title" />
-        <ListPreference
-            android:defaultValue="@string/default_right_gesture_control_value"
-            android:entries="@array/right_gesture_control_description"
-            android:entryValues="@array/right_gesture_control_values"
-            android:key="@string/right_gesture_control_key"
-            android:summary="@string/right_gesture_control_summary"
-            android:title="@string/right_gesture_control_title" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="@string/popup_remember_size_pos_key"
@@ -259,71 +99,18 @@
             android:title="@string/popup_remember_size_pos_title" />
         <SwitchPreferenceCompat
             android:defaultValue="false"
-            android:key="@string/use_inexact_seek_key"
-            android:summary="@string/use_inexact_seek_summary"
-            android:title="@string/use_inexact_seek_title" />
-        <ListPreference
-            android:defaultValue="@string/seek_duration_default_value"
-            android:entries="@array/seek_duration_description"
-            android:entryValues="@array/seek_duration_value"
-            android:key="@string/seek_duration_key"
-            android:title="@string/seek_duration_title"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="@string/clear_queue_confirmation_key"
-            android:summary="@string/clear_queue_confirmation_summary"
-            android:title="@string/clear_queue_confirmation_title" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
             android:key="@string/ignore_hardware_media_buttons_key"
             android:summary="@string/ignore_hardware_media_buttons_summary"
             android:title="@string/ignore_hardware_media_buttons_title" />
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/settings_category_history_title">
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="@string/enable_playback_state_lists_key"
-            android:summary="@string/enable_playback_state_lists_summary"
-            android:title="@string/enable_playback_state_lists_title" />
-        <Preference
-            android:key="@string/metadata_cache_wipe_key"
-            android:summary="@string/metadata_cache_wipe_summary"
-            android:title="@string/metadata_cache_wipe_title" />
-        <Preference
-            android:key="@string/clear_playback_states_key"
-            android:summary="@string/clear_playback_states_summary"
-            android:title="@string/clear_playback_states_title" />
-        <Preference
-            android:key="@string/clear_cookie_key"
-            android:summary="@string/clear_cookie_summary"
-            android:title="@string/clear_cookie_title" />
-    </PreferenceCategory>
-
-    <PreferenceCategory android:title="@string/notifications">
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.settings.PlayerNotificationSettingsFragment"
             android:key="@string/player_notification_screen_key"
             android:summary="@string/settings_category_player_notification_summary"
             android:title="@string/settings_category_player_notification_title" />
-        <org.schabi.newpipe.settings.custom.DurationListPreference
-            android:defaultValue="@string/streams_notifications_interval_default"
-            android:entries="@array/streams_notifications_interval_description"
-            android:entryValues="@array/streams_notifications_interval_values"
-            android:key="@string/streams_notifications_interval_key"
-            android:title="@string/streams_notifications_interval_title"
-            app:useSimpleSummaryProvider="true" />
-        <ListPreference
-            android:defaultValue="@string/streams_notifications_network_default"
-            android:entries="@array/streams_notifications_network_description"
-            android:entryValues="@array/streams_notifications_network_values"
-            android:key="@string/streams_notifications_network_key"
-            android:title="@string/streams_notifications_network_title"
-            app:useSimpleSummaryProvider="true" />
-        <Preference
-            android:fragment="org.schabi.newpipe.settings.notifications.NotificationModeConfigFragment"
-            android:key="@string/streams_notifications_channels_key"
-            android:title="@string/channels" />
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.settings.ExoPlayerSettingsFragment"
+            android:key="@string/exoplayer_settings_key"
+            android:summary="@string/settings_category_exoplayer_summary"
+            android:title="@string/settings_category_exoplayer_title" />
     </PreferenceCategory>
 </PreferenceScreen>

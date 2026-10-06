@@ -22,4 +22,68 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false"
         app:useSimpleSummaryProvider="true" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="@string/show_higher_resolutions_key"
+        android:summary="@string/show_higher_resolutions_summary"
+        android:title="@string/show_higher_resolutions_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <ListPreference
+        android:defaultValue="@string/default_video_format_value"
+        android:entries="@array/video_format_description_list"
+        android:entryValues="@array/video_format_values_list"
+        android:key="@string/default_video_format_key"
+        android:title="@string/default_video_format_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <ListPreference
+        android:defaultValue="@string/autoplay_value"
+        android:entries="@array/autoplay_type_description"
+        android:entryValues="@array/autoplay_type_key"
+        android:key="@string/autoplay_key"
+        android:summary="@string/autoplay_summary"
+        android:title="@string/autoplay_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="@string/auto_queue_key"
+        android:summary="@string/auto_queue_summary"
+        android:title="@string/auto_queue_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <ListPreference
+        android:defaultValue="@string/seek_duration_default_value"
+        android:entries="@array/seek_duration_description"
+        android:entryValues="@array/seek_duration_value"
+        android:key="@string/seek_duration_key"
+        android:title="@string/seek_duration_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="@string/use_inexact_seek_key"
+        android:summary="@string/use_inexact_seek_summary"
+        android:title="@string/use_inexact_seek_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <ListPreference
+        android:defaultValue="@string/default_popup_resolution_value"
+        android:entries="@array/resolution_list_description"
+        android:entryValues="@array/resolution_list_values"
+        android:key="@string/default_popup_resolution_key"
+        android:title="@string/default_popup_resolution_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
 </PreferenceScreen>

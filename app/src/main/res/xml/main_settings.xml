@@ -67,10 +67,18 @@
             app:iconSpaceReserved="false" />
 
         <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.AdvancedSettingsFragment"
+            android:fragment="org.schabi.newpipe.settings.AdvancedOptionsFragment"
             android:icon="@drawable/ic_settings"
             android:summary="@string/advanced_settings_summary"
             android:title="@string/advanced_settings"
             app:iconSpaceReserved="false" />
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.settings.DebugSettingsFragment"
+            android:icon="@drawable/ic_bug_report"
+            android:key="@string/debug_pref_screen_key"
+            android:title="@string/settings_category_debug_title"
+            app:iconSpaceReserved="false"
+            app:isPreferenceVisible="false" />
     </PreferenceCategory>
 </PreferenceScreen>

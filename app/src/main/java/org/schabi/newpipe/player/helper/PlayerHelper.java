@@ -203,11 +203,6 @@ public final class PlayerHelper {
     // endregion
     // region Resolution
 
-    public static boolean isResumeAfterAudioFocusGain(@NonNull final Context context) {
-        return getPreferences(context)
-                .getBoolean(context.getString(R.string.resume_on_audio_focus_gain_key), false);
-    }
-
     public static String getActionForRightGestureSide(@NonNull final Context context) {
         return getPreferences(context)
                 .getString(context.getString(R.string.right_gesture_control_key),

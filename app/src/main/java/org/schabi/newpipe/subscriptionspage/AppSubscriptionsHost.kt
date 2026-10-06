@@ -3,8 +3,10 @@ package org.schabi.newpipe.subscriptionspage
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.edit
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
+import androidx.preference.PreferenceManager
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
@@ -44,6 +46,7 @@ import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
+import org.schabi.newpipe.local.feed.notifications.NotificationWorker
 import org.schabi.newpipe.local.subscription.FeedGroupIcon
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 import org.schabi.newpipe.local.subscription.workers.SubscriptionExportWorker
@@ -100,6 +103,13 @@ class AppSubscriptionsHost(
     override suspend fun setNotifications(channel: Channel, enabled: Boolean) {
         val mode = if (enabled) NotificationMode.ENABLED else NotificationMode.DISABLED
         subscriptions.updateNotificationMode(channel.serviceId, channel.url, mode).await()
+        // A bell means nothing while new-video notifications are off, so ringing one turns them on.
+        val notificationsKey = app.getString(R.string.enable_streams_notifications)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+        if (enabled && !prefs.getBoolean(notificationsKey, false)) {
+            prefs.edit { putBoolean(notificationsKey, true) }
+            NotificationWorker.schedule(app)
+        }
     }
 
     override suspend fun unsubscribe(channel: Channel) {

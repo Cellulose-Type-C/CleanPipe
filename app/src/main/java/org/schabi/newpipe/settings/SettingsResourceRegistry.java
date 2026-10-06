@@ -33,16 +33,12 @@ public final class SettingsResourceRegistry {
 
         add(AppearanceSettingsFragment.class, R.xml.appearance_settings);
         add(DebugSettingsFragment.class, R.xml.debug_settings).setSearchable(false);
-        // The advanced entry is a small branch selector. Keep the full low-level screen
-        // searchable through its own fragment so no existing preference is lost.
-        add(AdvancedSettingsFragment.class, R.xml.advanced_branches).setSearchable(false);
         add(AdvancedOptionsFragment.class, R.xml.advanced_settings);
         add(ContentSettingsFragment.class, R.xml.content_settings);
         add(DownloadSettingsFragment.class, R.xml.download_settings);
         add(HistorySettingsFragment.class, R.xml.history_settings);
-        add(NotificationSettingsFragment.class, R.xml.notifications_settings);
+        add(NotificationsSettingsFragment.class, R.xml.notifications_settings);
         add(PlayerNotificationSettingsFragment.class, R.xml.player_notification_settings);
-        add(UpdateSettingsFragment.class, R.xml.update_settings);
         add(VideoAudioSettingsFragment.class, R.xml.video_audio_settings);
         add(ExoPlayerSettingsFragment.class, R.xml.exoplayer_settings);
         add(BackupRestoreSettingsFragment.class, R.xml.backup_restore_settings);

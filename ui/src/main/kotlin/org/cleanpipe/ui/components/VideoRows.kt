@@ -132,11 +132,17 @@ fun VideoCard(video: VideoItem, actions: VideoRowActions, modifier: Modifier = M
 }
 
 /**
- * A compact video row: the thumbnail on the left, the title, the channel and one line of
- * [details] on the right, and the menu button.
+ * A compact video row: the thumbnail on the left, the title, the channel (unless [withChannel] is
+ * false) and one line of [details] on the right, and the menu button.
  */
 @Composable
-fun VideoRow(video: VideoItem, details: String?, actions: VideoRowActions, modifier: Modifier = Modifier) {
+fun VideoRow(
+    video: VideoItem,
+    details: String?,
+    actions: VideoRowActions,
+    modifier: Modifier = Modifier,
+    withChannel: Boolean = true
+) {
     val colors = LocalUiColors.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -157,7 +163,7 @@ fun VideoRow(video: VideoItem, details: String?, actions: VideoRowActions, modif
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(4.dp))
-            if (video.channelName.isNotBlank()) {
+            if (withChannel && video.channelName.isNotBlank()) {
                 Text(
                     video.channelName,
                     color = colors.textSecondary,

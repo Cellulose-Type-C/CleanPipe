@@ -51,6 +51,7 @@ import androidx.preference.PreferenceManager;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 
+import org.cleanpipe.channel.ChannelPage;
 import org.cleanpipe.home.Home;
 import org.cleanpipe.library.Library;
 import org.cleanpipe.search.Search;
@@ -430,6 +431,7 @@ public class MainActivity extends AppCompatActivity {
      */
     private static boolean hasOwnTopBar(final Fragment fragment) {
         return Search.INSTANCE.isSearchScreen(fragment)
+                || ChannelPage.INSTANCE.isChannelScreen(fragment)
                 || Home.INSTANCE.isHomeScreen(fragment)
                 || Home.INSTANCE.isExploreScreen(fragment)
                 || Library.INSTANCE.isLibraryScreen(fragment)

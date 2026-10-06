@@ -27,6 +27,7 @@ import com.jakewharton.processphoenix.ProcessPhoenix;
 import net.newpipe.app.extensions.ContextKt;
 import net.newpipe.app.navigation.Destination;
 
+import org.cleanpipe.channel.ChannelPage;
 import org.cleanpipe.home.Home;
 import org.cleanpipe.search.Search;
 import org.cleanpipe.videopage.VideoPage;
@@ -48,7 +49,6 @@ import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.VideoStream;
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
-import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
 import org.schabi.newpipe.player.PlayQueueActivity;
@@ -534,7 +534,7 @@ public final class NavigationHelper {
                                            final int serviceId, final String url,
                                            @NonNull final String name) {
         defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, ChannelFragment.getInstance(serviceId, url, name))
+                .replace(R.id.fragment_holder, ChannelPage.INSTANCE.newScreen(serviceId, url, name))
                 .addToBackStack(null)
                 .commit();
     }
@@ -645,7 +645,7 @@ public final class NavigationHelper {
     }
 
     /**
-     * Opens {@link ChannelFragment}.
+     * Opens the channel page.
      * Use this instead of {@link #openChannelFragment(FragmentManager, int, String, String)}
      * when no fragments are used / no FragmentManager is available.
      * @param context

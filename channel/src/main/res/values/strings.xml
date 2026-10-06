@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ch_subscribe">Subscribe</string>
+    <string name="ch_subscribed">Subscribed</string>
+    <string name="ch_notifications">Notifications</string>
+    <string name="ch_verified">Verified</string>
+    <plurals name="ch_subscribers">
+        <item quantity="one">%1$s subscriber</item>
+        <item quantity="other">%1$s subscribers</item>
+    </plurals>
+
+    <!-- Top bar menu -->
+    <string name="ch_share_channel">Share channel</string>
+    <string name="ch_open_in_browser">Open in browser</string>
+
+    <!-- Tabs -->
+    <string name="ch_tab_videos">Videos</string>
+    <string name="ch_tab_shorts">Shorts</string>
+    <string name="ch_tab_live">Live</string>
+    <string name="ch_tab_playlists">Playlists</string>
+    <string name="ch_tab_about">About</string>
+    <string name="ch_play_all">Play all</string>
+    <plurals name="ch_playlist_videos">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s videos</item>
+    </plurals>
+
+    <!-- Lists -->
+    <string name="ch_empty_videos">This channel has no videos here yet.</string>
+    <string name="ch_empty_playlists">This channel has no playlists.</string>
+    <string name="ch_list_failed">Couldn\'t load this list.</string>
+    <string name="ch_retry">Retry</string>
+
+    <!-- About -->
+    <string name="ch_about_description">Description</string>
+    <string name="ch_about_no_description">This channel has no description.</string>
+    <string name="ch_about_topics">Topics</string>
+    <string name="ch_about_details">Details</string>
+    <string name="ch_about_subscribers">Subscribers</string>
+
+    <!-- Page that could not load -->
+    <string name="ch_failed_title">Couldn\'t load this channel</string>
+    <string name="ch_failed_message">Check your connection and try again.</string>
+
+    <!-- Subscription sheet -->
+    <string name="ch_notifications_title">Notifications for %1$s</string>
+    <string name="ch_notify_new_videos">New videos</string>
+    <string name="ch_notify_new_videos_hint">Get a notification when this channel uploads</string>
+    <string name="ch_notify_off">Off</string>
+    <string name="ch_add_to_group">Add to a group</string>
+    <string name="ch_groups_title">Add to a group</string>
+    <string name="ch_no_groups">You have no groups yet. Make one in Subscriptions.</string>
+    <string name="ch_unsubscribe">Unsubscribe</string>
+
+    <!-- Problems -->
+    <string name="ch_subscribe_failed">Couldn\'t subscribe. Check your connection.</string>
+    <string name="ch_unsubscribe_failed">Couldn\'t unsubscribe.</string>
+    <string name="ch_notifications_failed">Couldn\'t change the notifications.</string>
+    <string name="ch_group_failed">Couldn\'t change the group.</string>
+</resources>

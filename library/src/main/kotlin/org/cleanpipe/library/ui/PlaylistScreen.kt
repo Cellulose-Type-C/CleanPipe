@@ -40,6 +40,7 @@ import org.cleanpipe.ui.components.ActionPill
 import org.cleanpipe.ui.components.ConfirmDialog
 import org.cleanpipe.ui.components.MenuItem
 import org.cleanpipe.ui.components.OverflowMenu
+import org.cleanpipe.ui.components.PlaylistCover
 import org.cleanpipe.ui.components.ScreenTopBar
 import org.cleanpipe.ui.components.TextPromptDialog
 import org.cleanpipe.ui.components.VideoRow

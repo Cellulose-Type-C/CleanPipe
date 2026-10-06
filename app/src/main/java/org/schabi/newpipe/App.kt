@@ -27,11 +27,13 @@ import java.net.SocketException
 import org.acra.ACRA.init
 import org.acra.ACRA.isACRASenderServiceProcess
 import org.acra.config.CoreConfigurationBuilder
+import org.cleanpipe.channel.ChannelPage
 import org.cleanpipe.home.Home
 import org.cleanpipe.library.Library
 import org.cleanpipe.search.Search
 import org.cleanpipe.subscriptions.Subscriptions
 import org.cleanpipe.videopage.VideoPage
+import org.schabi.newpipe.channelpage.AppChannelHost
 import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -144,6 +146,7 @@ open class App :
         Home.install(AppHomeHost(this, videoActions, subscriptionFeed))
         Library.install(AppLibraryHost(this, videoActions))
         Subscriptions.install(AppSubscriptionsHost(this, videoActions, subscriptionFeed))
+        ChannelPage.install(AppChannelHost(this, videoActions))
     }
 
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader

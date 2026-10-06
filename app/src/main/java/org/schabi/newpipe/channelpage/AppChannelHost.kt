@@ -1,0 +1,189 @@
+package org.schabi.newpipe.channelpage
+
+import android.app.Activity
+import android.content.Context
+import androidx.fragment.app.FragmentActivity
+import androidx.preference.PreferenceManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.reactive.asFlow
+import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.withContext
+import org.cleanpipe.channel.ChannelHost
+import org.cleanpipe.channel.ChannelProfile
+import org.cleanpipe.channel.ChannelTab
+import org.cleanpipe.channel.ChannelTabKind
+import org.cleanpipe.channel.ChannelTabPage
+import org.cleanpipe.channel.Follow
+import org.cleanpipe.channel.GroupChoice
+import org.cleanpipe.channel.PlaylistItem
+import org.cleanpipe.ui.VideoActions
+import org.cleanpipe.ui.VideoItem
+import org.cleanpipe.ui.theme.UiTheme
+import org.schabi.newpipe.NewPipeDatabase
+import org.schabi.newpipe.R
+import org.schabi.newpipe.database.subscription.NotificationMode
+import org.schabi.newpipe.extractor.InfoItem
+import org.schabi.newpipe.extractor.channel.ChannelInfo
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.local.feed.FeedDatabaseManager
+import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.newui.toVideoItem
+import org.schabi.newpipe.newui.uiTheme
+import org.schabi.newpipe.newui.watchedFraction
+import org.schabi.newpipe.subscriptionspage.setChannelNotifications
+import org.schabi.newpipe.util.ChannelTabHelper
+import org.schabi.newpipe.util.ExtractorHelper
+import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.image.ImageStrategy
+
+/** Plugs the extractor, the subscriptions and the old playlist page into the new channel page. */
+class AppChannelHost(
+    context: Context,
+    override val videoActions: VideoActions
+) : ChannelHost {
+    private val app = context.applicationContext
+    private val database by lazy { NewPipeDatabase.getInstance(app) }
+    private val subscriptions by lazy { SubscriptionManager(app) }
+    private val feedDatabase by lazy { FeedDatabaseManager(app) }
+
+    override val theme: UiTheme
+        get() = uiTheme(app)
+
+    override suspend fun load(serviceId: Int, url: String): ChannelProfile = ExtractorHelper.getChannelInfo(serviceId, url, false).await().toProfile()
+
+    override suspend fun loadTab(serviceId: Int, tab: ChannelTab, after: Any?): ChannelTabPage {
+        val handler = tab.handle as ListLinkHandler
+        val (items, next) = if (after == null) {
+            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).await()
+            info.relatedItems to info.nextPage
+        } else {
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).await()
+            page.items to page.nextPage
+        }
+        return ChannelTabPage(
+            videos = withContext(Dispatchers.IO) { withProgress(items.filterIsInstance<StreamInfoItem>().map { it.toVideoItem() }) },
+            playlists = items.filterIsInstance<PlaylistInfoItem>().map { it.toPlaylistItem() },
+            next = next
+        )
+    }
+
+    override fun follow(serviceId: Int, url: String): Flow<Follow?> = database.subscriptionDAO().getSubscriptionFlowable(serviceId, url).asFlow()
+        .map { rows -> rows.firstOrNull()?.let { Follow(notify = it.notificationMode != NotificationMode.DISABLED) } }
+        .flowOn(Dispatchers.IO)
+
+    override suspend fun subscribe(serviceId: Int, url: String, notify: Boolean) {
+        val info = ExtractorHelper.getChannelInfo(serviceId, url, false).await()
+        withContext(Dispatchers.IO) { subscriptions.upsertAll(listOf(info to null)) }
+        if (notify) subscriptions.setChannelNotifications(app, serviceId, info.url, true)
+    }
+
+    override suspend fun unsubscribe(serviceId: Int, url: String) {
+        subscriptions.deleteSubscription(serviceId, url).await()
+    }
+
+    override suspend fun setNotifications(serviceId: Int, url: String, enabled: Boolean) {
+        subscriptions.setChannelNotifications(app, serviceId, url, enabled)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun groups(serviceId: Int, url: String): Flow<List<GroupChoice>> {
+        val groupTable = database.feedGroupDAO()
+        return database.subscriptionDAO().getSubscriptionFlowable(serviceId, url).asFlow()
+            .flatMapLatest { rows ->
+                val subscriptionId = rows.firstOrNull()?.uid
+                if (subscriptionId == null) {
+                    flowOf(emptyList())
+                } else {
+                    groupTable.getAll().asFlow().flatMapLatest { groups ->
+                        if (groups.isEmpty()) {
+                            flowOf(emptyList())
+                        } else {
+                            combine(
+                                groups.map { group ->
+                                    groupTable.getSubscriptionIdsFor(group.uid).asFlow()
+                                        .map { members -> GroupChoice(group.uid, group.name, subscriptionId in members) }
+                                }
+                            ) { it.toList() }
+                        }
+                    }
+                }
+            }
+            .flowOn(Dispatchers.IO)
+    }
+
+    override suspend fun setInGroup(serviceId: Int, url: String, groupId: Long, isMember: Boolean) {
+        val subscriptionId = withContext(Dispatchers.IO) {
+            database.subscriptionDAO().getSubscription(serviceId, url).blockingGet()?.uid
+        } ?: return
+        val members = database.feedGroupDAO().getSubscriptionIdsFor(groupId).asFlow().first().toMutableSet()
+        if (isMember) members += subscriptionId else members -= subscriptionId
+        feedDatabase.updateSubscriptionsForGroup(groupId, members.toList()).await()
+    }
+
+    override fun openPlaylist(activity: Activity, playlist: PlaylistItem) {
+        val fragmentActivity = activity as? FragmentActivity ?: return
+        NavigationHelper.openPlaylistFragment(fragmentActivity.supportFragmentManager, playlist.serviceId, playlist.url, playlist.name)
+    }
+
+    private fun ChannelInfo.toProfile(): ChannelProfile {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(app)
+        val lists = tabs.mapNotNull { handler ->
+            val name = handler.contentFilters.firstOrNull() ?: return@mapNotNull null
+            val kind = when (name) {
+                ChannelTabs.VIDEOS -> ChannelTabKind.VIDEOS
+                ChannelTabs.SHORTS -> ChannelTabKind.SHORTS
+                ChannelTabs.LIVESTREAMS -> ChannelTabKind.LIVE
+                ChannelTabs.PLAYLISTS -> ChannelTabKind.PLAYLISTS
+                else -> return@mapNotNull null
+            }
+            // The user can hide tabs in the settings.
+            ChannelTab(kind, handler).takeIf { ChannelTabHelper.showChannelTab(app, preferences, name) }
+        }
+        val about = ChannelTab(ChannelTabKind.ABOUT, null)
+            .takeIf { ChannelTabHelper.showChannelTab(app, preferences, R.string.show_channel_tabs_about) }
+        return ChannelProfile(
+            serviceId = serviceId,
+            url = url,
+            name = name,
+            avatarUrl = ImageStrategy.imageListToDbUrl(avatars),
+            bannerUrl = ImageStrategy.imageListToDbUrl(banners),
+            subscriberCount = subscriberCount,
+            description = description.orEmpty(),
+            isVerified = isVerified,
+            tags = tags,
+            tabs = lists + listOfNotNull(about)
+        )
+    }
+
+    private fun InfoItem.toPlaylistItem(): PlaylistItem {
+        val streamCount = (this as? PlaylistInfoItem)?.streamCount ?: -1
+        return PlaylistItem(serviceId, url, name, ImageStrategy.imageListToDbUrl(thumbnails), streamCount)
+    }
+
+    /** Marks how far the user got in the videos they have watched before. */
+    private fun withProgress(videos: List<VideoItem>): List<VideoItem> {
+        if (videos.isEmpty()) return videos
+        val streamIds = HashMap<String, Long>()
+        for (video in videos) {
+            val stream = database.streamDAO().getStream(video.serviceId.toLong(), video.url).blockingFirst().firstOrNull()
+            if (stream != null) streamIds[video.url] = stream.uid
+        }
+        if (streamIds.isEmpty()) return videos
+        val progress = database.streamStateDAO().getStates(streamIds.values.toList()).associate { it.streamUid to it.progressMillis }
+        return videos.map { video ->
+            val millis = streamIds[video.url]?.let(progress::get)
+            if (millis == null) video else video.copy(progress = watchedFraction(millis, video.durationSeconds))
+        }
+    }
+}

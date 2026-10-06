@@ -1,0 +1,27 @@
+package org.cleanpipe.home
+
+import androidx.fragment.app.Fragment
+import org.cleanpipe.home.ui.HomeScreen
+
+/**
+ * Entry point of the Home tab.
+ *
+ * The app calls [install] once at startup with its [HomeHost], then shows [newScreen] as the first
+ * tab. The screen has its own top bar, so the app hides its toolbar while it is shown (see
+ * [isHomeScreen]).
+ */
+object Home {
+    @Volatile
+    private var installedHost: HomeHost? = null
+
+    internal val host: HomeHost
+        get() = checkNotNull(installedHost) { "Home.install() must be called before use" }
+
+    fun install(host: HomeHost) {
+        installedHost = host
+    }
+
+    fun newScreen(): Fragment = HomeScreen()
+
+    fun isHomeScreen(fragment: Fragment?): Boolean = fragment is HomeScreen
+}

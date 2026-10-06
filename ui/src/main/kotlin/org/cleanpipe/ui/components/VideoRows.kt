@@ -1,0 +1,246 @@
+package org.cleanpipe.ui.components
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.cleanpipe.ui.R
+import org.cleanpipe.ui.VideoItem
+import org.cleanpipe.ui.theme.LocalUiColors
+import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.videoDetailsText
+
+/** Size of the thumbnails in compact rows and shelves, as in the designs. */
+val SMALL_THUMB_WIDTH = 168.dp
+val SMALL_THUMB_HEIGHT = 94.dp
+private val SMALL_THUMB_SHAPE = RoundedCornerShape(8.dp)
+
+/** What a tap on a video can do. */
+class VideoRowActions(
+    val open: (VideoItem) -> Unit,
+    val menu: (VideoItem) -> Unit,
+    /** Called the moment a finger touches the video, so its page can start loading early. */
+    val press: (VideoItem) -> Unit = {},
+    val openChannel: (VideoItem) -> Unit = {}
+)
+
+/** Opens on tap, shows the menu on a long press, and reports the first touch. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.videoClicks(video: VideoItem, actions: VideoRowActions): Modifier {
+    val current = rememberUpdatedState(video)
+    return this
+        .pointerInput(actions) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+                actions.press(current.value)
+            }
+        }
+        .combinedClickable(
+            role = Role.Button,
+            onLongClick = { actions.menu(current.value) },
+            onClick = { actions.open(current.value) }
+        )
+}
+
+/**
+ * A full-width video as on Home: the thumbnail edge to edge, then the channel's avatar, the title
+ * and one line of details.
+ */
+@Composable
+fun VideoCard(video: VideoItem, actions: VideoRowActions, modifier: Modifier = Modifier) {
+    val colors = LocalUiColors.current
+    Column(modifier.fillMaxWidth().videoClicks(video, actions)) {
+        VideoThumbnail(
+            video,
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+            shape = RectangleShape,
+            scale = ThumbnailScale.LARGE
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 14.dp)
+        ) {
+            Avatar(
+                video.channelAvatarUrl,
+                video.channelName,
+                36.dp,
+                Modifier
+                    .clip(CircleShape)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.ui_go_to_channel),
+                        role = Role.Button,
+                        onClick = { actions.openChannel(video) }
+                    )
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    video.title,
+                    color = colors.textPrimary,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    videoDetailsText(video, withChannel = true),
+                    color = colors.textSecondary,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconAction(
+                UiIcons.More,
+                stringResource(R.string.ui_more_options),
+                colors.textSecondary,
+                onClick = { actions.menu(video) },
+                size = 40.dp,
+                iconSize = 20.dp
+            )
+        }
+    }
+}
+
+/**
+ * A compact video row: the thumbnail on the left, the title, the channel and one line of
+ * [details] on the right, and the menu button.
+ */
+@Composable
+fun VideoRow(video: VideoItem, details: String?, actions: VideoRowActions, modifier: Modifier = Modifier) {
+    val colors = LocalUiColors.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .videoClicks(video, actions)
+            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        VideoThumbnail(video, Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT), SMALL_THUMB_SHAPE)
+        Column(Modifier.weight(1f).padding(top = 1.dp)) {
+            Text(
+                video.title,
+                color = colors.textPrimary,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            if (video.channelName.isNotBlank()) {
+                Text(
+                    video.channelName,
+                    color = colors.textSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!details.isNullOrEmpty()) {
+                Text(details, color = colors.textSecondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        IconAction(
+            UiIcons.More,
+            stringResource(R.string.ui_more_options),
+            colors.textSecondary,
+            onClick = { actions.menu(video) },
+            size = 40.dp,
+            iconSize = 20.dp
+        )
+    }
+}
+
+/** A small video in a sideways shelf: thumbnail, two lines of title and the channel. */
+@Composable
+fun VideoTile(video: VideoItem, actions: VideoRowActions, modifier: Modifier = Modifier) {
+    val colors = LocalUiColors.current
+    Column(modifier.width(SMALL_THUMB_WIDTH).clip(SMALL_THUMB_SHAPE).videoClicks(video, actions)) {
+        VideoThumbnail(video, Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT), SMALL_THUMB_SHAPE)
+        Spacer(Modifier.height(7.dp))
+        Text(
+            video.title,
+            color = colors.textPrimary,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            video.channelName,
+            color = colors.textSecondary,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** A placeholder for one [VideoCard] while the list loads. */
+@Composable
+fun VideoCardSkeleton() {
+    Column(Modifier.fillMaxWidth()) {
+        Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f), RectangleShape)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)
+        ) {
+            Skeleton(Modifier.size(36.dp), CircleShape)
+            Column(Modifier.weight(1f)) {
+                Skeleton(Modifier.fillMaxWidth(0.85f).height(13.dp), RoundedCornerShape(7.dp))
+                Spacer(Modifier.height(10.dp))
+                Skeleton(Modifier.fillMaxWidth(0.6f).height(11.dp), RoundedCornerShape(6.dp))
+            }
+        }
+    }
+}
+
+/** A placeholder for one [VideoRow] while the list loads. */
+@Composable
+fun VideoRowSkeleton() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Skeleton(Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT), SMALL_THUMB_SHAPE)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).padding(top = 4.dp)) {
+            Skeleton(Modifier.fillMaxWidth().height(12.dp))
+            Skeleton(Modifier.fillMaxWidth(0.75f).height(12.dp))
+            Skeleton(Modifier.fillMaxWidth(0.5f).height(10.dp))
+        }
+    }
+}

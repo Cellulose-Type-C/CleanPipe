@@ -128,6 +128,8 @@
     <string name="brand_name" translatable="false">CleanPipe</string>
     <string name="accent_red_title">Red</string>
     <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_explore">Explore</string>
+    <string name="bottom_nav_library">Library</string>
     <string name="detail_up_next">Up next</string>
     <string name="detail_comments_card_hint">See what people are saying</string>
     <string name="detail_save">Save</string>

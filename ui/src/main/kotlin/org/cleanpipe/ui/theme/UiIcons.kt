@@ -1,0 +1,107 @@
+package org.cleanpipe.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathNode
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/**
+ * The icons of the new screens, drawn from the same 24×24 paths as the design mockups. Stroke
+ * icons are tinted by `Icon(tint = …)` like any other vector.
+ */
+object UiIcons {
+    val Back by lazy { stroke("M19 12H5M11 6l-6 6 6 6") }
+    val Close by lazy { stroke("M6 6l12 12M18 6L6 18") }
+    val Search by lazy { stroke("M11 4.5a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13z", "M16 16l4.5 4.5") }
+    val Chevron by lazy { stroke("M9 6l6 6-6 6") }
+    val Plus by lazy { stroke("M12 5v14M5 12h14") }
+    val Check by lazy { stroke("M5 12.5l4.5 4.5L19 7.5", width = 1.9f) }
+    val Play by lazy { fill("M7 4.5v15l13-7.5z") }
+    val Shuffle by lazy {
+        stroke(
+            "M3 7h3.5c3 0 4.5 2 6 5s3 5 6 5H21M21 17l-2.5-2.5M21 17l-2.5 2.5M3 17h3.5c1.4 0 2.5-.6 3.4-1.6" +
+                "M13.5 8.6C14.4 7.6 15.5 7 17 7h4M21 7l-2.5-2.5M21 7l-2.5 2.5"
+        )
+    }
+    val Download by lazy { stroke("M12 4v11", "M7 10.5l5 5 5-5", "M5 20h14") }
+    val Background by lazy {
+        stroke(
+            "M4 15v-3a8 8 0 0 1 16 0v3",
+            "M4.5 14h1.5a1.5 1.5 0 0 1 1.5 1.5V19A1.5 1.5 0 0 1 6 20.5H4.5A1.5 1.5 0 0 1 3 19v-3.5A1.5 1.5 0 0 1 4.5 14z",
+            "M18 14h1.5a1.5 1.5 0 0 1 1.5 1.5V19a1.5 1.5 0 0 1-1.5 1.5H18a1.5 1.5 0 0 1-1.5-1.5v-3.5A1.5 1.5 0 0 1 18 14z",
+            width = 1.9f
+        )
+    }
+    val Popup by lazy { stroke("M4 6h16v12H4z", "M12 11h6v5h-6z", width = 1.9f) }
+    val AddToQueue by lazy { stroke("M4 6h12M4 11h12M4 16h7", "M18 13v7M14.5 16.5h7", width = 1.9f) }
+    val Save by lazy { stroke("M5 4h14v17l-7-4.5L5 21z", width = 1.9f) }
+    val Share by lazy { stroke("M14 4l6 6-6 6", "M20 10h-7a8 8 0 0 0-8 8v1", width = 1.9f) }
+    val Remove by lazy { stroke("M5 7h14", "M10 7V4.5h4V7", "M7 7l1 13h8l1-13", width = 1.9f) }
+    val Edit by lazy { stroke("M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4", width = 1.9f) }
+    val Cover by lazy { stroke("M4 5h16v14H4z", "M4 16l5-5 4 4 2-2 5 5", width = 1.9f) }
+    val Subscriptions by lazy {
+        stroke(
+            "M5 6h14M7 3.5h10",
+            "M4 9h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z",
+            "M10.5 12.5v4.5l4-2.25z",
+            width = 1.8f
+        )
+    }
+    val AddChannel by lazy {
+        stroke("M9 5.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7z", "M3 20a6 6 0 0 1 12 0", "M18 8v6M15 11h6", width = 1.8f)
+    }
+    val Offline by lazy {
+        stroke(
+            "M3 9a14 14 0 0 1 18 0M6 12.5a9.5 9.5 0 0 1 12 0M9.2 16a5 5 0 0 1 5.6 0",
+            "M12 19.5v.1",
+            "M4 4l16 16"
+        )
+    }
+    val Error by lazy { stroke("M12 3l9.5 16.5h-19z", "M12 10v4.5", "M12 17.2v.3") }
+    val Settings by lazy {
+        stroke(
+            "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6z",
+            "M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"
+        )
+    }
+    val About by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 11v5.5", "M12 7.6v.1") }
+    val History by lazy { stroke("M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5", "M3.5 4v4.5H8", "M12 7.5V12l3 2") }
+    val PlaylistStack by lazy { stroke("M3 6h12M3 11h12M3 16h7", "M18 12v6", "M15 15l3-3 3 3") }
+    val More by lazy {
+        fill(
+            "M12 3.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z",
+            "M12 10.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z",
+            "M12 17.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z"
+        )
+    }
+
+    private fun stroke(vararg paths: String, width: Float = 2f): ImageVector =
+        build(paths) { data ->
+            addPath(
+                pathData = data,
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = width,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+
+    private fun fill(vararg paths: String): ImageVector =
+        build(paths) { data -> addPath(pathData = data, fill = SolidColor(Color.Black)) }
+
+    private inline fun build(paths: Array<out String>, addOne: ImageVector.Builder.(List<PathNode>) -> Unit): ImageVector {
+        val builder = ImageVector.Builder(
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        )
+        paths.forEach { builder.addOne(PathParser().parsePathString(it).toNodes()) }
+        return builder.build()
+    }
+}

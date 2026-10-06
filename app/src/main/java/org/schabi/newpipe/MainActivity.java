@@ -41,12 +41,9 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentContainerView;
 import androidx.fragment.app.FragmentManager;
@@ -54,26 +51,23 @@ import androidx.preference.PreferenceManager;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 
+import org.cleanpipe.home.Home;
+import org.cleanpipe.library.Library;
 import org.cleanpipe.search.Search;
 import org.cleanpipe.videopage.PageLayer;
 import org.cleanpipe.videopage.VideoPage;
 import org.schabi.newpipe.databinding.ActivityMainBinding;
-import org.schabi.newpipe.databinding.DrawerHeaderBinding;
-import org.schabi.newpipe.databinding.DrawerLayoutBinding;
 import org.schabi.newpipe.databinding.ToolbarLayoutBinding;
-import org.schabi.newpipe.database.AppDatabase;
 import org.schabi.newpipe.error.ErrorUtil;
-import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.BackPressable;
-import org.schabi.newpipe.fragments.MainFragment;
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
+import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker;
-import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
+import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.helper.PlayerHolder;
@@ -82,7 +76,6 @@ import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.DeviceUtils;
-import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.PermissionHelper;
@@ -99,8 +92,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Objects;
 
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
@@ -113,33 +104,14 @@ public class MainActivity extends AppCompatActivity {
     private boolean miniPlayerRoomApplied = false;
     /** Top margin of the fragment holder while the toolbar shows (the toolbar's height). */
     private int toolbarRoom;
-    private DrawerHeaderBinding drawerHeaderBinding;
-    private DrawerLayoutBinding drawerLayoutBinding;
     private ToolbarLayoutBinding toolbarLayoutBinding;
-
-    private ActionBarDrawerToggle toggle;
 
     private BroadcastReceiver broadcastReceiver;
 
-    private static final int ITEM_ID_SUBSCRIPTIONS = -1;
-    private static final int ITEM_ID_FEED = -2;
-    private static final int ITEM_ID_BOOKMARKS = -3;
-    private static final int ITEM_ID_DOWNLOADS = -4;
-    private static final int ITEM_ID_HISTORY = -5;
-    private static final int ITEM_ID_HOME = -6;
-    private static final int ITEM_ID_PLAYLISTS = -7;
-    private static final int ITEM_ID_WATCH_LATER = -8;
-    private static final int ITEM_ID_PLAY_MODE = -9;
-    private static final int ITEM_ID_SETTINGS = 0;
-    private static final int ITEM_ID_DONATION = 1;
-    private static final int ITEM_ID_ABOUT = 2;
-
-    private static final int ORDER = 0;
     public static final String KEY_IS_IN_BACKGROUND = "is_in_background";
 
     private SharedPreferences sharedPreferences;
     private SharedPreferences.Editor sharedPrefEditor;
-    private final CompositeDisposable disposables = new CompositeDisposable();
     /*//////////////////////////////////////////////////////////////////////////
     // Activity's LifeCycle
     //////////////////////////////////////////////////////////////////////////*/
@@ -178,34 +150,27 @@ public class MainActivity extends AppCompatActivity {
         sharedPrefEditor = sharedPreferences.edit();
 
         mainBinding = ActivityMainBinding.inflate(getLayoutInflater());
-        drawerLayoutBinding = mainBinding.drawerLayout;
-        drawerHeaderBinding = DrawerHeaderBinding.bind(drawerLayoutBinding.navigation
-                .getHeaderView(0));
         toolbarLayoutBinding = mainBinding.toolbarLayout;
         setContentView(mainBinding.getRoot());
 
         // Labeled items with filled/outlined icons mark the selection, so no indicator pill
         mainBinding.bottomNavigation.setItemActiveIndicatorEnabled(false);
 
-        mainBinding.bottomNavigation.setOnItemSelectedListener(item -> {
-            final int itemId = item.getItemId();
-            if (itemId == R.id.bottom_nav_home) {
+        mainBinding.bottomNavigation.setOnItemSelectedListener(item -> openTab(item.getItemId()));
+        // Tapping the current tab again goes back to its first screen.
+        mainBinding.bottomNavigation.setOnItemReselectedListener(item -> {
+            final String tag = tabTag(item.getItemId());
+            if (NavigationHelper.MAIN_FRAGMENT_TAG.equals(tag)) {
                 NavigationHelper.gotoMainFragment(getSupportFragmentManager());
-                return true;
-            } else if (itemId == R.id.bottom_nav_subscriptions) {
-                NavigationHelper.openSubscriptionFragment(getSupportFragmentManager());
-                return true;
-            } else if (itemId == R.id.bottom_nav_library) {
-                NavigationHelper.openBookmarksFragment(getSupportFragmentManager());
-                return true;
+            } else if (tag != null) {
+                getSupportFragmentManager().popBackStackImmediate(tag, 0);
             }
-            return false;
         });
 
         videoPageLayer = VideoPage.INSTANCE.attach(this, mainBinding.videoPageContainer,
                 this::onVideoPageLayerChanged);
 
-        // The search screen brings its own top bar, so the toolbar steps aside while it is shown.
+        // The new screens bring their own top bar, so the toolbar steps aside while one is shown.
         toolbarRoom = ((ViewGroup.MarginLayoutParams) mainBinding.fragmentHolder.getLayoutParams())
                 .topMargin;
         getSupportFragmentManager().registerFragmentLifecycleCallbacks(
@@ -214,7 +179,9 @@ public class MainActivity extends AppCompatActivity {
                     public void onFragmentResumed(@NonNull final FragmentManager fm,
                                                   @NonNull final Fragment fragment) {
                         if (fragment.getId() == R.id.fragment_holder) {
-                            setToolbarShown(!Search.INSTANCE.isSearchScreen(fragment));
+                            setToolbarShown(!hasOwnTopBar(fragment));
+                            syncBottomNavigation();
+                            updateUpButton();
                         }
                     }
                 }, false);
@@ -225,11 +192,6 @@ public class MainActivity extends AppCompatActivity {
         }
 
         setSupportActionBar(toolbarLayoutBinding.toolbar);
-        try {
-            setupDrawer();
-        } catch (final Exception e) {
-            ErrorUtil.showUiErrorSnackbar(this, "Setting up drawer", e);
-        }
         if (DeviceUtils.isTv(this)) {
             FocusOverlayView.setupFocusObserver(this);
         }
@@ -285,203 +247,9 @@ public class MainActivity extends AppCompatActivity {
         sharedPrefEditor.putBoolean(KEY_IS_IN_BACKGROUND, true).apply();
         Log.d(TAG, "App moved to background");
     }
-    private void setupDrawer() throws ExtractionException {
-        addDrawerMenuForCurrentService();
-
-        toggle = new ActionBarDrawerToggle(this, mainBinding.getRoot(),
-                toolbarLayoutBinding.toolbar, R.string.drawer_open, R.string.drawer_close);
-        toggle.syncState();
-        mainBinding.getRoot().addDrawerListener(toggle);
-
-        drawerLayoutBinding.navigation.setNavigationItemSelectedListener(this::drawerItemSelected);
-        setupDrawerHeader();
-    }
-
-    /**
-     * Builds the drawer menu for the current service.
-     *
-     * @throws ExtractionException if the service didn't provide available kiosks
-     */
-    private void addDrawerMenuForCurrentService() throws ExtractionException {
-        // Keep the drawer focused on the app's core video destinations. Home remains available
-        // through the bottom navigation and the toolbar, so it does not need another labelled row.
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_main_group, ITEM_ID_SUBSCRIPTIONS, ORDER, R.string.tab_subscriptions)
-                .setIcon(R.drawable.ic_tv);
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_main_group, ITEM_ID_BOOKMARKS, ORDER, R.string.tab_bookmarks_short)
-                .setIcon(R.drawable.ic_bookmark);
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_main_group, ITEM_ID_DOWNLOADS, ORDER, R.string.downloads)
-                .setIcon(R.drawable.ic_file_download);
-
-        // Personal space. Playlists belongs with the primary destinations above; do not add it
-        // again here as a duplicate entry.
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_tabs_group, ITEM_ID_HISTORY, ORDER, R.string.action_history)
-                .setIcon(R.drawable.ic_history);
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_tabs_group, ITEM_ID_WATCH_LATER, ORDER, R.string.watch_later)
-                .setIcon(R.drawable.ic_watch_later);
-
-        // Keep only the general Trending destination. Service-specific categories such as gaming,
-        // music, movies, podcasts and live streams add noise to the primary navigation.
-        final int currentServiceId = ServiceHelper.getSelectedServiceId(this);
-        final StreamingService service = NewPipe.getService(currentServiceId);
-
-        int kioskMenuItemId = 0;
-
-        for (final String ks : service.getKioskList().getAvailableKiosks()) {
-            if ("Trending".equals(ks)) {
-                // Preserve the service kiosk index because kioskSelected() maps menu IDs back to
-                // the complete service kiosk list.
-                drawerLayoutBinding.navigation.getMenu()
-                        .add(R.id.menu_kiosks_group, kioskMenuItemId, 0, KioskTranslator
-                                .getTranslatedKioskName(ks, this))
-                        .setIcon(KioskTranslator.getKioskIcon(ks));
-            }
-            kioskMenuItemId++;
-        }
-
-        //Settings and About
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_options_about_group, ITEM_ID_SETTINGS, ORDER, R.string.settings)
-                .setIcon(R.drawable.ic_settings);
-        drawerLayoutBinding.navigation.getMenu()
-                .add(R.id.menu_options_about_group, ITEM_ID_ABOUT, ORDER, R.string.tab_about)
-                .setIcon(R.drawable.ic_info_outline);
-    }
-
-    private boolean drawerItemSelected(final MenuItem item) {
-        final int groupId = item.getGroupId();
-        if (groupId == R.id.menu_main_group || groupId == R.id.menu_tabs_group) {
-            tabSelected(item);
-        } else if (groupId == R.id.menu_kiosks_group) {
-            try {
-                kioskSelected(item);
-            } catch (final Exception e) {
-                ErrorUtil.showUiErrorSnackbar(this, "Selecting drawer kiosk", e);
-            }
-        } else if (groupId == R.id.menu_options_about_group) {
-            optionsAboutSelected(item);
-        } else {
-            return false;
-        }
-
-        mainBinding.getRoot().closeDrawers();
-        return true;
-    }
-
-    private void tabSelected(final MenuItem item) {
-        clearDrawerSelection();
-        item.setChecked(true);
-        switch (item.getItemId()) {
-            case ITEM_ID_HOME:
-                mainBinding.bottomNavigation.setSelectedItemId(R.id.bottom_nav_home);
-                break;
-            case ITEM_ID_SUBSCRIPTIONS:
-                mainBinding.bottomNavigation.setSelectedItemId(
-                        R.id.bottom_nav_subscriptions);
-                break;
-            case ITEM_ID_FEED:
-                NavigationHelper.openFeedFragment(getSupportFragmentManager());
-                break;
-            case ITEM_ID_BOOKMARKS:
-            case ITEM_ID_PLAYLISTS:
-                mainBinding.bottomNavigation.setSelectedItemId(R.id.bottom_nav_library);
-                break;
-            case ITEM_ID_WATCH_LATER:
-                openWatchLaterPlaylist();
-                break;
-            case ITEM_ID_DOWNLOADS:
-                NavigationHelper.openDownloads(this);
-                break;
-            case ITEM_ID_PLAY_MODE:
-                NavigationHelper.openPlayMode(this);
-                break;
-            case ITEM_ID_HISTORY:
-                NavigationHelper.openStatisticFragment(getSupportFragmentManager());
-                break;
-        }
-    }
-
-    private void clearDrawerSelection() {
-        final Menu menu = drawerLayoutBinding.navigation.getMenu();
-        final int[] itemIds = {ITEM_ID_SUBSCRIPTIONS, ITEM_ID_BOOKMARKS, ITEM_ID_DOWNLOADS,
-                ITEM_ID_HISTORY, ITEM_ID_WATCH_LATER};
-        for (final int itemId : itemIds) {
-            final MenuItem item = menu.findItem(itemId);
-            if (item != null) {
-                item.setChecked(false);
-            }
-        }
-    }
-
-    private void openWatchLaterPlaylist() {
-        final AppDatabase database = NewPipeDatabase.getInstance(this);
-        final LocalPlaylistManager playlistManager = new LocalPlaylistManager(database);
-        disposables.add(playlistManager.getOrCreatePlaylist(getString(R.string.watch_later))
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(playlistId -> NavigationHelper.openLocalPlaylistFragment(
-                                getSupportFragmentManager(), playlistId,
-                                getString(R.string.watch_later)),
-                        throwable -> ErrorUtil.showUiErrorSnackbar(this,
-                                "Opening watch later playlist", throwable)));
-    }
-
-    private void kioskSelected(final MenuItem item) throws ExtractionException {
-        final StreamingService currentService = ServiceHelper.getSelectedService(this);
-        int kioskMenuItemId = 0;
-        for (final String kioskId : currentService.getKioskList().getAvailableKiosks()) {
-            if (kioskMenuItemId == item.getItemId()) {
-                NavigationHelper.openKioskFragment(getSupportFragmentManager(),
-                        currentService.getServiceId(), kioskId);
-                break;
-            }
-            kioskMenuItemId++;
-        }
-    }
-
-    private void optionsAboutSelected(final MenuItem item) {
-        switch (item.getItemId()) {
-            case ITEM_ID_SETTINGS:
-                NavigationHelper.openSettings(this);
-                break;
-            case ITEM_ID_DONATION:
-                ShareUtils.openUrlInBrowser(this, getString(R.string.donation_url));
-                break;
-            case ITEM_ID_ABOUT:
-                NavigationHelper.openAbout(this);
-                break;
-        }
-    }
-
-    private void setupDrawerHeader() {
-        drawerHeaderBinding.drawerHeaderSearchButton.setOnClickListener(view -> {
-            mainBinding.getRoot().closeDrawers();
-            NavigationHelper.openSearchFragment(getSupportFragmentManager(),
-                    ServiceHelper.getSelectedServiceId(this), "");
-        });
-
-        // If the current app name is bigger than the default "NewPipe" (7 chars),
-        // let the text view grow a little more as well.
-        if (getString(R.string.app_name).length() > "NewPipe".length()) {
-            final ViewGroup.LayoutParams layoutParams =
-                    drawerHeaderBinding.drawerHeaderNewpipeTitle.getLayoutParams();
-            layoutParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-            drawerHeaderBinding.drawerHeaderNewpipeTitle.setLayoutParams(layoutParams);
-            drawerHeaderBinding.drawerHeaderNewpipeTitle.setMaxLines(2);
-            drawerHeaderBinding.drawerHeaderNewpipeTitle.setMinWidth(getResources()
-                    .getDimensionPixelSize(R.dimen.drawer_header_newpipe_title_default_width));
-            drawerHeaderBinding.drawerHeaderNewpipeTitle.setMaxWidth(getResources()
-                    .getDimensionPixelSize(R.dimen.drawer_header_newpipe_title_max_width));
-        }
-    }
-
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        disposables.clear();
         if (!isChangingConfigurations()) {
             StateSaver.clearStateFiles();
         }
@@ -495,25 +263,6 @@ public class MainActivity extends AppCompatActivity {
         // Change the date format to match the selected language on resume
         Localization.initPrettyTime(Localization.resolvePrettyTime());
         super.onResume();
-
-        // Close drawer on return, and don't show animation,
-        // so it looks like the drawer isn't open when the user returns to MainActivity
-        mainBinding.getRoot().closeDrawer(GravityCompat.START, false);
-        try {
-            final int selectedServiceId = ServiceHelper.getSelectedServiceId(this);
-            final String selectedServiceName = NewPipe.getService(selectedServiceId)
-                    .getServiceInfo().getName();
-            drawerHeaderBinding.drawerHeaderServiceView.setText(selectedServiceName);
-            drawerHeaderBinding.drawerHeaderServiceIcon.setImageResource(ServiceHelper
-                    .getIcon(selectedServiceId));
-
-            drawerHeaderBinding.drawerHeaderServiceView.post(() -> drawerHeaderBinding
-                    .drawerHeaderServiceView.setSelected(true));
-            drawerHeaderBinding.drawerHeaderActionButton.setContentDescription(
-                    getString(R.string.drawer_header_description) + selectedServiceName);
-        } catch (final Exception e) {
-            ErrorUtil.showUiErrorSnackbar(this, "Setting up service toggle", e);
-        }
 
         if (sharedPreferences.getBoolean(Constants.KEY_THEME_CHANGE, false)) {
             if (DEBUG) {
@@ -530,11 +279,6 @@ public class MainActivity extends AppCompatActivity {
             sharedPrefEditor.putBoolean(Constants.KEY_MAIN_PAGE_CHANGE, false).apply();
             NavigationHelper.openMainActivity(this);
         }
-
-        final boolean isHistoryEnabled = sharedPreferences.getBoolean(
-                getString(R.string.enable_watch_history_key), true);
-        drawerLayoutBinding.navigation.getMenu().findItem(ITEM_ID_HISTORY)
-                .setVisible(isHistoryEnabled);
     }
 
     @Override
@@ -599,6 +343,104 @@ public class MainActivity extends AppCompatActivity {
         mainBinding.fragmentHolder.setLayoutParams(params);
     }
 
+    /**
+     * Whether a screen draws its own top bar, so the toolbar must not.
+     *
+     * @param fragment the screen in the fragment holder
+     * @return true for the new screens
+     */
+    private static boolean hasOwnTopBar(final Fragment fragment) {
+        return Search.INSTANCE.isSearchScreen(fragment)
+                || Home.INSTANCE.isHomeScreen(fragment)
+                || Library.INSTANCE.isLibraryScreen(fragment);
+    }
+
+    /*//////////////////////////////////////////////////////////////////////////
+    // Bottom navigation
+    //////////////////////////////////////////////////////////////////////////*/
+
+    /**
+     * Switches to a bottom navigation tab, as if the user tapped it.
+     *
+     * @param itemId the tab's menu item id, such as {@code R.id.bottom_nav_explore}
+     */
+    public void selectBottomTab(final int itemId) {
+        mainBinding.bottomNavigation.setSelectedItemId(itemId);
+    }
+
+    private boolean openTab(final int itemId) {
+        final FragmentManager fm = getSupportFragmentManager();
+        if (itemId == R.id.bottom_nav_home) {
+            NavigationHelper.gotoMainFragment(fm);
+        } else if (itemId == R.id.bottom_nav_explore) {
+            // Until Explore has its own screen, it shows the service's trending videos.
+            NavigationHelper.openTab(fm, new DefaultKioskFragment(),
+                    NavigationHelper.EXPLORE_TAB_TAG);
+        } else if (itemId == R.id.bottom_nav_subscriptions) {
+            NavigationHelper.openTab(fm, new SubscriptionFragment(),
+                    NavigationHelper.SUBSCRIPTIONS_TAB_TAG);
+        } else if (itemId == R.id.bottom_nav_library) {
+            NavigationHelper.openTab(fm, Library.INSTANCE.newScreen(),
+                    NavigationHelper.LIBRARY_TAB_TAG);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    @Nullable
+    private static String tabTag(final int itemId) {
+        if (itemId == R.id.bottom_nav_home) {
+            return NavigationHelper.MAIN_FRAGMENT_TAG;
+        } else if (itemId == R.id.bottom_nav_explore) {
+            return NavigationHelper.EXPLORE_TAB_TAG;
+        } else if (itemId == R.id.bottom_nav_subscriptions) {
+            return NavigationHelper.SUBSCRIPTIONS_TAB_TAG;
+        } else if (itemId == R.id.bottom_nav_library) {
+            return NavigationHelper.LIBRARY_TAB_TAG;
+        }
+        return null;
+    }
+
+    /**
+     * The name of the tab the shown screen belongs to: the last tab entry in the back stack.
+     *
+     * @return a tab's back stack name; Home's when no other tab is open
+     */
+    @NonNull
+    private String currentTabTag() {
+        final FragmentManager fm = getSupportFragmentManager();
+        for (int i = fm.getBackStackEntryCount() - 1; i >= 0; i--) {
+            final String name = fm.getBackStackEntryAt(i).getName();
+            if (NavigationHelper.EXPLORE_TAB_TAG.equals(name)
+                    || NavigationHelper.SUBSCRIPTIONS_TAB_TAG.equals(name)
+                    || NavigationHelper.LIBRARY_TAB_TAG.equals(name)) {
+                return name;
+            }
+        }
+        return NavigationHelper.MAIN_FRAGMENT_TAG;
+    }
+
+    /** Marks the tab of the shown screen in the bottom navigation (after Back, for example). */
+    private void syncBottomNavigation() {
+        final String tag = currentTabTag();
+        final int itemId;
+        if (NavigationHelper.EXPLORE_TAB_TAG.equals(tag)) {
+            itemId = R.id.bottom_nav_explore;
+        } else if (NavigationHelper.SUBSCRIPTIONS_TAB_TAG.equals(tag)) {
+            itemId = R.id.bottom_nav_subscriptions;
+        } else if (NavigationHelper.LIBRARY_TAB_TAG.equals(tag)) {
+            itemId = R.id.bottom_nav_library;
+        } else {
+            itemId = R.id.bottom_nav_home;
+        }
+        // Checking the item directly doesn't run the selection listener (no navigation).
+        final MenuItem item = mainBinding.bottomNavigation.getMenu().findItem(itemId);
+        if (item != null && !item.isChecked()) {
+            item.setChecked(true);
+        }
+    }
+
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
         final Fragment fragment = getSupportFragmentManager()
@@ -617,13 +459,6 @@ public class MainActivity extends AppCompatActivity {
     public void onBackPressed() {
         if (DEBUG) {
             Log.d(TAG, "onBackPressed() called");
-        }
-
-        if (DeviceUtils.isTv(this)) {
-            if (mainBinding.getRoot().isDrawerOpen(drawerLayoutBinding.navigation)) {
-                mainBinding.getRoot().closeDrawers();
-                return;
-            }
         }
 
         // The video page answers first: close a panel, leave fullscreen or minimize.
@@ -753,12 +588,7 @@ public class MainActivity extends AppCompatActivity {
         // The toolbar's search field belongs to the settings screen; search has its own screen.
         toolbarLayoutBinding.toolbarSearchContainer.getRoot().setVisibility(View.GONE);
 
-        final ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null) {
-            actionBar.setDisplayHomeAsUpEnabled(false);
-        }
-
-        updateDrawerNavigation();
+        updateUpButton();
 
         return true;
     }
@@ -803,26 +633,24 @@ public class MainActivity extends AppCompatActivity {
     // Utils
     //////////////////////////////////////////////////////////////////////////*/
 
-    private void updateDrawerNavigation() {
-        if (getSupportActionBar() == null) {
+    /**
+     * Shows the toolbar's up arrow on every screen but a tab's first one.
+     */
+    private void updateUpButton() {
+        final ActionBar actionBar = getSupportActionBar();
+        if (actionBar == null) {
             return;
         }
-
-        final Fragment fragment = getSupportFragmentManager()
-                .findFragmentById(R.id.fragment_holder);
-        if (fragment instanceof MainFragment) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(false);
-            if (toggle != null) {
-                toggle.syncState();
-                toolbarLayoutBinding.toolbar.setNavigationOnClickListener(v -> mainBinding.getRoot()
-                        .open());
-                mainBinding.getRoot().setDrawerLockMode(DrawerLayout.LOCK_MODE_UNDEFINED);
-            }
-        } else {
-            mainBinding.getRoot().setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            toolbarLayoutBinding.toolbar.setNavigationOnClickListener(v -> onHomeButtonPressed());
-        }
+        final FragmentManager fm = getSupportFragmentManager();
+        final int count = fm.getBackStackEntryCount();
+        final String top = count == 0 ? null : fm.getBackStackEntryAt(count - 1).getName();
+        final boolean tabRoot = top == null && count <= 1
+                || NavigationHelper.MAIN_FRAGMENT_TAG.equals(top)
+                || NavigationHelper.EXPLORE_TAB_TAG.equals(top)
+                || NavigationHelper.SUBSCRIPTIONS_TAB_TAG.equals(top)
+                || NavigationHelper.LIBRARY_TAB_TAG.equals(top);
+        actionBar.setDisplayHomeAsUpEnabled(!tabRoot);
+        toolbarLayoutBinding.toolbar.setNavigationOnClickListener(v -> onHomeButtonPressed());
     }
 
     private void handleIntent(final Intent intent) {

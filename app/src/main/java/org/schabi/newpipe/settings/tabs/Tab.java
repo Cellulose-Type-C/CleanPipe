@@ -5,7 +5,6 @@ import android.content.Context;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
 
 import com.grack.nanojson.JsonObject;
 import com.grack.nanojson.JsonStringWriter;
@@ -18,16 +17,6 @@ import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
-import org.schabi.newpipe.fragments.BlankFragment;
-import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
-import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
-import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
-import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
-import org.schabi.newpipe.local.bookmark.BookmarkFragment;
-import org.schabi.newpipe.local.feed.FeedFragment;
-import org.schabi.newpipe.local.history.StatisticsPlaylistFragment;
-import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
-import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.util.KioskTranslator;
 import org.schabi.newpipe.util.ServiceHelper;
 
@@ -107,14 +96,6 @@ public abstract class Tab {
 
     @DrawableRes
     public abstract int getTabIconRes(Context context);
-
-    /**
-     * Return a instance of the fragment that this tab represent.
-     *
-     * @param context Android app context
-     * @return the fragment this tab represents
-     */
-    public abstract Fragment getFragment(Context context) throws ExtractionException;
 
     @Override
     public boolean equals(final Object obj) {
@@ -203,10 +184,6 @@ public abstract class Tab {
             return R.drawable.ic_crop_portrait;
         }
 
-        @Override
-        public BlankFragment getFragment(final Context context) {
-            return new BlankFragment();
-        }
     }
 
     public static class SubscriptionsTab extends Tab {
@@ -226,11 +203,6 @@ public abstract class Tab {
         @Override
         public int getTabIconRes(final Context context) {
             return R.drawable.ic_tv;
-        }
-
-        @Override
-        public SubscriptionFragment getFragment(final Context context) {
-            return new SubscriptionFragment();
         }
 
     }
@@ -254,10 +226,6 @@ public abstract class Tab {
             return R.drawable.ic_subscriptions;
         }
 
-        @Override
-        public FeedFragment getFragment(final Context context) {
-            return new FeedFragment();
-        }
     }
 
     public static class BookmarksTab extends Tab {
@@ -279,10 +247,6 @@ public abstract class Tab {
             return R.drawable.ic_bookmark;
         }
 
-        @Override
-        public BookmarkFragment getFragment(final Context context) {
-            return new BookmarkFragment();
-        }
     }
 
     public static class HistoryTab extends Tab {
@@ -304,10 +268,6 @@ public abstract class Tab {
             return R.drawable.ic_history;
         }
 
-        @Override
-        public StatisticsPlaylistFragment getFragment(final Context context) {
-            return new StatisticsPlaylistFragment();
-        }
     }
 
     public static class KioskTab extends Tab {
@@ -350,11 +310,6 @@ public abstract class Tab {
             }
 
             return kioskIcon;
-        }
-
-        @Override
-        public KioskFragment getFragment(final Context context) throws ExtractionException {
-            return KioskFragment.getInstance(kioskServiceId, kioskId);
         }
 
         @Override
@@ -435,11 +390,6 @@ public abstract class Tab {
         }
 
         @Override
-        public ChannelFragment getFragment(final Context context) {
-            return ChannelFragment.getInstance(channelServiceId, channelUrl, channelName);
-        }
-
-        @Override
         protected void writeDataToJson(final JsonStringWriter writerSink) {
             writerSink.value(JSON_CHANNEL_SERVICE_ID_KEY, channelServiceId)
                     .value(JSON_CHANNEL_URL_KEY, channelUrl)
@@ -500,11 +450,6 @@ public abstract class Tab {
         @Override
         public int getTabIconRes(final Context context) {
             return KioskTranslator.getKioskIcon(getDefaultKioskId(context));
-        }
-
-        @Override
-        public DefaultKioskFragment getFragment(final Context context) {
-            return new DefaultKioskFragment();
         }
 
         private String getDefaultKioskId(final Context context) {
@@ -574,16 +519,6 @@ public abstract class Tab {
         @Override
         public int getTabIconRes(final Context context) {
             return R.drawable.ic_bookmark;
-        }
-
-        @Override
-        public Fragment getFragment(final Context context) {
-            if (playlistType == LocalItemType.PLAYLIST_LOCAL_ITEM) {
-                return LocalPlaylistFragment.getInstance(playlistId, playlistName);
-
-            } else { // playlistType == LocalItemType.PLAYLIST_REMOTE_ITEM
-                return PlaylistFragment.getInstance(playlistServiceId, playlistUrl, playlistName);
-            }
         }
 
         @Override
@@ -694,11 +629,6 @@ public abstract class Tab {
         @Override
         public int getTabIconRes(final Context context) {
             return this.iconId;
-        }
-
-        @Override
-        public FeedFragment getFragment(final Context context) {
-            return FeedFragment.newInstance(feedGroupId, feedGroupName);
         }
 
         @Override

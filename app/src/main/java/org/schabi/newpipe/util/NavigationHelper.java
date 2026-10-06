@@ -27,6 +27,7 @@ import com.jakewharton.processphoenix.ProcessPhoenix;
 import net.newpipe.app.extensions.ContextKt;
 import net.newpipe.app.navigation.Destination;
 
+import org.cleanpipe.home.Home;
 import org.cleanpipe.search.Search;
 import org.cleanpipe.videopage.VideoPage;
 import org.cleanpipe.videopage.VideoRequest;
@@ -34,7 +35,6 @@ import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.RouterActivity;
-import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.download.DownloadActivity;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.extractor.NewPipe;
@@ -47,17 +47,11 @@ import org.schabi.newpipe.extractor.stream.Stream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.VideoStream;
-import org.schabi.newpipe.fragments.MainFragment;
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
 import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
-import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
-import org.schabi.newpipe.local.bookmark.BookmarkFragment;
 import org.schabi.newpipe.local.feed.FeedFragment;
-import org.schabi.newpipe.local.history.StatisticsPlaylistFragment;
-import org.schabi.newpipe.local.playlist.LocalPlaylistFragment;
-import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.local.subscription.SubscriptionsImportFragment;
 import org.schabi.newpipe.player.PlayQueueActivity;
 import org.schabi.newpipe.player.PlayModeActivity;
@@ -76,8 +70,13 @@ import java.util.List;
 import java.util.Optional;
 
 public final class NavigationHelper {
+    /** Back stack name of Home, the root every other tab sits on. */
     public static final String MAIN_FRAGMENT_TAG = "main_fragment_tag";
     public static final String SEARCH_FRAGMENT_TAG = "search_fragment_tag";
+    /** Back stack names of the other bottom navigation tabs. */
+    public static final String EXPLORE_TAB_TAG = "explore_tab";
+    public static final String SUBSCRIPTIONS_TAB_TAG = "subscriptions_tab";
+    public static final String LIBRARY_TAB_TAG = "library_tab";
 
     private static final String TAG = NavigationHelper.class.getSimpleName();
 
@@ -405,8 +404,38 @@ public final class NavigationHelper {
 
         fragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, new MainFragment())
+                .replace(R.id.fragment_holder, Home.INSTANCE.newScreen())
                 .addToBackStack(MAIN_FRAGMENT_TAG)
+                .commit();
+    }
+
+    /**
+     * Shows a bottom navigation tab. Every tab sits right on top of Home, so Back from any tab
+     * returns there, and switching tabs never piles screens up.
+     *
+     * @param fragmentManager the activity's fragment manager
+     * @param tab             the tab's screen
+     * @param tag             the tab's back stack name
+     */
+    public static void openTab(final FragmentManager fragmentManager, final Fragment tab,
+                               final String tag) {
+        gotoMainFragment(fragmentManager);
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder, tab)
+                .addToBackStack(tag)
+                .commit();
+    }
+
+    /**
+     * Shows a screen on top of the current one; Back returns.
+     *
+     * @param fragmentManager the activity's fragment manager
+     * @param screen          the screen to show
+     */
+    public static void showScreen(final FragmentManager fragmentManager, final Fragment screen) {
+        defaultTransaction(fragmentManager)
+                .replace(R.id.fragment_holder, screen)
+                .addToBackStack(null)
                 .commit();
     }
 
@@ -595,52 +624,10 @@ public final class NavigationHelper {
                 .commit();
     }
 
-    public static void openFeedFragment(final FragmentManager fragmentManager) {
-        openFeedFragment(fragmentManager, FeedGroupEntity.GROUP_ALL_ID, null);
-    }
-
     public static void openFeedFragment(final FragmentManager fragmentManager, final long groupId,
                                         @Nullable final String groupName) {
         defaultTransaction(fragmentManager)
                 .replace(R.id.fragment_holder, FeedFragment.newInstance(groupId, groupName))
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openBookmarksFragment(final FragmentManager fragmentManager) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, new BookmarkFragment())
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openSubscriptionFragment(final FragmentManager fragmentManager) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, new SubscriptionFragment())
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openKioskFragment(final FragmentManager fragmentManager, final int serviceId,
-                                         final String kioskId) throws ExtractionException {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, KioskFragment.getInstance(serviceId, kioskId))
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openLocalPlaylistFragment(final FragmentManager fragmentManager,
-                                                 final long playlistId, final String name) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, LocalPlaylistFragment.getInstance(playlistId,
-                        name == null ? "" : name))
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openStatisticFragment(final FragmentManager fragmentManager) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, new StatisticsPlaylistFragment())
                 .addToBackStack(null)
                 .commit();
     }

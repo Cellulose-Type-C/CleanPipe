@@ -73,6 +73,12 @@ internal object PlaybackEngine {
     private val _captionsEnabled = MutableStateFlow(false)
     val captionsEnabled: StateFlow<Boolean> = _captionsEnabled.asStateFlow()
 
+    /**
+     * Videos to play one after another (a playlist's "Play all", or videos added to the queue).
+     * Empty when the user is just watching one video; autoplay then picks the next one.
+     */
+    private var queue: List<VideoRequest> = emptyList()
+
     private var serviceStarted = false
     private var loadJob: Job? = null
     private var progressJob: Job? = null
@@ -176,6 +182,8 @@ internal object PlaybackEngine {
         val player = obtainPlayer(context)
         ensureService()
         val host = VideoPage.host
+        // Watching something that isn't in the queue means the user left it.
+        if (queue.none { it.url == request.url }) queue = emptyList()
         loadJob?.cancel()
         _failure.value = null
         markedViewed = false
@@ -303,6 +311,7 @@ internal object PlaybackEngine {
         loadJob?.cancel()
         progressJob?.cancel()
         saveProgress()
+        queue = emptyList()
         exoPlayer?.let {
             it.removeListener(listener)
             it.release()
@@ -356,9 +365,30 @@ internal object PlaybackEngine {
         _failure.value = PlaybackFailure(current.request, error)
     }
 
+    /** Plays [requests] in order once the video page opens the first one. */
+    fun setQueue(requests: List<VideoRequest>) {
+        queue = requests
+    }
+
+    /**
+     * Adds [request] after the last queued video. Returns false when nothing is playing, so the
+     * caller should open the video instead.
+     */
+    fun enqueue(request: VideoRequest): Boolean {
+        val current = _nowPlaying.value?.request ?: return false
+        if (queue.none { it.url == current.url }) queue = listOf(current)
+        if (queue.none { it.url == request.url }) queue = queue + request
+        return true
+    }
+
     private fun maybePlayNext() {
         val current = _nowPlaying.value ?: return
         val context = appContext ?: return
+        val position = queue.indexOfFirst { it.url == current.request.url }
+        if (position >= 0) {
+            playFromQueue(context, position + 1)
+            return
+        }
         if (!VideoPage.host.preferences.autoplayNext) return
         val next = current.plan.info.relatedItems.filterIsInstance<StreamInfoItem>().firstOrNull() ?: return
         scope.launch {
@@ -367,6 +397,22 @@ internal object PlaybackEngine {
                     play(context, VideoRequest.of(next), info, startPositionMs = 0, playWhenReady = true)
                 }
                 .onFailure { Log.w(TAG, "Could not load the next video", it) }
+        }
+    }
+
+    /** Plays the queued video at [index], skipping any that fail to load; stops at the end. */
+    private fun playFromQueue(context: Context, index: Int) {
+        val snapshot = queue
+        scope.launch {
+            for (next in snapshot.drop(index)) {
+                val info = runCatching { StreamRepository.load(next.serviceId, next.url) }
+                    .onFailure { Log.w(TAG, "Skipping queued video ${next.url}", it) }
+                    .getOrNull() ?: continue
+                // The user may have started something else while this one loaded.
+                if (queue !== snapshot) return@launch
+                play(context, next, info, startPositionMs = -1, playWhenReady = true)
+                return@launch
+            }
         }
     }
 

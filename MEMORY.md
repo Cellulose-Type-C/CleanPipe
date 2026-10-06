@@ -23,23 +23,25 @@ Last updated 2026-10-06 (end of the design/search session). Written for the next
 
 ## Where things stand (read this first)
 
-- **Git:** `dev`, HEAD `824524f` (new `:search` module). Earlier: `fc661a9` (new `:videopage` module),
-  `4fa6a3e` (snapshot). Only this file is uncommitted.
+- **Git:** `dev`. Commits: `e0819c3` (notes), `824524f` (`:search`), `fc661a9` (`:videopage`), `4fa6a3e`
+  (snapshot). The Home + Library build (below) is uncommitted until the user asks.
 - **Workflow the user wants:** *design first, logic and patches later.* Designs are made as private Design
   canvases (links below), reviewed by the user (they comment on boards), then built as brand-new code that
   replaces the old NewPipe screens ([[new-code-replaces-old]]), never patched onto them.
 - **Built and installed, not yet verified on the phone:** `:videopage` (video page + mini player, perf pass
   done, user said it "feels better") and `:search` (committed, installed).
-- **Designed, not built:** Home, Explore, Library, Subscriptions (see the sections below). The footer
-  becomes Home / Explore / Subscriptions / Library and the drawer is removed.
+- **Built (2026-10-06), not yet verified on the phone:** Home and Library as new modules, the 4-tab footer,
+  drawer removed (see "Home and Library: built" below).
+- **Designed, not built:** Explore, Subscriptions. The Explore tab shows the old default kiosk
+  (`DefaultKioskFragment`) and Subscriptions the old `SubscriptionFragment` until they are built.
 - **Pending decisions / next steps:**
   1. User reviews the Subscriptions canvas.
   2. Settings: fix the settings *logic* first (what options CleanPipe really needs), then redesign the page.
   3. Explore's channel strip "All" should open the Subscriptions channel list (not yet designed on the
      Explore canvas).
-  4. Then build, in an order the user picks (candidates: Home + Explore + footer, Library, Subscriptions).
-  5. Older gaps: rotation flash, playlist "play all" queues, Play mode/popup/background on the new engine,
-     cold start time, unit tests.
+  4. Build Explore and Subscriptions (designed); the user picks the order.
+  5. Older gaps: rotation flash, Play mode/popup/background on the new engine, cold start time, unit
+     tests. ("Play all" queues now exist on the new engine.)
 - **Gradle:** run one Gradle command at a time (a second daemon made a build take 25 min instead of 1 min).
   Release-style builds also run lint, which is very slow here: skip `-x lintVitalAnalyzeContinuous
   -x lintVitalReportContinuous -x lintVitalContinuous`.
@@ -120,7 +122,46 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
     date, duration or sort filters, so the sheet has Type and YouTube Music only.
   - Not yet verified on the device.
 
-## Home / Explore / Library designs (2026-10-06, design only, not built)
+## Home and Library: built (2026-10-06)
+
+- **Modules** (none depends on `:app`):
+  - `:ui` (`org.cleanpipe.ui`): what the new screens share. `theme/Theme.kt` (`UiTheme` LIGHT/DARK/BLACK,
+    `UiColors`, `UiScreenTheme`, `themeAccent`), `theme/UiIcons`, `VideoItem` (one video model for every
+    list), `VideoActions` (open, playAll, prefetch, background, popup, queue, save, download, watched,
+    channel), `Formats` (counts, durations, "2 hours ago", views), `ComposeScreen` (Fragment base),
+    `components/` (VideoThumbnail, VideoCard = Home's full-width card, VideoRow = compact, VideoTile =
+    shelf, skeletons, EmptyState, InfoBanner, ProgressLine, ScreenTopBar, OverflowMenu, SectionHeader,
+    LinkRow, dialogs), `menu/VideoMenuSheet` (design board 7), `feed/SubscriptionFeed` (shared with the
+    future Subscriptions tab), `onlineFlow`, `shareText`. **`:search` does not use `:ui` yet** (it has its
+    own copies of theme/icons/rows; migrate it later).
+  - `:home` (`org.cleanpipe.home`): `Home.install/newScreen/isHomeScreen`, `HomeHost`, `HomeScreen`,
+    `HomeViewModel` (states Starting / FeedOff / NoChannels / Loading / Feed with Offline or UpdateFailed
+    banner), `HomeContent` (top bar tucks away on scroll, pull to refresh, design boards 1-7).
+  - `:library` (`org.cleanpipe.library`): `Library.install/newScreen/historyScreen/watchLaterScreen/
+    playlistScreen/isLibraryScreen`, `LibraryHost` (+ `WatchHistory`, `Playlists`, `PlaylistSummary`,
+    `HistoryEntry`), `LibraryScreen` (History and Watch later shelves, playlists incl. bookmarked YouTube
+    ones, then Downloads / Settings / About), `HistoryScreen` (by day, search, remove, clear),
+    `PlaylistScreen` (Watch later and own playlists: Play all, Shuffle, rename, delete, remove watched,
+    clear, share link, use as cover, remove entry).
+- **App side:** `newui/` (`AppVideoActions`, `AppSubscriptionFeed` on FeedDatabaseManager +
+  FeedEventManager + FeedLoadService, `VideoItems.kt` conversions + `uiTheme`), `homepage/AppHomeHost`,
+  `librarypage/AppLibraryHost`; installed in `App.kt`.
+- **"Subscriptions on Home"** reuses the existing pref `show_subscriptions_on_home` (default off).
+- **Video page queue:** `VideoPage.openQueue` / `enqueue` (PlaybackEngine `queue`): Play all, Shuffle,
+  tapping a playlist entry and the menu's "Add to queue" play in order; opening anything else ends the
+  queue. The page's "Up next" still shows related videos, not the queue.
+- **Navigation:** `MainActivity` has 4 tabs (Home, Explore, Subscriptions, Library); every tab sits on
+  top of Home in the back stack (`NavigationHelper.openTab`, tags `*_TAB_TAG`); reselecting a tab returns
+  to its first screen; the footer selection follows Back (`syncBottomNavigation`). The toolbar hides on
+  Search, Home and Library screens (`hasOwnTopBar`). **Drawer removed** (layouts deleted).
+- **Deleted old code:** `MainFragment`, `BookmarkFragment`, `StatisticsPlaylistFragment`,
+  `LocalPlaylistFragment`(+ViewModel), `BaseLocalListFragment`, their layouts, `Tab.getFragment`,
+  `TabsManager.getHomeTabs`, drawer layouts.
+- **Left out on purpose:** "Download all" on Watch later / playlists (no batch download exists);
+  playlist reordering (drag); the "Show playlists on Home" setting no longer does anything (settings
+  pass).
+
+## Home / Explore / Library designs (2026-10-06)
 
 - Home canvas: https://claude.ai/artifact/BniAcY7grv7JpCqmgAWk9r. Library canvas: https://claude.ai/artifact/Nng9jGuVUwSs2u4xasaqPJ.
 - Home is clean: only subscription videos, only if "Subscriptions on Home" is on in Settings. The channel

@@ -8,7 +8,6 @@ import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.R;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public final class TabsManager {
@@ -41,22 +40,6 @@ public final class TabsManager {
             Toast.makeText(context, R.string.saved_tabs_invalid_json, Toast.LENGTH_SHORT).show();
             return getDefaultTabs();
         }
-    }
-
-    /**
-     * Gets the tabs enabled for the Home page. A new installation starts with no tabs.
-     *
-     * @return the enabled Home page tabs
-     */
-    public List<Tab> getHomeTabs() {
-        final List<Tab> homeTabs = new ArrayList<>();
-        if (sharedPreferences.getBoolean(showSubscriptionsOnHomeKey, false)) {
-            homeTabs.add(Tab.Type.SUBSCRIPTIONS.getTab());
-        }
-        if (sharedPreferences.getBoolean(showPlaylistsOnHomeKey, false)) {
-            homeTabs.add(Tab.Type.BOOKMARKS.getTab());
-        }
-        return homeTabs;
     }
 
     public void saveTabs(final List<Tab> tabList) {

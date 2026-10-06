@@ -27,13 +27,19 @@ import java.net.SocketException
 import org.acra.ACRA.init
 import org.acra.ACRA.isACRASenderServiceProcess
 import org.acra.config.CoreConfigurationBuilder
+import org.cleanpipe.home.Home
+import org.cleanpipe.library.Library
 import org.cleanpipe.search.Search
 import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
+import org.schabi.newpipe.homepage.AppHomeHost
 import org.schabi.newpipe.ktx.hasAssignableCause
+import org.schabi.newpipe.librarypage.AppLibraryHost
+import org.schabi.newpipe.newui.AppSubscriptionFeed
+import org.schabi.newpipe.newui.AppVideoActions
 import org.schabi.newpipe.searchpage.AppSearchHost
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
@@ -131,6 +137,9 @@ open class App :
 
         VideoPage.install(AppVideoPageHost(this))
         Search.install(AppSearchHost(this))
+        val videoActions = AppVideoActions(this)
+        Home.install(AppHomeHost(this, videoActions, AppSubscriptionFeed(this)))
+        Library.install(AppLibraryHost(this, videoActions))
     }
 
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader

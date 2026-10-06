@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hm_app_name" translatable="false">CleanPipe</string>
+    <string name="hm_search">Search</string>
+    <string name="hm_settings">Settings</string>
+    <string name="hm_refresh">Refresh</string>
+    <string name="hm_retry">Retry</string>
+    <string name="hm_show_subscriptions">Show subscriptions on Home</string>
+    <string name="hm_hide_subscriptions">Hide subscriptions from Home</string>
+
+    <!-- Home without the feed -->
+    <string name="hm_clean_title">Home is clean</string>
+    <string name="hm_clean_message">New videos from the channels you subscribe to can show up here. You can turn that on in Settings.</string>
+    <string name="hm_show_subscriptions_here">Show my subscriptions here</string>
+    <string name="hm_go_to_explore">Go to Explore</string>
+
+    <!-- The feed is on, but there is nobody to follow -->
+    <string name="hm_no_channels_title">No channels yet</string>
+    <string name="hm_no_channels_message">Subscribe to a channel and its new videos will show up here.</string>
+    <string name="hm_find_channels">Find channels in Explore</string>
+    <string name="hm_import_subscriptions">Import your subscriptions</string>
+
+    <!-- The channels posted nothing recently -->
+    <string name="hm_no_new_videos_title">No new videos</string>
+    <string name="hm_no_new_videos_message">The channels you subscribe to haven\'t posted anything lately. Pull down to check again.</string>
+
+    <!-- Banners above the feed -->
+    <string name="hm_offline_title">You\'re offline</string>
+    <string name="hm_offline_saved_at">Showing what was saved at %1$s</string>
+    <string name="hm_offline_saved_on">Showing what was saved on %1$s</string>
+    <string name="hm_update_failed_title">Couldn\'t check for new videos</string>
+    <string name="hm_update_failed_message">Showing what was saved before</string>
+</resources>

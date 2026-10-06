@@ -6,6 +6,7 @@ import android.content.Intent
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
 import org.cleanpipe.videopage.data.StreamRepository
+import org.cleanpipe.videopage.playback.PlaybackEngine
 import org.cleanpipe.videopage.ui.PageController
 import org.cleanpipe.videopage.ui.VideoPageOverlay
 
@@ -48,6 +49,24 @@ object VideoPage {
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         }
+    }
+
+    /**
+     * Plays [requests] one after another, starting with the one at [startIndex]. The page shows
+     * each in turn; opening any other video ends the queue.
+     */
+    fun openQueue(context: Context, requests: List<VideoRequest>, startIndex: Int = 0) {
+        val first = requests.getOrNull(startIndex) ?: return
+        PlaybackEngine.setQueue(requests)
+        open(context, first)
+    }
+
+    /**
+     * Adds [request] to what is playing, after anything queued before it. When nothing plays, it
+     * opens instead.
+     */
+    fun enqueue(context: Context, request: VideoRequest) {
+        if (!PlaybackEngine.enqueue(request)) open(context, request)
     }
 
     /** Handles [ACTION_SHOW_PAGE]; returns true when the intent was meant for the page. */

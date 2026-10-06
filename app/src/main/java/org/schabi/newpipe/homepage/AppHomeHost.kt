@@ -31,6 +31,7 @@ class AppHomeHost(
     override val feed: SubscriptionFeed
 ) : HomeHost {
     private val app = context.applicationContext
+    override val explore = AppExploreSource(app)
     private val prefs = PreferenceManager.getDefaultSharedPreferences(app)
     private val feedOnHomeKey = app.getString(R.string.show_subscriptions_on_home_key)
 

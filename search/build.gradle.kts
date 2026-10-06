@@ -39,6 +39,7 @@ dependencies {
     coreLibraryDesugaring(libs.android.desugar)
 
     implementation(libs.newpipe.extractor)
+    implementation(projects.ui)
 
     implementation(libs.androidx.activity)
     implementation(libs.androidx.appcompat)

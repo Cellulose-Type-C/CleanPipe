@@ -72,6 +72,9 @@ class GroupScreen : ComposeScreen() {
     override val theme: UiTheme
         get() = Subscriptions.host.theme
 
+    // Its own bar handling, or a form that should stay put.
+    override val hidesHeaderOnScroll: Boolean get() = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, askBeforeLeaving)
         viewLifecycleOwner.lifecycleScope.launch {

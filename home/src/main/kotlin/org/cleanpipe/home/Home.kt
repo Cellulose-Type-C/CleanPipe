@@ -1,6 +1,7 @@
 package org.cleanpipe.home
 
 import androidx.fragment.app.Fragment
+import org.cleanpipe.home.ui.ExploreScreen
 import org.cleanpipe.home.ui.HomeScreen
 
 /**
@@ -22,6 +23,10 @@ object Home {
     }
 
     fun newScreen(): Fragment = HomeScreen()
+
+    fun newExploreScreen(): Fragment = ExploreScreen()
+
+    fun isExploreScreen(fragment: Fragment?): Boolean = fragment is ExploreScreen
 
     fun isHomeScreen(fragment: Fragment?): Boolean = fragment is HomeScreen
 }

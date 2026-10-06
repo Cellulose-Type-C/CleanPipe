@@ -65,7 +65,6 @@ import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
 import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
-import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker;
 import org.schabi.newpipe.player.Player;
@@ -83,6 +82,7 @@ import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.StateSaver;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
+import org.schabi.newpipe.views.FocusAwareCoordinator;
 import org.schabi.newpipe.views.FocusOverlayView;
 
 import java.time.Instant;
@@ -100,6 +100,12 @@ public class MainActivity extends AppCompatActivity {
     @Nullable
     private PageLayer videoPageLayer;
     private boolean miniPlayerRoomApplied = false;
+    /** How far the footer is slid off the bottom by scrolling: 0 shown, its height hidden. */
+    private float footerHide = 0;
+    /** The same for the toolbar the older screens use: 0 shown, its height hidden. */
+    private float toolbarHide = 0;
+    private float pageExpandFraction = 0;
+    private android.animation.ValueAnimator barsAnimator;
     /** Top margin of the fragment holder while the toolbar shows (the toolbar's height). */
     private int toolbarRoom;
     private ToolbarLayoutBinding toolbarLayoutBinding;
@@ -154,7 +160,10 @@ public class MainActivity extends AppCompatActivity {
         // Labeled items with filled/outlined icons mark the selection, so no indicator pill
         mainBinding.bottomNavigation.setItemActiveIndicatorEnabled(false);
 
-        mainBinding.bottomNavigation.setOnItemSelectedListener(item -> openTab(item.getItemId()));
+        mainBinding.bottomNavigation.setOnItemSelectedListener(item -> {
+            showBars();
+            return openTab(item.getItemId());
+        });
         // Tapping the current tab again goes back to its first screen.
         mainBinding.bottomNavigation.setOnItemReselectedListener(item -> {
             final String tag = tabTag(item.getItemId());
@@ -164,6 +173,26 @@ public class MainActivity extends AppCompatActivity {
                 getSupportFragmentManager().popBackStackImmediate(tag, 0);
             }
         });
+
+        // Scrolling on to later items slides the footer away; scrolling back (or any navigation)
+        // brings it back.
+        mainBinding.getRoot().setScrollListener(new FocusAwareCoordinator.ScrollListener() {
+            @Override
+            public void onScrolled(final int dy) {
+                cancelBarsAnimation();
+                setBarsHide(footerHide + dy, toolbarHide + dy);
+            }
+
+            @Override
+            public void onScrollEnded() {
+                // Bars never rest half way: they settle on whichever side is closer.
+                final float footerHeight = mainBinding.bottomNavigation.getHeight();
+                final float toolbarHeight = toolbarLayoutBinding.getRoot().getHeight();
+                animateBarsTo(footerHide > footerHeight / 2 ? footerHeight : 0,
+                        toolbarHide > toolbarHeight / 2 ? toolbarHeight : 0);
+            }
+        });
+        getSupportFragmentManager().addOnBackStackChangedListener(this::showBars);
 
         videoPageLayer = VideoPage.INSTANCE.attach(this, mainBinding.videoPageContainer,
                 this::onVideoPageLayerChanged);
@@ -287,17 +316,93 @@ public class MainActivity extends AppCompatActivity {
      * @param shown          whether the page or the mini player is visible
      */
     private void onVideoPageLayerChanged(final float expandFraction, final boolean shown) {
-        final View navigation = mainBinding.bottomNavigation;
-        navigation.setTranslationY(navigation.getHeight() * expandFraction);
+        pageExpandFraction = expandFraction;
+        miniPlayerRoomApplied = shown;
+        layoutBars();
+    }
 
-        if (shown != miniPlayerRoomApplied) {
-            miniPlayerRoomApplied = shown;
-            final float density = getResources().getDisplayMetrics().density;
-            final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams)
-                    mainBinding.fragmentHolder.getLayoutParams();
-            // 64dp of navigation, plus the 64dp card floating 8dp above it.
-            params.bottomMargin = Math.round((shown ? 64 + 72 : 64) * density);
-            mainBinding.fragmentHolder.setLayoutParams(params);
+    private void setBarsHide(final float footer, final float toolbar) {
+        footerHide = Math.max(0, Math.min(mainBinding.bottomNavigation.getHeight(), footer));
+        final View toolbarView = toolbarLayoutBinding.getRoot();
+        toolbarHide = toolbarView.getVisibility() == View.VISIBLE
+                ? Math.max(0, Math.min(toolbarView.getHeight(), toolbar)) : 0;
+        layoutBars();
+    }
+
+    private void animateBarsTo(final float footer, final float toolbar) {
+        cancelBarsAnimation();
+        if (footer == footerHide && toolbar == toolbarHide) {
+            return;
+        }
+        final float footerStart = footerHide;
+        final float toolbarStart = toolbarHide;
+        barsAnimator = android.animation.ValueAnimator.ofFloat(0, 1);
+        barsAnimator.setDuration(180);
+        barsAnimator.setInterpolator(new androidx.interpolator.view.animation
+                .FastOutSlowInInterpolator());
+        barsAnimator.addUpdateListener(a -> {
+            final float t = (float) a.getAnimatedValue();
+            setBarsHide(footerStart + (footer - footerStart) * t,
+                    toolbarStart + (toolbar - toolbarStart) * t);
+        });
+        barsAnimator.start();
+    }
+
+    private void cancelBarsAnimation() {
+        if (barsAnimator != null) {
+            barsAnimator.cancel();
+            barsAnimator = null;
+        }
+    }
+
+    private void showBars() {
+        animateBarsTo(0, 0);
+    }
+
+    /**
+     * Places the footer, the toolbar and the page between them. Only translations change while
+     * the bars slide; the page is resized just when the bars start moving or come to rest, so a
+     * slide never relayouts the page on every frame.
+     */
+    private void layoutBars() {
+        final View navigation = mainBinding.bottomNavigation;
+        final View toolbar = toolbarLayoutBinding.getRoot();
+        final View holder = mainBinding.fragmentHolder;
+        navigation.setTranslationY(navigation.getHeight() * pageExpandFraction + footerHide);
+        toolbar.setTranslationY(-toolbarHide);
+
+        final float density = getResources().getDisplayMetrics().density;
+        final boolean toolbarShown = toolbar.getVisibility() == View.VISIBLE;
+        final int toolbarHeight = toolbarShown ? toolbarRoom : 0;
+        // The mini player's card floats 8dp above where the footer's 64dp end.
+        final int miniRoom = miniPlayerRoomApplied ? Math.round((64 + 72) * density) : 0;
+        final int footerHeight = navigation.getHeight();
+        final boolean allShown = footerHide == 0 && toolbarHide == 0;
+        final boolean allHidden = footerHeight > 0 && footerHide >= footerHeight
+                && (!toolbarShown || toolbarHide >= toolbar.getHeight());
+        final int top;
+        final int bottom;
+        if (allShown) {
+            top = toolbarHeight;
+            bottom = Math.max(Math.round(64 * density), miniRoom);
+            holder.setTranslationY(0);
+        } else if (allHidden) {
+            top = 0;
+            bottom = miniRoom;
+            holder.setTranslationY(0);
+        } else {
+            // Sliding: the page follows the toolbar up and reaches under the footer, so no gap
+            // opens at either end.
+            top = toolbarHeight;
+            bottom = miniRoom - toolbarHeight;
+            holder.setTranslationY(-toolbarHide);
+        }
+        final ViewGroup.MarginLayoutParams params =
+                (ViewGroup.MarginLayoutParams) holder.getLayoutParams();
+        if (params.topMargin != top || params.bottomMargin != bottom) {
+            params.topMargin = top;
+            params.bottomMargin = bottom;
+            holder.setLayoutParams(params);
         }
     }
 
@@ -311,11 +416,10 @@ public class MainActivity extends AppCompatActivity {
         if ((toolbar.getVisibility() == View.VISIBLE) == shown) {
             return;
         }
+        cancelBarsAnimation();
+        toolbarHide = 0;
         toolbar.setVisibility(shown ? View.VISIBLE : View.GONE);
-        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams)
-                mainBinding.fragmentHolder.getLayoutParams();
-        params.topMargin = shown ? toolbarRoom : 0;
-        mainBinding.fragmentHolder.setLayoutParams(params);
+        layoutBars();
     }
 
     /**
@@ -327,6 +431,7 @@ public class MainActivity extends AppCompatActivity {
     private static boolean hasOwnTopBar(final Fragment fragment) {
         return Search.INSTANCE.isSearchScreen(fragment)
                 || Home.INSTANCE.isHomeScreen(fragment)
+                || Home.INSTANCE.isExploreScreen(fragment)
                 || Library.INSTANCE.isLibraryScreen(fragment)
                 || Subscriptions.INSTANCE.isSubscriptionsScreen(fragment);
     }
@@ -349,8 +454,7 @@ public class MainActivity extends AppCompatActivity {
         if (itemId == R.id.bottom_nav_home) {
             NavigationHelper.gotoMainFragment(fm);
         } else if (itemId == R.id.bottom_nav_explore) {
-            // Until Explore has its own screen, it shows the service's trending videos.
-            NavigationHelper.openTab(fm, new DefaultKioskFragment(),
+            NavigationHelper.openTab(fm, Home.INSTANCE.newExploreScreen(),
                     NavigationHelper.EXPLORE_TAB_TAG);
         } else if (itemId == R.id.bottom_nav_subscriptions) {
             NavigationHelper.openTab(fm, Subscriptions.INSTANCE.newScreen(),

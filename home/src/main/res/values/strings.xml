@@ -9,8 +9,9 @@
     <string name="hm_hide_subscriptions">Hide subscriptions from Home</string>
 
     <!-- Home without the feed -->
-    <string name="hm_clean_title">Home is clean</string>
-    <string name="hm_clean_message">New videos from the channels you subscribe to can show up here. You can turn that on in Settings.</string>
+    <string name="hm_clean_title">Try searching to get started</string>
+    <string name="hm_search_hint">Search CleanPipe</string>
+    <string name="hm_clean_message">Search for any video or channel. The new videos of channels you subscribe to can show up here too.</string>
     <string name="hm_show_subscriptions_here">Show my subscriptions here</string>
     <string name="hm_go_to_explore">Go to Explore</string>
 
@@ -30,4 +31,11 @@
     <string name="hm_offline_saved_on">Showing what was saved on %1$s</string>
     <string name="hm_update_failed_title">Couldn\'t check for new videos</string>
     <string name="hm_update_failed_message">Showing what was saved before</string>
+    <string name="ex_title">Explore</string>
+    <string name="ex_search">Search</string>
+    <string name="ex_failed_title">Couldn\'t load this list</string>
+    <string name="ex_failed_message">YouTube didn\'t return it. Check your connection and try again.</string>
+    <string name="ex_retry">Try again</string>
+    <string name="ex_empty_title">Nothing here right now</string>
+    <string name="ex_empty_message">YouTube returned no videos for this list.</string>
 </resources>

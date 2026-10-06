@@ -4,10 +4,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
+import org.cleanpipe.ui.components.ScrollAwayHeader
 import org.cleanpipe.ui.theme.UiScreenTheme
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.ui.theme.themeAccent
@@ -20,6 +25,9 @@ abstract class ComposeScreen : Fragment() {
     /** The app theme to draw in. */
     protected abstract val theme: UiTheme
 
+    /** Whether the top bar slides away while a list scrolls on; screens with their own handling say no. */
+    protected open val hidesHeaderOnScroll: Boolean get() = true
+
     @Composable
     protected abstract fun Content()
 
@@ -30,7 +38,14 @@ abstract class ComposeScreen : Fragment() {
             // An id lets the screen's saveable state (scroll positions, open dialogs) survive.
             id = R.id.ui_screen_root
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { UiScreenTheme(uiTheme, accent) { this@ComposeScreen.Content() } }
+            setContent {
+                // Lets the app react to the screen's lists scrolling (the footer slides away).
+                Box(Modifier.nestedScroll(rememberNestedScrollInteropConnection())) {
+                    UiScreenTheme(uiTheme, accent) {
+                        ScrollAwayHeader(hidesHeaderOnScroll) { this@ComposeScreen.Content() }
+                    }
+                }
+            }
         }
     }
 

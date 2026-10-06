@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -52,7 +51,7 @@ fun EmptyState(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(88.dp).clip(CircleShape).background(colors.card)
+            modifier = Modifier.size(88.dp)
         ) {
             Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(40.dp))
         }

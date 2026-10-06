@@ -21,6 +21,9 @@ class HomeScreen : ComposeScreen() {
     override val theme: UiTheme
         get() = Home.host.theme
 
+    // Its own bar handling, or a form that should stay put.
+    override val hidesHeaderOnScroll: Boolean get() = false
+
     override fun onStart() {
         super.onStart()
         viewModel.refreshIfStale()

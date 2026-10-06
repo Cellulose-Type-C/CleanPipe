@@ -193,7 +193,7 @@ private fun AllChannelsTile(onClick: () -> Unit) {
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(56.dp).clip(CircleShape).background(colors.card)
+            modifier = Modifier.size(56.dp)
         ) {
             Icon(UiIcons.People, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(22.dp))
         }

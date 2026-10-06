@@ -11,9 +11,13 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -27,6 +31,7 @@ import org.cleanpipe.search.Search
 import org.cleanpipe.search.ui.sections.ResultActions
 import org.cleanpipe.search.ui.theme.DEFAULT_ACCENT
 import org.cleanpipe.search.ui.theme.SearchScreenTheme
+import org.cleanpipe.ui.components.ScrollAwayHeader
 
 /**
  * The search screen, as a fragment so it takes part in the app's back stack: opening a channel
@@ -70,8 +75,11 @@ class SearchScreen : Fragment() {
             id = R.id.sp_screen_root
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                SearchScreenTheme(host.preferences.theme, accent) {
-                    SearchContent(viewModel, voiceAvailable, actions)
+                // Scrolling results slides the search bar and the app's footer away.
+                Box(Modifier.nestedScroll(rememberNestedScrollInteropConnection())) {
+                    SearchScreenTheme(host.preferences.theme, accent) {
+                        ScrollAwayHeader(enabled = true) { SearchContent(viewModel, voiceAvailable, actions) }
+                    }
                 }
             }
         }

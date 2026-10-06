@@ -27,12 +27,33 @@ import android.view.WindowInsets;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import org.schabi.newpipe.R;
 
 public final class FocusAwareCoordinator extends CoordinatorLayout {
     private final Rect childFocus = new Rect();
+    @Nullable
+    private ScrollListener scrollListener;
+
+    /**
+     * Told how far the content under this layout scrolls vertically, whichever kind of scrolling
+     * view (a RecyclerView or a Compose list) it is.
+     */
+    public interface ScrollListener {
+        /**
+         * @param dy how far the finger moved; positive while the user scrolls on to later items
+         */
+        void onScrolled(int dy);
+
+        /** The scroll or fling ended. */
+        void onScrollEnded();
+    }
+
+    public void setScrollListener(@Nullable final ScrollListener listener) {
+        this.scrollListener = listener;
+    }
 
     public FocusAwareCoordinator(@NonNull final Context context) {
         super(context);
@@ -46,6 +67,32 @@ public final class FocusAwareCoordinator extends CoordinatorLayout {
     public FocusAwareCoordinator(@NonNull final Context context,
                                  @Nullable final AttributeSet attrs, final int defStyleAttr) {
         super(context, attrs, defStyleAttr);
+    }
+
+    @Override
+    public boolean onStartNestedScroll(final View child, final View target, final int axes,
+                                       final int type) {
+        final boolean handled = super.onStartNestedScroll(child, target, axes, type);
+        return handled || (axes & ViewCompat.SCROLL_AXIS_VERTICAL) != 0;
+    }
+
+    @Override
+    public void onNestedPreScroll(@NonNull final View target, final int dx, final int dy,
+                                  @NonNull final int[] consumed, final int type) {
+        super.onNestedPreScroll(target, dx, dy, consumed, type);
+        // The finger's movement, whether or not the content can still scroll: pulling down on a
+        // list that is already at its top must still bring hidden bars back.
+        if (scrollListener != null && dy != 0) {
+            scrollListener.onScrolled(dy);
+        }
+    }
+
+    @Override
+    public void onStopNestedScroll(final View target, final int type) {
+        super.onStopNestedScroll(target, type);
+        if (scrollListener != null) {
+            scrollListener.onScrollEnded();
+        }
     }
 
     @Override

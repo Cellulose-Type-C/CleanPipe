@@ -44,6 +44,23 @@ internal fun watchedFraction(progressMillis: Long?, durationSeconds: Long): Floa
     return (progressMillis / (durationSeconds * 1000f)).coerceIn(0f, 1f)
 }
 
+/** A video the extractor listed (a kiosk, a search) as the new screens show it. */
+internal fun StreamInfoItem.toVideoItem() = VideoItem(
+    serviceId = serviceId,
+    url = url,
+    title = name,
+    channelName = uploaderName.orEmpty(),
+    channelUrl = uploaderUrl,
+    channelAvatarUrl = ImageStrategy.imageListToDbUrl(uploaderAvatars),
+    thumbnailUrl = ImageStrategy.imageListToDbUrl(thumbnails),
+    durationSeconds = duration,
+    viewCount = viewCount,
+    uploadedAt = uploadDate?.offsetDateTime()?.toInstant(),
+    uploadedText = textualUploadDate,
+    streamType = streamType,
+    isShort = isShortFormContent
+)
+
 /** The item the old dialogs and players expect. */
 internal fun VideoItem.toStreamInfoItem(): StreamInfoItem = StreamInfoItem(serviceId, url, title, streamType).also { item ->
     item.duration = durationSeconds

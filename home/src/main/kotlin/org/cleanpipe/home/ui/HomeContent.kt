@@ -1,6 +1,8 @@
 package org.cleanpipe.home.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -40,9 +43,11 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,6 +63,7 @@ import org.cleanpipe.ui.components.InfoBanner
 import org.cleanpipe.ui.components.MenuItem
 import org.cleanpipe.ui.components.OverflowMenu
 import org.cleanpipe.ui.components.ProgressLine
+import org.cleanpipe.ui.components.TextAction
 import org.cleanpipe.ui.components.VideoCard
 import org.cleanpipe.ui.components.VideoCardSkeleton
 import org.cleanpipe.ui.components.VideoRowActions
@@ -103,16 +109,7 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
         val belowBar = Modifier.fillMaxSize().padding(top = BAR_HEIGHT)
         when (state) {
             HomeUiState.Starting -> Unit
-            HomeUiState.FeedOff -> EmptyState(
-                icon = UiIcons.Subscriptions,
-                title = stringResource(R.string.hm_clean_title),
-                message = stringResource(R.string.hm_clean_message),
-                primaryLabel = stringResource(R.string.hm_show_subscriptions_here),
-                onPrimary = { actions.setFeedOnHome(true) },
-                secondaryLabel = stringResource(R.string.hm_go_to_explore),
-                onSecondary = actions.explore,
-                modifier = belowBar
-            )
+            HomeUiState.FeedOff -> HomeLanding(actions, belowBar)
             HomeUiState.NoChannels -> EmptyState(
                 icon = UiIcons.AddChannel,
                 title = stringResource(R.string.hm_no_channels_title),
@@ -144,6 +141,78 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
     }
 }
 
+/** Home without the subscription feed: the app mark, a big search field and a way to Explore. */
+@Composable
+private fun HomeLanding(actions: HomeActions, modifier: Modifier) {
+    val colors = LocalUiColors.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.padding(horizontal = 16.dp)) {
+        Spacer(Modifier.height(56.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(width = 100.dp, height = 70.dp).clip(RoundedCornerShape(20.dp)).background(colors.accent)
+        ) {
+            Icon(UiIcons.Play, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(34.dp))
+        }
+        Spacer(Modifier.height(24.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(colors.card)
+                    .clickable(onClickLabel = stringResource(R.string.hm_go_to_explore), role = Role.Button, onClick = actions.explore)
+            ) {
+                Icon(UiIcons.Compass, contentDescription = stringResource(R.string.hm_go_to_explore), tint = colors.textPrimary, modifier = Modifier.size(24.dp))
+            }
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(CircleShape)
+                    .background(colors.card)
+                    .clickable(onClickLabel = stringResource(R.string.hm_search), role = Role.Button, onClick = actions.search)
+                    .padding(horizontal = 20.dp)
+            ) {
+                Text(stringResource(R.string.hm_search_hint), color = colors.textTertiary, fontSize = 16.sp, maxLines = 1)
+            }
+        }
+        Spacer(Modifier.height(32.dp))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(colors.card)
+                .padding(horizontal = 20.dp, vertical = 24.dp)
+        ) {
+            Text(
+                stringResource(R.string.hm_clean_title),
+                color = colors.textPrimary,
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.hm_clean_message),
+                color = colors.textSecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            TextAction(stringResource(R.string.hm_show_subscriptions_here), { actions.setFeedOnHome(true) }, fontSize = 15)
+        }
+    }
+}
+
 @Composable
 private fun HomeTopBar(state: HomeUiState, actions: HomeActions) {
     val colors = LocalUiColors.current
@@ -167,15 +236,15 @@ private fun HomeTopBar(state: HomeUiState, actions: HomeActions) {
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(colors.accent)
+            modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(colors.accent)
         ) {
-            Icon(UiIcons.Play, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(14.dp))
+            Icon(UiIcons.Play, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(11.dp))
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             stringResource(R.string.hm_app_name),
             color = colors.textPrimary,
-            fontSize = 20.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.2).sp,
             maxLines = 1,

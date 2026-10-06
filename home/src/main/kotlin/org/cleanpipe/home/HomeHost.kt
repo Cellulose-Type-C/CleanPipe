@@ -14,6 +14,7 @@ interface HomeHost {
     val theme: UiTheme
     val videoActions: VideoActions
     val feed: SubscriptionFeed
+    val explore: ExploreSource
 
     /** Whether Home shows the subscription feed (the "Subscriptions on Home" setting). */
     fun feedOnHome(): Flow<Boolean>

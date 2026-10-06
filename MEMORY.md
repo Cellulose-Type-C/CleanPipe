@@ -76,6 +76,27 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
   - Swiping the card sideways closes playback.
   - Back on the full page minimizes it.
 
+## Search design (approved 2026-10-06)
+
+- Canvas "CleanPipe Search": https://claude.ai/artifact/Sbz1XC8RfSPDTJ9p14ygT7
+- Screens: recent searches, suggestions, results, filters sheet, loading, no results.
+- **Compact results chosen** (168×94 thumbnail on the left) over full-width cards.
+- **Built (2026-10-06) as module `:search`** (`org.cleanpipe.search`, no dependency on `:app`). The old
+  `SearchFragment`, its suggestion adapter and its layouts are deleted.
+  - `Search.install(AppSearchHost)` in `App.kt`. `NavigationHelper.openSearchFragment` shows
+    `Search.newScreen()` (still tagged `SEARCH_FRAGMENT_TAG`).
+  - `MainActivity` hides the toolbar (and its top margin) while a search screen is resumed, via
+    FragmentLifecycleCallbacks. The bottom nav stays visible, so the mini player keeps its usual
+    place (the design had no nav).
+  - Files: `SearchHost` (prefs, history, subscriptions, navigation, video menu = old InfoItemDialog,
+    link detection, reCAPTCHA); `data/SearchRepository` (the only extractor seam);
+    `ui/SearchViewModel`; `ui/SearchScreen` (Fragment + Back callback + voice search);
+    `ui/sections/*` (TopBar, Suggestions, ResultRows (compact), Results (chips, paging, states),
+    FiltersSheet).
+  - The extractor has only content filters (all/videos/channels/playlists + music_*). No upload
+    date, duration or sort filters, so the sheet has Type and YouTube Music only.
+  - Not yet verified on the device.
+
 ## Architecture of the new code: module `:videopage`
 
 - **Package:** `org.cleanpipe.videopage`, Kotlin + Compose + **Media3 1.11.1**.

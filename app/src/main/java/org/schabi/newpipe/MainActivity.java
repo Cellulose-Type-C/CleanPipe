@@ -54,6 +54,7 @@ import androidx.preference.PreferenceManager;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 
+import org.cleanpipe.search.Search;
 import org.cleanpipe.videopage.PageLayer;
 import org.cleanpipe.videopage.VideoPage;
 import org.schabi.newpipe.databinding.ActivityMainBinding;
@@ -71,7 +72,6 @@ import org.schabi.newpipe.fragments.BackPressable;
 import org.schabi.newpipe.fragments.MainFragment;
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
-import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker;
 import org.schabi.newpipe.local.playlist.LocalPlaylistManager;
 import org.schabi.newpipe.player.Player;
@@ -111,6 +111,8 @@ public class MainActivity extends AppCompatActivity {
     @Nullable
     private PageLayer videoPageLayer;
     private boolean miniPlayerRoomApplied = false;
+    /** Top margin of the fragment holder while the toolbar shows (the toolbar's height). */
+    private int toolbarRoom;
     private DrawerHeaderBinding drawerHeaderBinding;
     private DrawerLayoutBinding drawerLayoutBinding;
     private ToolbarLayoutBinding toolbarLayoutBinding;
@@ -202,6 +204,20 @@ public class MainActivity extends AppCompatActivity {
 
         videoPageLayer = VideoPage.INSTANCE.attach(this, mainBinding.videoPageContainer,
                 this::onVideoPageLayerChanged);
+
+        // The search screen brings its own top bar, so the toolbar steps aside while it is shown.
+        toolbarRoom = ((ViewGroup.MarginLayoutParams) mainBinding.fragmentHolder.getLayoutParams())
+                .topMargin;
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentResumed(@NonNull final FragmentManager fm,
+                                                  @NonNull final Fragment fragment) {
+                        if (fragment.getId() == R.id.fragment_holder) {
+                            setToolbarShown(!Search.INSTANCE.isSearchScreen(fragment));
+                        }
+                    }
+                }, false);
         VideoPage.INSTANCE.handleIntent(getIntent());
 
         if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
@@ -566,6 +582,23 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Shows or hides the toolbar, giving its room to the fragment holder while it is hidden.
+     *
+     * @param shown whether the toolbar should be visible
+     */
+    private void setToolbarShown(final boolean shown) {
+        final View toolbar = toolbarLayoutBinding.getRoot();
+        if ((toolbar.getVisibility() == View.VISIBLE) == shown) {
+            return;
+        }
+        toolbar.setVisibility(shown ? View.VISIBLE : View.GONE);
+        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams)
+                mainBinding.fragmentHolder.getLayoutParams();
+        params.topMargin = shown ? toolbarRoom : 0;
+        mainBinding.fragmentHolder.setLayoutParams(params);
+    }
+
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent event) {
         final Fragment fragment = getSupportFragmentManager()
@@ -717,11 +750,8 @@ public class MainActivity extends AppCompatActivity {
         }
         super.onCreateOptionsMenu(menu);
 
-        final Fragment fragment =
-                getSupportFragmentManager().findFragmentById(R.id.fragment_holder);
-        if (!(fragment instanceof SearchFragment)) {
-            toolbarLayoutBinding.toolbarSearchContainer.getRoot().setVisibility(View.GONE);
-        }
+        // The toolbar's search field belongs to the settings screen; search has its own screen.
+        toolbarLayoutBinding.toolbarSearchContainer.getRoot().setVisibility(View.GONE);
 
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null) {

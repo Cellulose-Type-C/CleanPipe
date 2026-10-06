@@ -85,7 +85,7 @@ configure<ApplicationExtension> {
 
         register("continuous") {
             initWith(getByName("release"))
-            // library modules (:videopage) only define debug and release
+            // library modules (:videopage, :search) only define debug and release
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
             isDefault = true
@@ -223,6 +223,7 @@ dependencies {
     // NewPipe libraries
     implementation(projects.shared)
     implementation(projects.videopage)
+    implementation(projects.search)
     implementation(libs.newpipe.nanojson)
     implementation(libs.newpipe.extractor)
     implementation(libs.newpipe.filepicker)

@@ -1,0 +1,330 @@
+package org.cleanpipe.search.ui.sections
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
+import kotlin.math.abs
+import kotlinx.coroutines.flow.StateFlow
+import org.cleanpipe.search.R
+import org.cleanpipe.search.data.Formats
+import org.cleanpipe.search.data.Images
+import org.cleanpipe.search.ui.components.IconAction
+import org.cleanpipe.search.ui.components.Pill
+import org.cleanpipe.search.ui.components.Skeleton
+import org.cleanpipe.search.ui.theme.LIVE_RED
+import org.cleanpipe.search.ui.theme.LocalSearchColors
+import org.cleanpipe.search.ui.theme.SearchIcons
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamType
+
+private val THUMB_WIDTH = 168.dp
+private val THUMB_HEIGHT = 94.dp
+private val THUMB_SHAPE = RoundedCornerShape(8.dp)
+
+/** What a tap on a result row can do. */
+internal class ResultActions(
+    val openVideo: (StreamInfoItem) -> Unit,
+    val videoMenu: (StreamInfoItem) -> Unit,
+    val openChannel: (ChannelInfoItem) -> Unit,
+    val openPlaylist: (PlaylistInfoItem) -> Unit,
+    val subscribed: (ChannelInfoItem) -> StateFlow<Boolean?>,
+    val toggleSubscription: (ChannelInfoItem) -> Unit
+)
+
+/** A video (or live stream): thumbnail on the left, title and details on the right. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun VideoRow(item: StreamInfoItem, progress: Float, actions: ResultActions) {
+    val colors = LocalSearchColors.current
+    val isLive = item.streamType == StreamType.LIVE_STREAM || item.streamType == StreamType.AUDIO_LIVE_STREAM
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                role = Role.Button,
+                onLongClick = { actions.videoMenu(item) },
+                onClick = { actions.openVideo(item) }
+            )
+            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Box(Modifier.size(THUMB_WIDTH, THUMB_HEIGHT).clip(THUMB_SHAPE).background(colors.skeleton)) {
+            AsyncImage(
+                model = Images.thumbnail(item.thumbnails),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(THUMB_WIDTH, THUMB_HEIGHT)
+            )
+            val badge = when {
+                isLive -> stringResource(R.string.sp_live)
+                item.duration > 0 -> Formats.duration(item.duration)
+                item.isShortFormContent -> stringResource(R.string.sp_shorts)
+                else -> null
+            }
+            if (badge != null) {
+                Text(
+                    badge,
+                    color = Color.White,
+                    fontSize = 11.5.sp,
+                    fontWeight = if (isLive) FontWeight.Bold else FontWeight.SemiBold,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(5.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(if (isLive) LIVE_RED else Color.Black.copy(alpha = 0.8f))
+                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                )
+            }
+            if (progress > 0f) WatchedBar(progress, Modifier.align(Alignment.BottomStart))
+        }
+        Column(Modifier.weight(1f).padding(top = 1.dp)) {
+            Text(
+                item.name,
+                color = colors.textPrimary,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            if (!item.uploaderName.isNullOrEmpty()) {
+                NameWithBadge(item.uploaderName, item.isUploaderVerified, fontSize = 12, color = colors.textSecondary)
+            }
+            val details = listOfNotNull(
+                item.viewCount.takeIf { it >= 0 }?.let {
+                    stringResource(if (isLive) R.string.sp_watching else R.string.sp_views, Formats.compactCount(it))
+                },
+                item.textualUploadDate?.takeIf { it.isNotBlank() && !isLive }
+            ).joinToString(" · ")
+            if (details.isNotEmpty()) {
+                Text(details, color = colors.textSecondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        IconAction(
+            SearchIcons.More,
+            stringResource(R.string.sp_more_options),
+            colors.textSecondary,
+            onClick = { actions.videoMenu(item) },
+            size = 40.dp,
+            iconSize = 20.dp
+        )
+    }
+}
+
+/** How much of the video was already watched, along the bottom of its thumbnail. */
+@Composable
+private fun WatchedBar(progress: Float, modifier: Modifier) {
+    val colors = LocalSearchColors.current
+    Box(modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.3f))) {
+        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(colors.accent))
+    }
+}
+
+/** A channel: avatar, name, subscriber count and a Subscribe button. */
+@Composable
+internal fun ChannelRow(item: ChannelInfoItem, actions: ResultActions) {
+    val colors = LocalSearchColors.current
+    val subscribed by actions.subscribed(item).collectAsStateWithLifecycle()
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { actions.openChannel(item) }
+                .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+        ) {
+            Avatar(Images.avatar(item.thumbnails), item.name, 56.dp)
+            Column(Modifier.weight(1f)) {
+                NameWithBadge(item.name, item.isVerified, fontSize = 15, color = colors.textPrimary, bold = true)
+                val details = when {
+                    item.subscriberCount >= 0 -> stringResource(R.string.sp_subscribers, Formats.compactCount(item.subscriberCount))
+                    item.streamCount >= 0 -> stringResource(R.string.sp_videos_count, Formats.compactCount(item.streamCount))
+                    else -> null
+                }
+                if (details != null) {
+                    Text(details, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1)
+                }
+            }
+            // Unknown until the database answers; no button beats a button that flips.
+            subscribed?.let { isSubscribed ->
+                Pill(
+                    onClick = { actions.toggleSubscription(item) },
+                    background = if (isSubscribed) colors.chip else colors.accent
+                ) {
+                    Text(
+                        stringResource(if (isSubscribed) R.string.sp_subscribed else R.string.sp_subscribe),
+                        color = if (isSubscribed) colors.chipText else colors.onAccent,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp).fillMaxWidth().height(1.dp).background(colors.divider))
+    }
+}
+
+/** A playlist: its thumbnail carries a strip with the number of videos. */
+@Composable
+internal fun PlaylistRow(item: PlaylistInfoItem, actions: ResultActions) {
+    val colors = LocalSearchColors.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { actions.openPlaylist(item) }
+            .padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Box(Modifier.size(THUMB_WIDTH, THUMB_HEIGHT).clip(THUMB_SHAPE).background(colors.skeleton)) {
+            AsyncImage(
+                model = Images.thumbnail(item.thumbnails),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(THUMB_WIDTH, THUMB_HEIGHT)
+            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(56.dp)
+                    .fillMaxHeight()
+                    .background(Color.Black.copy(alpha = 0.72f))
+            ) {
+                if (item.streamCount >= 0) {
+                    Text(Formats.compactCount(item.streamCount), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                Icon(SearchIcons.PlaylistStack, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
+        Column(Modifier.weight(1f).padding(top = 1.dp)) {
+            Text(
+                item.name,
+                color = colors.textPrimary,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            if (!item.uploaderName.isNullOrEmpty()) {
+                NameWithBadge(item.uploaderName, item.isUploaderVerified, fontSize = 12, color = colors.textSecondary)
+            }
+            Text(stringResource(R.string.sp_playlist), color = colors.textSecondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1)
+        }
+    }
+}
+
+/** A name, with a small check after it for verified channels. */
+@Composable
+private fun NameWithBadge(name: String, verified: Boolean, fontSize: Int, color: Color, bold: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            name,
+            color = color,
+            fontSize = fontSize.sp,
+            lineHeight = (fontSize + 5).sp,
+            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        if (verified) {
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                SearchIcons.Verified,
+                contentDescription = stringResource(R.string.sp_verified),
+                tint = color,
+                modifier = Modifier.size((fontSize - 1).dp)
+            )
+        }
+    }
+}
+
+/** A round avatar showing the name's initials on a stable color until (or instead of) the image. */
+@Composable
+private fun Avatar(url: String?, name: String, size: Dp) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(size).clip(CircleShape).background(avatarColor(name))
+    ) {
+        Text(
+            initialsOf(name),
+            color = Color.White.copy(alpha = 0.92f),
+            fontSize = (size.value * 0.36f).sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+        if (url != null) {
+            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+        }
+    }
+}
+
+private fun initialsOf(name: String): String = name.removePrefix("@")
+    .split(' ', '-', '_')
+    .filter { it.isNotEmpty() }
+    .take(2)
+    .joinToString("") { it.first().uppercase() }
+    .ifEmpty { "?" }
+
+private val AVATAR_COLORS = listOf(
+    Color(0xFF3E6B5A), Color(0xFF7A5A8C), Color(0xFF4F6A3A), Color(0xFF8C5A3E),
+    Color(0xFF3E5E8C), Color(0xFF6B6B3A), Color(0xFF5A4A7A), Color(0xFF7A4A55)
+)
+
+private fun avatarColor(name: String) = AVATAR_COLORS[abs(name.hashCode() % AVATAR_COLORS.size)]
+
+/** A placeholder for one video row while the first page loads. */
+@Composable
+internal fun VideoRowSkeleton() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
+    ) {
+        Skeleton(Modifier.size(THUMB_WIDTH, THUMB_HEIGHT), THUMB_SHAPE)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).padding(top = 4.dp)) {
+            Skeleton(Modifier.fillMaxWidth().height(12.dp))
+            Skeleton(Modifier.fillMaxWidth(0.75f).height(12.dp))
+            Skeleton(Modifier.fillMaxWidth(0.5f).height(10.dp))
+        }
+    }
+}

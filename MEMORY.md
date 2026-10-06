@@ -1,6 +1,6 @@
 # CleanPipe: handoff notes
 
-Last updated 2026-10-06. Written for the next agent picking up this work.
+Last updated 2026-10-06 (end of the design/search session). Written for the next agent picking up this work.
 
 ## Project
 
@@ -20,6 +20,29 @@ Last updated 2026-10-06. Written for the next agent picking up this work.
   and player, and don't depend on the old player/detail classes.
   - The user is also building a "CleanPipeExtractor" to replace NewPipeExtractor later.
   - The data seam for that swap is `StreamRepository` / `CommentsRepository` in the new module.
+
+## Where things stand (read this first)
+
+- **Git:** `dev`, HEAD `824524f` (new `:search` module). Earlier: `fc661a9` (new `:videopage` module),
+  `4fa6a3e` (snapshot). Only this file is uncommitted.
+- **Workflow the user wants:** *design first, logic and patches later.* Designs are made as private Design
+  canvases (links below), reviewed by the user (they comment on boards), then built as brand-new code that
+  replaces the old NewPipe screens ([[new-code-replaces-old]]), never patched onto them.
+- **Built and installed, not yet verified on the phone:** `:videopage` (video page + mini player, perf pass
+  done, user said it "feels better") and `:search` (committed, installed).
+- **Designed, not built:** Home, Explore, Library, Subscriptions (see the sections below). The footer
+  becomes Home / Explore / Subscriptions / Library and the drawer is removed.
+- **Pending decisions / next steps:**
+  1. User reviews the Subscriptions canvas.
+  2. Settings: fix the settings *logic* first (what options CleanPipe really needs), then redesign the page.
+  3. Explore's channel strip "All" should open the Subscriptions channel list (not yet designed on the
+     Explore canvas).
+  4. Then build, in an order the user picks (candidates: Home + Explore + footer, Library, Subscriptions).
+  5. Older gaps: rotation flash, playlist "play all" queues, Play mode/popup/background on the new engine,
+     cold start time, unit tests.
+- **Gradle:** run one Gradle command at a time (a second daemon made a build take 25 min instead of 1 min).
+  Release-style builds also run lint, which is very slow here: skip `-x lintVitalAnalyzeContinuous
+  -x lintVitalReportContinuous -x lintVitalContinuous`.
 
 ## How to build, install and test
 
@@ -96,6 +119,24 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
   - The extractor has only content filters (all/videos/channels/playlists + music_*). No upload
     date, duration or sort filters, so the sheet has Type and YouTube Music only.
   - Not yet verified on the device.
+
+## Home / Explore / Library designs (2026-10-06, design only, not built)
+
+- Home canvas: https://claude.ai/artifact/BniAcY7grv7JpCqmgAWk9r. Library canvas: https://claude.ai/artifact/Nng9jGuVUwSs2u4xasaqPJ.
+- Home is clean: only subscription videos, only if "Subscriptions on Home" is on in Settings. The channel
+  strip, Continue watching, Trending, channel groups and Customize move to a new **Explore** tab.
+- Footer becomes Home / Explore / Subscriptions / Library. **The drawer (sidebar) is removed.** Settings,
+  Downloads and About move to the bottom of Library.
+- Library boards approved: 1 Library, 3 History, 4 Watch later, 6 a playlist. Rejected as redundant and
+  removed: end of page, Playlists grid, empty state, New playlist sheet. **Settings is not approved**
+  ("generic"): fix the settings logic first, then redesign the page.
+- Explore canvas = rows 8-10 of the Home canvas: channel strip, Continue watching, Trending, Customize
+  Explore (no "Latest" chip, that is Home's feed).
+- Subscriptions canvas: https://claude.ai/artifact/LBdh7QGsqBzqYHVWo2SGND. Boards: feed, updating, channels
+  list (bell + more per channel), channel options, new group, empty, import/export. The feed starts with a
+  **channel-profile strip** (All + avatars with red rings for new videos), like YouTube. The user rejected
+  group chips there (groups stay in the channels list / channel options). The feed always works; the
+  "Subscriptions on Home" setting only mirrors it onto Home. Awaiting the user's review.
 
 ## Architecture of the new code: module `:videopage`
 

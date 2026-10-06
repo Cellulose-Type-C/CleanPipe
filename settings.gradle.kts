@@ -32,13 +32,25 @@ include(":library")
 include(":subscriptions")
 include(":channel")
 
-// Use a local copy of NewPipe Extractor by uncommenting the lines below.
-// We assume, that NewPipe and NewPipe Extractor have the same parent directory.
-// If this is not the case, please change the path in includeBuild().
-
-//    includeBuild("../NewPipeExtractor") {
-//        dependencySubstitution {
-//            substitute(module("com.github.TeamNewPipe:NewPipeExtractor"))
-//                .using(project(":extractor"))
-//        }
-//    }
+// Use the local NewPipe Extractor fork (faster YouTube extraction and a fallback chain of player
+// clients) instead of the upstream version pinned in gradle/libs.versions.toml.
+// It is expected in a directory next to this project, called NewPipeExtractor. If it is somewhere
+// else, set its path with `newpipe.extractor.dir` in local.properties. If there is no such
+// directory, the pinned upstream version is used.
+val localProperties = java.util.Properties().apply {
+    val file = settingsDir.resolve("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+val extractorDir = settingsDir.resolve(
+    localProperties.getProperty("newpipe.extractor.dir") ?: "../NewPipeExtractor"
+)
+if (extractorDir.isDirectory) {
+    includeBuild(extractorDir) {
+        dependencySubstitution {
+            substitute(module("com.github.TeamNewPipe:NewPipeExtractor"))
+                .using(project(":extractor"))
+        }
+    }
+}

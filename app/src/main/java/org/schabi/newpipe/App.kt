@@ -24,6 +24,7 @@ import io.reactivex.rxjava3.plugins.RxJavaPlugins
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.SocketException
+import kotlin.concurrent.thread
 import org.acra.ACRA.init
 import org.acra.ACRA.isACRASenderServiceProcess
 import org.acra.config.CoreConfigurationBuilder
@@ -36,6 +37,7 @@ import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.channelpage.AppChannelHost
 import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 import org.schabi.newpipe.homepage.AppHomeHost
@@ -138,6 +140,7 @@ open class App :
         configureRxJavaErrorHandler()
 
         YoutubeStreamExtractor.setPoTokenProvider(PoTokenProviderImpl)
+        warmUpYoutube()
 
         VideoPage.install(AppVideoPageHost(this))
         Search.install(AppSearchHost(this))
@@ -160,6 +163,22 @@ open class App :
         .components {
             add(OkHttpNetworkFetcherFactory(callFactory = DownloaderImpl.getInstance().client))
         }.build()
+
+    /**
+     * Fetches in the background what the first YouTube video would otherwise have to fetch before
+     * it can be requested, and opens the connections it will use, so that it is not slower to start
+     * than the following ones. Extractions do not depend on it and fetch what is missing
+     * themselves if it fails, so a failure is only logged.
+     */
+    private fun warmUpYoutube() {
+        thread(name = "YouTubeWarmUp", isDaemon = true) {
+            try {
+                ServiceList.YouTube.warmUp()
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not warm up the YouTube extractor", e)
+            }
+        }
+    }
 
     protected open fun getDownloader(): Downloader {
         val downloader = DownloaderImpl.init(null)

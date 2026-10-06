@@ -15,10 +15,11 @@ import org.schabi.newpipe.util.InfoCache;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -51,7 +52,8 @@ public final class DownloaderImpl extends Downloader {
                         Brotli.INSTANCE,
                         Gzip.INSTANCE))
                 .build();
-        this.mCookies = new HashMap<>();
+        // Read by every request, which can run in parallel, and written when settings change
+        this.mCookies = new ConcurrentHashMap<>();
     }
 
     @NonNull
@@ -134,6 +136,33 @@ public final class DownloaderImpl extends Downloader {
         }
     }
 
+    /**
+     * Merges the cookies of the app with the values of a {@code Cookie} header, in which a cookie
+     * is a {@code name=value} pair and pairs are separated by {@code "; "}.
+     *
+     * <p>
+     * If a cookie is in both, the one of the header is used.
+     * </p>
+     *
+     * @param appCookies         the cookies of the app, which can be empty
+     * @param cookieHeaderValues the values of the header of the request
+     * @return the cookies without duplicates, in the form of a {@code Cookie} header value
+     */
+    @NonNull
+    static String mergeCookies(@NonNull final String appCookies,
+                               @NonNull final List<String> cookieHeaderValues) {
+        final Map<String, String> cookiesByName = new LinkedHashMap<>();
+        Stream.concat(Stream.of(appCookies), cookieHeaderValues.stream())
+                .flatMap(cookies -> Arrays.stream(cookies.split("; *")))
+                .filter(cookie -> !cookie.isEmpty())
+                .forEach(cookie -> {
+                    final int separator = cookie.indexOf('=');
+                    final String name = separator < 0 ? cookie : cookie.substring(0, separator);
+                    cookiesByName.put(name, cookie);
+                });
+        return String.join("; ", cookiesByName.values());
+    }
+
     @Override
     public Response execute(@NonNull final Request request)
             throws IOException, ReCaptchaException {
@@ -158,6 +187,12 @@ public final class DownloaderImpl extends Downloader {
         }
 
         headers.forEach((headerName, headerValueList) -> {
+            if ("Cookie".equalsIgnoreCase(headerName)) {
+                // Keep the cookies of the app, such as the restricted mode one, which would be
+                // lost if the header was replaced by the one of the extractor
+                requestBuilder.header("Cookie", mergeCookies(cookies, headerValueList));
+                return;
+            }
             requestBuilder.removeHeader(headerName);
             headerValueList.forEach(headerValue ->
                     requestBuilder.addHeader(headerName, headerValue));

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Subscriptions</string>
+    <string name="sb_search">Search</string>
+    <string name="sb_channels">Channels</string>
+    <string name="sb_all_channels">All channels</string>
+    <string name="sb_all">All</string>
+    <string name="sb_refresh">Refresh</string>
+    <string name="sb_retry">Retry</string>
+    <string name="sb_channel_new_videos">%1$s, has new videos</string>
+
+    <!-- The line above the feed -->
+    <string name="sb_updated">Updated %1$s</string>
+    <string name="sb_not_updated">Not updated yet</string>
+    <string name="sb_new_count">%1$d new</string>
+
+    <!-- Checking for new videos -->
+    <string name="sb_updating_title">Updating channels</string>
+    <string name="sb_updating_progress">%1$d of %2$d</string>
+    <string name="sb_updating_message">You can keep watching. New videos appear when it is done.</string>
+    <string name="sb_offline_title">You are offline</string>
+    <string name="sb_offline_saved_at">Showing what was saved at %1$s</string>
+    <string name="sb_offline_saved_on">Showing what was saved on %1$s</string>
+    <string name="sb_update_failed_title">Could not check for new videos</string>
+    <string name="sb_update_failed_message">The videos below are the ones saved earlier.</string>
+    <string name="sb_no_new_videos_title">No videos yet</string>
+    <string name="sb_no_new_videos_message">When the channels you follow upload something, it shows up here.</string>
+
+    <!-- No channels yet -->
+    <string name="sb_empty_title">You\'re not following anyone yet</string>
+    <string name="sb_empty_message">Subscribe to a channel and its new videos will be collected here. No account needed, it all stays on this device.</string>
+    <string name="sb_find_channels">Find channels in Explore</string>
+    <string name="sb_import_subscriptions">Import your subscriptions</string>
+
+    <!-- The channel list -->
+    <string name="sb_back">Back</string>
+    <string name="sb_import_export">Import or export</string>
+    <string name="sb_filter_hint">Filter %1$d channels</string>
+    <string name="sb_filter_label">Filter channels</string>
+    <string name="sb_clear_filter">Clear</string>
+    <string name="sb_sorted_by">Sorted by %1$s</string>
+    <string name="sb_change">Change</string>
+    <string name="sb_sort_name">name</string>
+    <string name="sb_sort_subscribers">most subscribers</string>
+    <string name="sb_sort_latest">latest video</string>
+    <string name="sb_sort_option_name">Name</string>
+    <string name="sb_sort_option_subscribers">Most subscribers</string>
+    <string name="sb_sort_option_latest">Latest video</string>
+    <string name="sb_subscribers">%1$s subscribers</string>
+    <string name="sb_no_matches_title">No channel matches</string>
+    <string name="sb_no_matches_message">Nothing is called “%1$s”. Check the spelling or clear the filter.</string>
+    <string name="sb_group_empty_title">This group is empty</string>
+    <string name="sb_group_empty_message">Add channels to it to see them here.</string>
+    <string name="sb_edit_group">Edit group</string>
+    <string name="sb_notifications_for">Notifications for %1$s</string>
+    <string name="sb_notifications_on">Notifications are on</string>
+    <string name="sb_notifications_off">Notifications are off</string>
+    <string name="sb_more_options">More options</string>
+
+    <!-- A channel's options -->
+    <string name="sb_open_channel">Open channel</string>
+    <string name="sb_notify_new_videos">Notify me about new videos</string>
+    <string name="sb_groups">Groups</string>
+    <string name="sb_no_groups">None</string>
+    <string name="sb_share_channel">Share channel</string>
+    <string name="sb_unsubscribe">Unsubscribe</string>
+    <string name="sb_unsubscribe_title">Unsubscribe from %1$s?</string>
+    <string name="sb_unsubscribe_message">Its videos leave your feed. You can subscribe again at any time.</string>
+    <string name="sb_unsubscribed">Unsubscribed from %1$s</string>
+
+    <!-- Groups -->
+    <string name="sb_groups_title">Groups for %1$s</string>
+    <string name="sb_new_group_entry">New group</string>
+    <string name="sb_new_group">New group</string>
+    <string name="sb_close">Close</string>
+    <string name="sb_save">Save</string>
+    <string name="sb_name">Name</string>
+    <string name="sb_name_hint">For example Cooking</string>
+    <string name="sb_group_channels">Channels in this group</string>
+    <string name="sb_group_channels_selected">Channels in this group · %1$d selected</string>
+    <string name="sb_group_channel_checked">%1$s, in the group</string>
+    <string name="sb_delete_group">Delete group</string>
+    <string name="sb_delete_group_title">Delete “%1$s”?</string>
+    <string name="sb_delete_group_message">Only the group goes. Its channels stay subscribed.</string>
+    <string name="sb_delete">Delete</string>
+    <string name="sb_discard_title">Discard your changes?</string>
+    <string name="sb_discard_message">The group was not saved yet.</string>
+    <string name="sb_discard">Discard</string>
+    <string name="sb_keep_editing">Keep editing</string>
+
+    <!-- Import and export -->
+    <string name="sb_import_title">Import and export</string>
+    <string name="sb_import_section">Bring your channels here</string>
+    <string name="sb_import_youtube">From a YouTube export</string>
+    <string name="sb_import_youtube_message">Choose the subscriptions file you downloaded from your Google account</string>
+    <string name="sb_import_backup">From a CleanPipe backup</string>
+    <string name="sb_import_backup_message">Restore channels and groups from a file made here</string>
+    <string name="sb_import_link">From a channel link</string>
+    <string name="sb_import_link_message">Paste a channel address to follow it</string>
+    <string name="sb_export_section">Take your channels with you</string>
+    <string name="sb_export">Export subscriptions</string>
+    <string name="sb_export_message">Save the %1$d channels and your groups to a file</string>
+    <string name="sb_export_message_empty">You are not following any channel yet</string>
+    <string name="sb_import_confirm_title">Import channels?</string>
+    <string name="sb_import_confirm_message">Every channel is checked online, which can use a lot of data on a mobile connection. It keeps running in the background.</string>
+    <string name="sb_import_confirm">Import</string>
+    <string name="sb_import_started">Importing. Channels appear as they are added.</string>
+    <string name="sb_export_started">Saving your channels</string>
+    <string name="sb_link_title">Follow a channel</string>
+    <string name="sb_link_hint">Channel address or @handle</string>
+    <string name="sb_follow">Follow</string>
+    <string name="sb_follow_added">Now following %1$s</string>
+    <string name="sb_follow_already">You already follow %1$s</string>
+    <string name="sb_follow_invalid">That is not a channel address</string>
+    <string name="sb_follow_failed">The channel could not be loaded. Check the address and your connection.</string>
+    <string name="sb_follow_checking">Looking for the channel…</string>
+</resources>

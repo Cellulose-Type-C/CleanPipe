@@ -2,13 +2,13 @@ package org.schabi.newpipe.local.subscription
 
 import android.app.Activity
 import android.content.Context
+import android.webkit.MimeTypeMap
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.fragment.app.Fragment
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import org.schabi.newpipe.local.subscription.SubscriptionFragment.Companion.JSON_MIME_TYPE
 import org.schabi.newpipe.local.subscription.workers.SubscriptionExportWorker
 import org.schabi.newpipe.local.subscription.workers.SubscriptionImportInput
 import org.schabi.newpipe.streams.io.NoFileManagerSafeGuard
@@ -26,6 +26,9 @@ class SubscriptionsImportExportHelper(
     val context: Context = fragment.requireContext()
 
     companion object {
+        val JSON_MIME_TYPE: String = MimeTypeMap.getSingleton()
+            .getMimeTypeFromExtension("json") ?: "application/octet-stream"
+
         val TAG: String =
             SubscriptionsImportExportHelper::class.java.simpleName + "@" + Integer.toHexString(
                 hashCode()

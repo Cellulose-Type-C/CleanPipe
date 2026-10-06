@@ -54,6 +54,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import org.cleanpipe.home.Home;
 import org.cleanpipe.library.Library;
 import org.cleanpipe.search.Search;
+import org.cleanpipe.subscriptions.Subscriptions;
 import org.cleanpipe.videopage.PageLayer;
 import org.cleanpipe.videopage.VideoPage;
 import org.schabi.newpipe.databinding.ActivityMainBinding;
@@ -67,7 +68,6 @@ import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker;
-import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.helper.PlayerHolder;
@@ -352,7 +352,8 @@ public class MainActivity extends AppCompatActivity {
     private static boolean hasOwnTopBar(final Fragment fragment) {
         return Search.INSTANCE.isSearchScreen(fragment)
                 || Home.INSTANCE.isHomeScreen(fragment)
-                || Library.INSTANCE.isLibraryScreen(fragment);
+                || Library.INSTANCE.isLibraryScreen(fragment)
+                || Subscriptions.INSTANCE.isSubscriptionsScreen(fragment);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -377,7 +378,7 @@ public class MainActivity extends AppCompatActivity {
             NavigationHelper.openTab(fm, new DefaultKioskFragment(),
                     NavigationHelper.EXPLORE_TAB_TAG);
         } else if (itemId == R.id.bottom_nav_subscriptions) {
-            NavigationHelper.openTab(fm, new SubscriptionFragment(),
+            NavigationHelper.openTab(fm, Subscriptions.INSTANCE.newScreen(),
                     NavigationHelper.SUBSCRIPTIONS_TAB_TAG);
         } else if (itemId == R.id.bottom_nav_library) {
             NavigationHelper.openTab(fm, Library.INSTANCE.newScreen(),

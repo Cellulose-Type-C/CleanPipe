@@ -32,8 +32,8 @@ Last updated 2026-10-06 (end of the design/search session). Written for the next
   done, user said it "feels better") and `:search` (committed, installed).
 - **Built (2026-10-06), not yet verified on the phone:** Home and Library as new modules, the 4-tab footer,
   drawer removed (see "Home and Library: built" below).
-- **Designed, not built:** Explore, Subscriptions. The Explore tab shows the old default kiosk
-  (`DefaultKioskFragment`) and Subscriptions the old `SubscriptionFragment` until they are built.
+- **Built (2026-10-06), not yet verified on the phone:** Subscriptions as module `:subscriptions` (see "Subscriptions: built").
+- **Designed, not built:** Explore. The Explore tab shows the old default kiosk (`DefaultKioskFragment`) until it is built.
 - **Pending decisions / next steps:**
   1. User reviews the Subscriptions canvas.
   2. Settings: fix the settings *logic* first (what options CleanPipe really needs), then redesign the page.
@@ -160,6 +160,21 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - **Left out on purpose:** "Download all" on Watch later / playlists (no batch download exists);
   playlist reordering (drag); the "Show playlists on Home" setting no longer does anything (settings
   pass).
+
+## Subscriptions: built (2026-10-06)
+
+- **Module `:subscriptions`** (`org.cleanpipe.subscriptions`, no dependency on `:app`): `Subscriptions.install/newScreen/
+  channelsScreen/importScreen/groupScreen/isSubscriptionsScreen`, `SubscriptionsHost`. Screens: feed with a channel-profile
+  strip (red ring = unwatched upload from the last 3 days that the user hasn't passed by opening the channel; "All"
+  and the people icon open the list), updating card, empty state; Channels list (filter, sort, group chips, bell, options
+  sheet with Open / Notify / Groups / Share / Unsubscribe); group editor (new/edit/delete, discard prompt); Import and
+  export (YouTube export, CleanPipe backup, channel link = follow one channel, export).
+- **App side:** `subscriptionspage/AppSubscriptionsHost` (groups = old `feed_group` tables, import/export = old workers).
+  The backup JSON now also carries groups (`SubscriptionData.groups`, restored by `SubscriptionImportWorker`).
+- **Deleted old code:** `SubscriptionFragment/ViewModel`, `SubscriptionsImportFragment`, `FeedFragment/ViewModel/State`,
+  group dialogs and Groupie items, their layouts, `NavigationHelper.openFeedFragment/openSubscriptionsImportFragment`.
+  Kept for the settings pass: `SubscriptionsImportExportHelper` + `ImportConfirmationDialog` (Backup settings page).
+- **Not verified on the device.** Group feeds (a feed per group) no longer exist; the feed is all channels.
 
 ## Home / Explore / Library designs (2026-10-06)
 

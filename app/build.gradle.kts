@@ -227,6 +227,7 @@ dependencies {
     implementation(projects.ui)
     implementation(projects.home)
     implementation(projects.library)
+    implementation(projects.subscriptions)
     implementation(libs.newpipe.nanojson)
     implementation(libs.newpipe.extractor)
     implementation(libs.newpipe.filepicker)

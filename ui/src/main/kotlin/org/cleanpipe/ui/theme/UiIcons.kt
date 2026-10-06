@@ -69,6 +69,37 @@ object UiIcons {
         )
     }
     val About by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 11v5.5", "M12 7.6v.1") }
+    val People by lazy {
+        stroke("M9 5.2a3.3 3.3 0 1 1 0 6.6a3.3 3.3 0 1 1 0-6.6z", "M3 19a6 6 0 0 1 12 0", "M16.5 5.5a3.3 3.3 0 0 1 0 6M18.5 19a6 6 0 0 0-2.5-4.9")
+    }
+    val Unsubscribe by lazy { stroke("M9 5.2a3.3 3.3 0 1 1 0 6.6a3.3 3.3 0 1 1 0-6.6z", "M3 19a6 6 0 0 1 12 0", "M16 11h6", width = 1.9f) }
+    val Bell by lazy { stroke("M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z", "M10 20.5a2 2 0 0 0 4 0") }
+    val BellFilled by lazy {
+        build(arrayOf("M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z")) { data ->
+            addPath(
+                pathData = data,
+                fill = SolidColor(Color.Black),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+            addPath(
+                pathData = PathParser().parsePathString("M10 20.5a2 2 0 0 0 4 0").toNodes(),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+    }
+    val Compass by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z", width = 1.9f) }
+    val ImportExport by lazy { stroke("M8 4v12M4.5 12.5L8 16l3.5-3.5M16 20V8M12.5 11.5L16 8l3.5 3.5") }
+    val Refresh by lazy { stroke("M20 12a8 8 0 1 1-2.4-5.7", "M20 4v5h-5") }
+    val FileDownload by lazy { stroke("M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z", "M14 3v4h4", "M12 11v6M9.5 14.5L12 17l2.5-2.5") }
+    val Upload by lazy { stroke("M12 15V4", "M7 8.5l5-5 5 5", "M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5") }
+    val Link by lazy { stroke("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1") }
     val History by lazy { stroke("M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5", "M3.5 4v4.5H8", "M12 7.5V12l3 2") }
     val PlaylistStack by lazy { stroke("M3 6h12M3 11h12M3 16h7", "M18 12v6", "M15 15l3-3 3 3") }
     val More by lazy {

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.cleanpipe.home.HomeHost
+import org.cleanpipe.subscriptions.Subscriptions
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.feed.SubscriptionFeed
 import org.cleanpipe.ui.theme.UiTheme
@@ -64,6 +65,6 @@ class AppHomeHost(
 
     override fun openImport(activity: Activity) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openSubscriptionsImportFragment(fragmentActivity.supportFragmentManager, ServiceList.YouTube.serviceId)
+        NavigationHelper.showScreen(fragmentActivity.supportFragmentManager, Subscriptions.importScreen())
     }
 }

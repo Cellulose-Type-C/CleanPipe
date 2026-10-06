@@ -34,11 +34,18 @@ class SubscriptionExportWorker(
     override suspend fun doWork(): Result {
         return try {
             val uri = inputData.getString(EXPORT_PATH)!!.toUri()
-            val table = NewPipeDatabase.getInstance(applicationContext).subscriptionDAO()
-            val subscriptions =
-                table.getAll()
-                    .awaitFirst()
-                    .map { SubscriptionItem(it.serviceId, it.url ?: "", it.name ?: "") }
+            val database = NewPipeDatabase.getInstance(applicationContext)
+            val entities = database.subscriptionDAO().getAll().awaitFirst()
+            val subscriptions = entities.map { SubscriptionItem(it.serviceId, it.url ?: "", it.name ?: "") }
+
+            val channelsById = entities.associateBy { it.uid }
+            val groupTable = database.feedGroupDAO()
+            val groups = groupTable.getAll().awaitFirst().map { group ->
+                val members = groupTable.getSubscriptionIdsFor(group.uid).awaitFirst().mapNotNull { id ->
+                    channelsById[id]?.let { channel -> channel.url?.let { url -> GroupChannel(channel.serviceId, url) } }
+                }
+                GroupItem(group.name, members)
+            }
 
             val qty = subscriptions.size
             val title = applicationContext.resources.getQuantityString(R.plurals.export_subscriptions, qty, qty)
@@ -47,7 +54,7 @@ class SubscriptionExportWorker(
             withContext(Dispatchers.IO) {
                 // Truncate file if it already exists
                 applicationContext.contentResolver.openOutputStream(uri, "wt")?.use {
-                    ImportExportJsonHelper.writeTo(subscriptions, it)
+                    ImportExportJsonHelper.writeTo(subscriptions, groups, it)
                 }
             }
 

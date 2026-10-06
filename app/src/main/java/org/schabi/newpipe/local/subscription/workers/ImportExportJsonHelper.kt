@@ -42,14 +42,24 @@ object ImportExportJsonHelper {
      */
     @JvmStatic
     @Throws(InvalidSourceException::class)
-    fun readFrom(`in`: InputStream?): List<SubscriptionItem> {
+    fun readFrom(`in`: InputStream?): List<SubscriptionItem> = readData(`in`).subscriptions
+
+    /**
+     * Read a JSON source through the input stream, with the groups it holds.
+     *
+     * @param in            the input stream (e.g. a file)
+     * @return the parsed subscriptions and groups
+     */
+    @JvmStatic
+    @Throws(InvalidSourceException::class)
+    fun readData(`in`: InputStream?): SubscriptionData {
         if (`in` == null) {
             throw InvalidSourceException("input is null")
         }
 
         try {
             @OptIn(ExperimentalSerializationApi::class)
-            return json.decodeFromStream<SubscriptionData>(`in`).subscriptions
+            return json.decodeFromStream<SubscriptionData>(`in`)
         } catch (e: Throwable) {
             throw InvalidSourceException("Couldn't parse json", e)
         }
@@ -66,7 +76,22 @@ object ImportExportJsonHelper {
     fun writeTo(
         items: List<SubscriptionItem>,
         out: OutputStream
+    ) = writeTo(items, emptyList(), out)
+
+    /**
+     * Write the subscriptions items and the groups as JSON to the output.
+     *
+     * @param items         the list of subscriptions items
+     * @param groups        the user's groups
+     * @param out           the output stream (e.g. a file)
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    @JvmStatic
+    fun writeTo(
+        items: List<SubscriptionItem>,
+        groups: List<GroupItem>,
+        out: OutputStream
     ) {
-        json.encodeToStream(SubscriptionData(items), out)
+        json.encodeToStream(SubscriptionData(items, groups), out)
     }
 }

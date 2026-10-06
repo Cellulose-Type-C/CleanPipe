@@ -32,8 +32,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
+import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
+import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.local.subscription.FeedGroupIcon
 import org.schabi.newpipe.local.subscription.SubscriptionManager
 import org.schabi.newpipe.streams.io.SharpInputStream
 import org.schabi.newpipe.streams.io.StoredFileHelper
@@ -45,6 +48,9 @@ class SubscriptionImportWorker(
 ) : CoroutineWorker(context, params) {
 
     private lateinit var subscriptions: List<SubscriptionItem>
+
+    /** The groups of a backup file, restored once its channels are in. */
+    private var groupsToRestore: List<GroupItem> = emptyList()
 
     private val subscriptionManager = SubscriptionManager(context)
     private val mutex = Mutex()
@@ -122,6 +128,8 @@ class SubscriptionImportWorker(
             return Result.failure()
         }
 
+        restoreGroups()
+
         setForeground(createForegroundInfo(title = title, progress = size))
         withContext(Dispatchers.Main) {
             Toast.makeText(applicationContext, R.string.import_complete_toast, LENGTH_SHORT)
@@ -154,9 +162,37 @@ class SubscriptionImportWorker(
 
                 is SubscriptionImportInput.PreviousExportMode ->
                     context.contentResolver.openInputStream(input.url.toUri())?.use {
-                        ImportExportJsonHelper.readFrom(it)
+                        val data = ImportExportJsonHelper.readData(it)
+                        groupsToRestore = data.groups
+                        data.subscriptions
                     }
             } ?: emptyList()
+        }
+    }
+
+    /**
+     * Puts the imported channels back into the groups of the backup. A group the user already has
+     * by that name takes the channels too, so importing twice doesn't make copies.
+     */
+    private suspend fun restoreGroups() = withContext(Dispatchers.IO) {
+        if (groupsToRestore.isEmpty()) return@withContext
+        val database = NewPipeDatabase.getInstance(context)
+        val groupTable = database.feedGroupDAO()
+        val subscriptionTable = database.subscriptionDAO()
+        val existing = groupTable.getAll().blockingFirst()
+        for (item in groupsToRestore) {
+            val ids = item.channels.mapNotNull { channel ->
+                subscriptionTable.getSubscription(channel.serviceId, channel.url).blockingGet()?.uid
+            }
+            if (ids.isEmpty()) continue
+            val sameName = existing.firstOrNull { it.name == item.name }
+            if (sameName != null) {
+                val members = groupTable.getSubscriptionIdsFor(sameName.uid).blockingFirst() + ids
+                groupTable.updateSubscriptionsForGroup(sameName.uid, members.distinct())
+            } else {
+                val groupId = groupTable.insert(FeedGroupEntity(0, item.name, FeedGroupIcon.ALL))
+                groupTable.updateSubscriptionsForGroup(groupId, ids.distinct())
+            }
         }
     }
 

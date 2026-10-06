@@ -392,6 +392,21 @@ public final class ListHelper {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * The resolution the main player picks when the user hasn't chosen one for the video, taking
+     * the mobile data limit into account.
+     *
+     * @param context Android app context
+     * @return a resolution like {@code "720p60"}, or {@code null} for the best available
+     */
+    @Nullable
+    public static String getPreferredResolution(@NonNull final Context context) {
+        final String resolution = computeDefaultResolution(context,
+                R.string.default_resolution_key, R.string.default_resolution_value);
+        return resolution.equals(context.getString(R.string.best_resolution_key))
+                ? null : resolution;
+    }
+
     private static String computeDefaultResolution(@NonNull final Context context, final int key,
                                                    final int value) {
         final SharedPreferences preferences =

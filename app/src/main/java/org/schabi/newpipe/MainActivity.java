@@ -54,6 +54,8 @@ import androidx.preference.PreferenceManager;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 
+import org.cleanpipe.videopage.PageLayer;
+import org.cleanpipe.videopage.VideoPage;
 import org.schabi.newpipe.databinding.ActivityMainBinding;
 import org.schabi.newpipe.databinding.DrawerHeaderBinding;
 import org.schabi.newpipe.databinding.DrawerLayoutBinding;
@@ -106,6 +108,9 @@ public class MainActivity extends AppCompatActivity {
     public static final boolean DEBUG = !BuildConfig.BUILD_TYPE.equals("release");
 
     private ActivityMainBinding mainBinding;
+    @Nullable
+    private PageLayer videoPageLayer;
+    private boolean miniPlayerRoomApplied = false;
     private DrawerHeaderBinding drawerHeaderBinding;
     private DrawerLayoutBinding drawerLayoutBinding;
     private ToolbarLayoutBinding toolbarLayoutBinding;
@@ -194,6 +199,10 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
+
+        videoPageLayer = VideoPage.INSTANCE.attach(this, mainBinding.videoPageContainer,
+                this::onVideoPageLayerChanged);
+        VideoPage.INSTANCE.handleIntent(getIntent());
 
         if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
             initFragments();
@@ -529,7 +538,32 @@ public class MainActivity extends AppCompatActivity {
 
         super.onNewIntent(intent);
         setIntent(intent);
+        if (VideoPage.INSTANCE.handleIntent(intent)) {
+            return;
+        }
         handleIntent(intent);
+    }
+
+    /**
+     * Moves the bottom navigation in step with the video page and leaves room above it for the
+     * floating mini player.
+     *
+     * @param expandFraction 0 while the page is minimized, 1 while it is fully open
+     * @param shown          whether the page or the mini player is visible
+     */
+    private void onVideoPageLayerChanged(final float expandFraction, final boolean shown) {
+        final View navigation = mainBinding.bottomNavigation;
+        navigation.setTranslationY(navigation.getHeight() * expandFraction);
+
+        if (shown != miniPlayerRoomApplied) {
+            miniPlayerRoomApplied = shown;
+            final float density = getResources().getDisplayMetrics().density;
+            final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams)
+                    mainBinding.fragmentHolder.getLayoutParams();
+            // 64dp of navigation, plus the 64dp card floating 8dp above it.
+            params.bottomMargin = Math.round((shown ? 64 + 72 : 64) * density);
+            mainBinding.fragmentHolder.setLayoutParams(params);
+        }
     }
 
     @Override
@@ -557,6 +591,11 @@ public class MainActivity extends AppCompatActivity {
                 mainBinding.getRoot().closeDrawers();
                 return;
             }
+        }
+
+        // The video page answers first: close a panel, leave fullscreen or minimize.
+        if (videoPageLayer != null && videoPageLayer.handleBack()) {
+            return;
         }
 
         // In case bottomSheet is not visible on the screen or collapsed we can assume that the user

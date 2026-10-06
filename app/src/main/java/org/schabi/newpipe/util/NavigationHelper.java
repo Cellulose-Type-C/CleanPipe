@@ -1,7 +1,6 @@
 package org.schabi.newpipe.util;
 
 import static android.text.TextUtils.isEmpty;
-import android.text.TextUtils;
 import static org.schabi.newpipe.util.ListHelper.getUrlAndNonTorrentStreams;
 
 import android.annotation.SuppressLint;
@@ -28,6 +27,8 @@ import com.jakewharton.processphoenix.ProcessPhoenix;
 import net.newpipe.app.extensions.ContextKt;
 import net.newpipe.app.navigation.Destination;
 
+import org.cleanpipe.videopage.VideoPage;
+import org.cleanpipe.videopage.VideoRequest;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
@@ -65,7 +66,6 @@ import org.schabi.newpipe.player.PlayerIntentType;
 import org.schabi.newpipe.player.PlayerService;
 import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.TimestampChangeData;
-import org.schabi.newpipe.player.helper.PlayerHelper;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.player.playqueue.PlayQueueItem;
@@ -449,6 +449,19 @@ public final class NavigationHelper {
         void run(VideoDetailFragment detailFragment);
     }
 
+    /**
+     * Opens the video page. The page lives in its own activity now; the fragment manager and the
+     * player-switching flag are only kept so the existing callers don't change.
+     *
+     * @param context          the context to start the page from
+     * @param fragmentManager  unused
+     * @param serviceId        the service of the video
+     * @param url              the URL of the video
+     * @param title            the title of the video, shown while it loads
+     * @param playQueue        the queue of the player handing over, if any (used to continue
+     *                         from its position)
+     * @param switchingPlayers unused
+     */
     public static void openVideoDetailFragment(@NonNull final Context context,
                                                @NonNull final FragmentManager fragmentManager,
                                                final int serviceId,
@@ -456,58 +469,38 @@ public final class NavigationHelper {
                                                @NonNull final String title,
                                                @Nullable final PlayQueue playQueue,
                                                final boolean switchingPlayers) {
+        openVideoPage(context, serviceId, url, title, playQueue);
+    }
 
-        final boolean autoPlay;
-        @Nullable final PlayerType playerType = PlayerHolder.getInstance().getType();
-        if (playerType == null) {
-            // no player open
-            autoPlay = PlayerHelper.isAutoplayAllowedByUser(context);
-        } else if (switchingPlayers) {
-            // switching player to main player
-            autoPlay = PlayerHolder.getInstance().isPlaying(); // keep play/pause state
-        } else if (playerType == PlayerType.MAIN) {
-            // opening new stream while already playing in main player
-            autoPlay = PlayerHelper.isAutoplayAllowedByUser(context);
-        } else {
-            // opening new stream while already playing in another player
-            autoPlay = false;
+    /**
+     * Opens the video page with everything the list item already knows, so the page can show it
+     * instantly while the rest loads.
+     *
+     * @param context the context to start the page from
+     * @param item    the tapped item
+     */
+    public static void openVideoPage(@NonNull final Context context,
+                                     @NonNull final StreamInfoItem item) {
+        VideoPage.INSTANCE.open(context, VideoRequest.Companion.of(item, -1));
+    }
+
+    private static void openVideoPage(@NonNull final Context context,
+                                      final int serviceId,
+                                      @Nullable final String url,
+                                      @NonNull final String title,
+                                      @Nullable final PlayQueue playQueue) {
+        if (isEmpty(url)) {
+            return;
         }
-
-        final RunnableWithVideoDetailFragment onVideoDetailFragmentReady = detailFragment -> {
-            expandMainPlayer(detailFragment.requireActivity());
-            detailFragment.setAutoPlay(autoPlay);
-            if (switchingPlayers && TextUtils.equals(detailFragment.getUrl(), url)) {
-                // Situation when user switches from players to main player. All needed data is
-                // here, we can start watching (assuming newQueue equals playQueue).
-                // Starting directly in fullscreen if the previous player type was popup.
-                detailFragment.openVideoPlayer(playerType == PlayerType.POPUP
-                        || PlayerHelper.isStartMainPlayerFullscreenEnabled(context));
-            } else {
-                if (switchingPlayers && playerType == PlayerType.POPUP) {
-                    detailFragment.setForceFullscreen(true);
-                }
-                detailFragment.selectAndLoadVideo(serviceId, url, title, playQueue);
-            }
-            detailFragment.scrollToTop();
-        };
-
-        final Fragment fragment = fragmentManager.findFragmentById(R.id.fragment_player_holder);
-        if (fragment instanceof VideoDetailFragment && fragment.isVisible()) {
-            onVideoDetailFragmentReady.run((VideoDetailFragment) fragment);
-        } else {
-            // Specify no url here, otherwise the VideoDetailFragment will start loading the
-            // stream automatically if it's the first time it is being opened, but then
-            // onVideoDetailFragmentReady will kick in and start another loading process.
-            // See VideoDetailFragment.wasCleared() and its usage in doInitialLoadLogic().
-            final VideoDetailFragment instance = VideoDetailFragment
-                    .getInstance(serviceId, null, title, playQueue);
-            instance.setAutoPlay(autoPlay);
-
-            defaultTransaction(fragmentManager)
-                    .replace(R.id.fragment_player_holder, instance)
-                    .runOnCommit(() -> onVideoDetailFragmentReady.run(instance))
-                    .commit();
+        // Coming from another player: continue where that player was.
+        long startPositionMs = -1;
+        final PlayQueueItem current = playQueue == null ? null : playQueue.getItem();
+        if (current != null && url.equals(current.getUrl())
+                && current.getRecoveryPosition() != PlayQueueItem.RECOVERY_UNSET) {
+            startPositionMs = current.getRecoveryPosition();
         }
+        VideoPage.INSTANCE.open(context, new VideoRequest(serviceId, url, title,
+                null, null, null, null, -1, startPositionMs));
     }
 
     public static void openChannelFragment(final FragmentManager fragmentManager,
@@ -679,17 +672,7 @@ public final class NavigationHelper {
                                        @NonNull final String title,
                                        @Nullable final PlayQueue playQueue,
                                        final boolean switchingPlayers) {
-
-        final Intent intent = getStreamIntent(context, serviceId, url, title)
-                .putExtra(VideoDetailFragment.KEY_SWITCHING_PLAYERS, switchingPlayers);
-
-        if (playQueue != null) {
-            final String cacheKey = SerializedCache.getInstance().put(playQueue, PlayQueue.class);
-            if (cacheKey != null) {
-                intent.putExtra(Player.PLAY_QUEUE_KEY, cacheKey);
-            }
-        }
-        context.startActivity(intent);
+        openVideoPage(context, serviceId, url, title, playQueue);
     }
 
     /**

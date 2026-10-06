@@ -387,16 +387,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     private val listenerStreamItem = object : OnItemClickListener, OnItemLongClickListener {
         override fun onItemClick(item: Item<*>, view: View) {
             if (item is StreamItem && !isRefreshing) {
-                val stream = item.streamWithState.stream
-                NavigationHelper.openVideoDetailFragment(
-                    requireContext(),
-                    fm,
-                    stream.serviceId,
-                    stream.url,
-                    stream.title,
-                    null,
-                    false
-                )
+                NavigationHelper.openVideoPage(requireContext(), item.streamWithState.stream.toStreamInfoItem())
             }
         }
 

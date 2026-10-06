@@ -45,6 +45,14 @@
             app:labelVisibilityMode="labeled"
             app:menu="@menu/bottom_navigation" />
 
+        <!-- The video page layer: full page, floating mini player or nothing. Above the
+             navigation, so the page covers it and the mini player can float over it. -->
+        <FrameLayout
+            android:id="@+id/video_page_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:elevation="24dp" />
+
     </org.schabi.newpipe.views.FocusAwareCoordinator>
 
     <include

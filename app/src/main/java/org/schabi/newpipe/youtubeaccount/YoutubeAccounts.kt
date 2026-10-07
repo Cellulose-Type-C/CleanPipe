@@ -63,8 +63,9 @@ object YoutubeAccounts {
         // engine is only loaded then.
         youtube.setJavaScriptRuntime(QuickJsRuntime())
         youtube.setPreprocessedPlayerStore(FilePreprocessedPlayerStore(File(app.cacheDir, PLAYERS_DIRECTORY)))
-        if (BuildConfig.DEBUG) {
-            youtube.setDiagnosticsListener { line -> Log.d(EXTRACTOR_TAG, line) }
+        youtube.setDiagnosticsListener { line ->
+            YoutubeDiagnosticsLog.instance.add(line)
+            if (BuildConfig.DEBUG) Log.d(EXTRACTOR_TAG, line)
         }
         youtube.setAuthProvider(created)
 

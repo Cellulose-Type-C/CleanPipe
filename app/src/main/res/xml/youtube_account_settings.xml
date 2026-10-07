@@ -29,6 +29,12 @@
     </PreferenceCategory>
 
     <Preference
+        android:key="@string/youtube_account_diagnostics_key"
+        android:summary="@string/youtube_account_diagnostics_summary"
+        android:title="@string/youtube_account_diagnostics_title"
+        app:iconSpaceReserved="false" />
+
+    <Preference
         android:selectable="false"
         android:summary="@string/youtube_account_about_summary"
         android:title="@string/youtube_account_about_title"

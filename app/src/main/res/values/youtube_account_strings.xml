@@ -31,6 +31,14 @@
     <string name="youtube_account_age_message">YouTube only shows these results to signed in users, because they may be inappropriate for some users. You can sign in with a YouTube account in the settings of the app.</string>
     <string name="youtube_account_login_blocked">The page could not be opened</string>
 
+    <string name="youtube_account_diagnostics_title">Diagnostics</string>
+    <string name="youtube_account_diagnostics_summary">What the app did to load the last videos, to find out why one does not play. It says nothing of your account.</string>
+    <string name="youtube_account_diagnostics_empty">Nothing yet. Open a video, then look here.</string>
+    <string name="youtube_account_diagnostics_copy">Copy</string>
+    <string name="youtube_account_diagnostics_clear">Clear</string>
+    <string name="youtube_account_diagnostics_copied">Copied</string>
+
+    <string name="youtube_account_diagnostics_key" translatable="false">youtube_account_diagnostics</string>
     <string name="youtube_account_status_key" translatable="false">youtube_account_status</string>
     <string name="youtube_account_sign_in_key" translatable="false">youtube_account_sign_in</string>
     <string name="youtube_account_sign_out_key" translatable="false">youtube_account_sign_out</string>

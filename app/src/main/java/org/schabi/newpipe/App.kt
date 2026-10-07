@@ -140,6 +140,11 @@ open class App :
         configureRxJavaErrorHandler()
 
         YoutubeStreamExtractor.setPoTokenProvider(PoTokenProviderImpl)
+        val youtubeRemoteConfig = createYoutubeRemoteConfigUpdater()
+        // Before anything is extracted, as it says which versions to use. It does not use the
+        // network.
+        youtubeRemoteConfig.applyKept()
+        updateYoutubeRemoteConfig(youtubeRemoteConfig)
         warmUpYoutube()
 
         VideoPage.install(AppVideoPageHost(this))
@@ -163,6 +168,34 @@ open class App :
         .components {
             add(OkHttpNetworkFetcherFactory(callFactory = DownloaderImpl.getInstance().client))
         }.build()
+
+    private fun createYoutubeRemoteConfigUpdater(): YoutubeRemoteConfigUpdater {
+        val preferences = getSharedPreferences(YOUTUBE_REMOTE_CONFIG_PREFERENCES, MODE_PRIVATE)
+        return YoutubeRemoteConfigUpdater(
+            storage = object : YoutubeRemoteConfigUpdater.Storage {
+                override fun loadDocument() = preferences.getString(KEY_DOCUMENT, null)
+                override fun saveDocument(document: String) = preferences.edit().putString(KEY_DOCUMENT, document).apply()
+                override fun clearDocument() = preferences.edit().remove(KEY_DOCUMENT).apply()
+                override fun loadCheckedAt() = preferences.getLong(KEY_CHECKED_AT, 0)
+                override fun saveCheckedAt(millis: Long) = preferences.edit().putLong(KEY_CHECKED_AT, millis).apply()
+            },
+            url = BuildConfig.YOUTUBE_REMOTE_CONFIG_URL,
+            minimumIntervalMillis = YOUTUBE_REMOTE_CONFIG_INTERVAL_MILLIS,
+            now = System::currentTimeMillis,
+            fetch = { url ->
+                YoutubeRemoteConfigUpdater.download(DownloaderImpl.getInstance().client, url)
+            },
+            apply = ServiceList.YouTube::applyRemoteConfig,
+            onProblem = { message, problem -> Log.w(TAG, message, problem) }
+        )
+    }
+
+    /** Looks in the background for a newer document, which the extractor uses from then on. */
+    private fun updateYoutubeRemoteConfig(updater: YoutubeRemoteConfigUpdater) {
+        thread(name = "YouTubeRemoteConfig", isDaemon = true) {
+            updater.fetchNewer()
+        }
+    }
 
     /**
      * Fetches in the background what the first YouTube video would otherwise have to fetch before
@@ -326,6 +359,12 @@ open class App :
         const val PACKAGE_NAME: String = BuildConfig.APPLICATION_ID
         private val TAG = App::class.java.toString()
         private const val LEGACY_APP_UPDATE_CHANNEL_ID = "newpipeAppUpdate"
+
+        // Kept apart from the settings, which can be exported
+        private const val YOUTUBE_REMOTE_CONFIG_PREFERENCES = "youtube_remote_config"
+        private const val KEY_DOCUMENT = "document"
+        private const val KEY_CHECKED_AT = "checked_at"
+        private const val YOUTUBE_REMOTE_CONFIG_INTERVAL_MILLIS = 6 * 60 * 60 * 1000L
 
         @JvmStatic
         lateinit var instance: App

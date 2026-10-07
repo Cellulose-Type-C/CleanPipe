@@ -4,6 +4,7 @@
  */
 
 import com.android.build.api.dsl.ApplicationExtension
+import java.util.Properties
 import java.util.regex.Pattern
 
 plugins {
@@ -30,6 +31,15 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Where the YouTube remote config is published, see YoutubeRemoteConfigUpdater. Nothing is
+// downloaded without it. It can be set with `youtube.remote.config.url` in local.properties or
+// as a Gradle property.
+val youtubeRemoteConfigUrl: String = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}.getProperty("youtube.remote.config.url")
+    ?: providers.gradleProperty("youtube.remote.config.url").orNull
+    ?: ""
+
 configure<ApplicationExtension> {
     compileSdk {
         version = release(NEWPIPE_VERSION_SDK_COMPILE_MAJOR) {
@@ -51,6 +61,11 @@ configure<ApplicationExtension> {
         versionCode = System.getProperty("versionCodeOverride")?.toInt() ?: NEWPIPE_VERSION_CODE
 
         versionName = NEWPIPE_VERSION_NAME
+        buildConfigField(
+            "String",
+            "YOUTUBE_REMOTE_CONFIG_URL",
+            "\"${youtubeRemoteConfigUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        )
         System.getProperty("versionNameSuffix")?.let { versionNameSuffix = it }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

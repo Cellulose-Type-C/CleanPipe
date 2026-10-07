@@ -161,6 +161,14 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// QuickJS is a native library, which is the one of the desktop when the unit tests run on it
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("io.github.dokar3:quickjs-kt-android"))
+            .using(module("io.github.dokar3:quickjs-kt-jvm:${libs.versions.quickjs.kt.get()}"))
+    }
+}
+
 // Custom dependency configuration for ktlint
 val ktlint by configurations.creating
 
@@ -280,6 +288,9 @@ dependencies {
 
     // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)
+
+    // JavaScript, to solve the challenges which YouTube hides in its player
+    implementation(libs.quickjs.kt)
 
     // Third-party libraries
     implementation(libs.livefront.bridge)

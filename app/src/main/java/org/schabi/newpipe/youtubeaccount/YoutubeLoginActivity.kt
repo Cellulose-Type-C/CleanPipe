@@ -137,6 +137,8 @@ class YoutubeLoginActivity : AppCompatActivity() {
                 Toast.LENGTH_SHORT
             ).show()
             setResult(RESULT_OK)
+            // So that the first age restricted video does not wait for it
+            YoutubeAccounts.prepareJavaScriptInBackground()
             finish()
             return
         }

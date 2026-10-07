@@ -57,3 +57,6 @@
 
 # See https://github.com/TeamNewPipe/NewPipe/issues/13508
 -keep class org.ocpsoft.prettytime.i18n.Resources* { *; }
+
+## QuickJS, which finds its classes from native code
+-keep class com.dokar.quickjs.** { *; }

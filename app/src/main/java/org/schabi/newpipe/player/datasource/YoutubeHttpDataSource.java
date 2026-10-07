@@ -12,8 +12,6 @@ import static com.google.android.exoplayer2.upstream.DefaultHttpDataSource.DEFAU
 import static com.google.android.exoplayer2.upstream.HttpUtil.buildRangeRequestHeader;
 import static com.google.android.exoplayer2.util.Assertions.checkNotNull;
 import static com.google.android.exoplayer2.util.Util.castNonNull;
-import static org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getVisionOsUserAgent;
-import static org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isVisionOsStreamingUrl;
 import static org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isWebStreamingUrl;
 import static java.lang.Math.min;
 
@@ -42,6 +40,7 @@ import com.google.common.collect.Sets;
 import com.google.common.net.HttpHeaders;
 
 import org.schabi.newpipe.DownloaderImpl;
+import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,6 +55,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
@@ -666,9 +666,12 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
         httpURLConnection.setRequestProperty(HttpHeaders.TE, "trailers");
 
-        if (isVisionOsStreamingUrl(requestUrl)) {
+        // The streaming URLs of a client are requested with the user agent of that client, except
+        // for the browsers, which use the one of the application
+        final Optional<YoutubePlayerClient> client = YoutubePlayerClient.ofStreamingUrl(requestUrl);
+        if (client.isPresent() && !client.get().usesBrowserUserAgent()) {
             httpURLConnection.setRequestProperty(HttpHeaders.USER_AGENT,
-                    getVisionOsUserAgent(null));
+                    client.get().getUserAgent(null));
         } else {
             // non-mobile user agent
             httpURLConnection.setRequestProperty(HttpHeaders.USER_AGENT, DownloaderImpl.USER_AGENT);

@@ -7,6 +7,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
+import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient
 
 /**
  * Wraps an [HttpDataSource] so requests to YouTube's `/videoplayback` endpoint look like the ones
@@ -58,8 +59,11 @@ internal class YoutubeDataSource(
             headers["Sec-Fetch-Mode"] = "cors"
             headers["Sec-Fetch-Site"] = "cross-site"
         }
-        headers["User-Agent"] = if (YoutubeParsingHelper.isVisionOsStreamingUrl(url)) {
-            YoutubeParsingHelper.getVisionOsUserAgent(null)
+        // The streaming URLs of a client are requested with the user agent of that client, except
+        // for the browsers, which use the one of the application
+        val client = YoutubePlayerClient.ofStreamingUrl(url).orElse(null)
+        headers["User-Agent"] = if (client != null && !client.usesBrowserUserAgent()) {
+            client.getUserAgent(null)
         } else {
             userAgent
         }

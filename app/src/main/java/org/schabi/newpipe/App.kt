@@ -56,6 +56,7 @@ import org.schabi.newpipe.util.image.ImageStrategy
 import org.schabi.newpipe.util.image.PreferredImageQuality
 import org.schabi.newpipe.util.potoken.PoTokenProviderImpl
 import org.schabi.newpipe.videopage.AppVideoPageHost
+import org.schabi.newpipe.youtubeaccount.YoutubeAccounts
 
 /*
  * Copyright (C) Hans-Christoph Steiner 2016 <hans@eds.org>
@@ -140,6 +141,8 @@ open class App :
         configureRxJavaErrorHandler()
 
         YoutubeStreamExtractor.setPoTokenProvider(PoTokenProviderImpl)
+        // Before anything is extracted, as it says who the requests are made as
+        YoutubeAccounts.install(this)
         val youtubeRemoteConfig = createYoutubeRemoteConfigUpdater()
         // Before anything is extracted, as it says which versions to use. It does not use the
         // network.

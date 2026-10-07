@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
@@ -26,6 +27,7 @@ import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.info_list.dialog.InfoItemDialog
@@ -35,6 +37,8 @@ import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.image.ImageStrategy
+import org.schabi.newpipe.youtubeaccount.YoutubeAccounts
+import org.schabi.newpipe.youtubeaccount.YoutubeLoginActivity
 
 /**
  * Plugs the app's history, subscriptions and screens into the new search screen. This is the only
@@ -76,12 +80,33 @@ class AppSearchHost(context: Context) : SearchHost {
     }
 
     override fun handleLoadError(activity: Activity, error: Throwable): Boolean {
+        if (error is AgeRestrictedContentException) {
+            return offerSignIn(activity)
+        }
         if (error !is ReCaptchaException) return false
         Toast.makeText(activity, R.string.recaptcha_request_toast, Toast.LENGTH_LONG).show()
         activity.startActivity(
             Intent(activity, ReCaptchaActivity::class.java)
                 .putExtra(ReCaptchaActivity.RECAPTCHA_URL_EXTRA, error.url)
         )
+        return true
+    }
+
+    /**
+     * YouTube only shows the results of some searches to signed in users. Offers to sign in, if
+     * that can help: not if the user is signed in already, in which case it is the account which
+     * is not allowed to see them.
+     */
+    private fun offerSignIn(activity: Activity): Boolean {
+        if (YoutubeAccounts.manager.isSignedIn) return false
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.youtube_account_age_title)
+            .setMessage(R.string.youtube_account_age_message)
+            .setPositiveButton(R.string.youtube_account_sign_in) { _, _ ->
+                activity.startActivity(Intent(activity, YoutubeLoginActivity::class.java))
+            }
+            .setNegativeButton(R.string.youtube_account_not_now, null)
+            .show()
         return true
     }
 

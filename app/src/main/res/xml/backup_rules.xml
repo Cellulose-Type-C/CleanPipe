@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The session of the YouTube account is encrypted with a key which stays on the device, so a
+     copy of it is of no use anywhere else, and it is not to leave the device in a backup. -->
+<full-backup-content>
+    <exclude
+        domain="sharedpref"
+        path="youtube_account.xml" />
+</full-backup-content>

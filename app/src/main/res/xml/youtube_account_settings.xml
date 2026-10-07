@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="youtube_account_preferences"
+    android:title="@string/youtube_account_settings_title">
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/youtube_account_settings_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false">
+
+        <Preference
+            android:key="@string/youtube_account_status_key"
+            android:selectable="false"
+            android:title="@string/youtube_account_status_signed_out"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:key="@string/youtube_account_sign_in_key"
+            android:title="@string/youtube_account_sign_in"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            android:key="@string/youtube_account_sign_out_key"
+            android:title="@string/youtube_account_sign_out"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <Preference
+        android:selectable="false"
+        android:summary="@string/youtube_account_about_summary"
+        android:title="@string/youtube_account_about_title"
+        app:iconSpaceReserved="false" />
+</PreferenceScreen>

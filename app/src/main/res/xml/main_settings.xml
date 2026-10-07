@@ -6,6 +6,19 @@
 
     <PreferenceCategory
         android:layout="@layout/settings_category_header_layout"
+        android:title="@string/youtube_account_settings_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false">
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.settings.YoutubeAccountSettingsFragment"
+            android:icon="@drawable/ic_person"
+            android:title="@string/youtube_account_settings_title"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
         android:title="@string/homepage"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false">

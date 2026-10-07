@@ -980,6 +980,12 @@
     <string name="migration_info_7_8_message">YouTube has discontinued the combined trending page as of 21st July 2025. NewPipe replaced the default trending page with the trending livestreams.\n\nYou can also select different trending pages in \"Settings > Content > Content of main page\".</string>
     <string name="trending_gaming">Gaming trends</string>
     <string name="trending_podcasts">Trending podcasts</string>
+    <string name="explore_hype">Hype</string>
+    <string name="explore_shorts">Shorts</string>
+    <string name="explore_news">News</string>
+    <string name="explore_sports">Sports</string>
+    <string name="explore_fashion_and_beauty">Fashion &amp; beauty</string>
+    <string name="explore_channels">Channels</string>
     <string name="trending_movies">Trending movies and shows</string>
     <string name="trending_music">Trending music</string>
     <string name="entry_deleted">Entry deleted</string>

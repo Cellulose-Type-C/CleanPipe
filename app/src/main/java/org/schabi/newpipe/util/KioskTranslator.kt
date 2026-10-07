@@ -28,6 +28,12 @@ object KioskTranslator {
             "trending_music" -> context.getString(R.string.trending_music)
             "trending_movies_and_shows" -> context.getString(R.string.trending_movies)
             "trending_podcasts_episodes" -> context.getString(R.string.trending_podcasts)
+            "hype" -> context.getString(R.string.explore_hype)
+            "shorts" -> context.getString(R.string.explore_shorts)
+            "topic_news" -> context.getString(R.string.explore_news)
+            "topic_sports" -> context.getString(R.string.explore_sports)
+            "topic_fashion_and_beauty" -> context.getString(R.string.explore_fashion_and_beauty)
+            "channels" -> context.getString(R.string.explore_channels)
             else -> kioskId
         }
     }
@@ -46,6 +52,10 @@ object KioskTranslator {
             "trending_music" -> R.drawable.ic_music_note
             "trending_movies_and_shows" -> R.drawable.ic_movie
             "trending_podcasts_episodes" -> R.drawable.ic_podcasts
+            "hype" -> R.drawable.ic_whatshot
+            "shorts" -> R.drawable.ic_play_arrow
+            "topic_news", "topic_sports", "topic_fashion_and_beauty" -> R.drawable.ic_explore
+            "channels" -> R.drawable.ic_people
             else -> 0
         }
     }

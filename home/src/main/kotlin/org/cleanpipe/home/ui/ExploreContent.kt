@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -13,19 +16,26 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.cleanpipe.home.ExploreChannel
 import org.cleanpipe.home.R
+import org.cleanpipe.ui.Formats
+import org.cleanpipe.ui.components.Avatar
+import org.cleanpipe.ui.components.SectionHeader
 import org.cleanpipe.ui.components.EmptyState
 import org.cleanpipe.ui.components.IconAction
 import org.cleanpipe.ui.components.ScreenTopBar
@@ -41,6 +51,7 @@ internal fun ExploreContent(
     search: () -> Unit,
     select: (String) -> Unit,
     retry: () -> Unit,
+    openChannel: (ExploreChannel) -> Unit,
     videos: VideoRowActions
 ) {
     val colors = LocalUiColors.current
@@ -86,6 +97,23 @@ internal fun ExploreContent(
                 onPrimary = retry,
                 modifier = Modifier.fillMaxSize()
             )
+            is ExploreList.Channels -> if (list.groups.isEmpty()) {
+                EmptyState(
+                    icon = UiIcons.Compass,
+                    title = stringResource(R.string.ex_empty_title),
+                    message = stringResource(R.string.ex_empty_channels_message),
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                LazyColumn(contentPadding = PaddingValues(bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
+                    list.groups.forEach { group ->
+                        item(key = "group-" + group.title, contentType = "group") { SectionHeader(group.title) }
+                        items(group.channels, key = { group.title + "/" + it.url }, contentType = { "channel" }) { channel ->
+                            ChannelRow(channel) { openChannel(channel) }
+                        }
+                    }
+                }
+            }
             is ExploreList.Loaded -> if (list.videos.isEmpty()) {
                 EmptyState(
                     icon = UiIcons.Compass,
@@ -99,6 +127,50 @@ internal fun ExploreContent(
                         VideoCard(video, videos)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** A channel of the list: its avatar, its name with the check of the verified ones, and its subscribers. */
+@Composable
+private fun ChannelRow(channel: ExploreChannel, onClick: () -> Unit) {
+    val colors = LocalUiColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Avatar(channel.avatarUrl, channel.name, 48.dp)
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    channel.name,
+                    color = colors.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (channel.isVerified) {
+                    Icon(UiIcons.Check, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(14.dp))
+                }
+            }
+            if (channel.subscriberCount >= 0) {
+                Text(
+                    pluralStringResource(
+                        R.plurals.ex_subscribers,
+                        channel.subscriberCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                        Formats.compactCount(channel.subscriberCount)
+                    ),
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    maxLines = 1
+                )
             }
         }
     }

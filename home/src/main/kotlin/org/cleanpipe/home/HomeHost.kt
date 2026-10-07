@@ -23,6 +23,9 @@ interface HomeHost {
 
     fun openSearch(activity: Activity)
 
+    /** Opens the page of a channel. */
+    fun openChannel(activity: Activity, serviceId: Int, url: String, name: String)
+
     /** Switches to the Explore tab. */
     fun openExplore(activity: Activity)
 

@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.withContext
+import org.cleanpipe.channel.ChannelAboutDetails
 import org.cleanpipe.channel.ChannelHost
+import org.cleanpipe.channel.ChannelLink
 import org.cleanpipe.channel.ChannelProfile
+import org.cleanpipe.channel.ChannelSort
 import org.cleanpipe.channel.ChannelTab
 import org.cleanpipe.channel.ChannelTabKind
 import org.cleanpipe.channel.ChannelTabPage
@@ -31,10 +34,12 @@ import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.extractor.InfoItem
+import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeChannelTabLinkHandlerFactory
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.feed.FeedDatabaseManager
 import org.schabi.newpipe.local.subscription.SubscriptionManager
@@ -62,8 +67,8 @@ class AppChannelHost(
 
     override suspend fun load(serviceId: Int, url: String): ChannelProfile = ExtractorHelper.getChannelInfo(serviceId, url, false).await().toProfile()
 
-    override suspend fun loadTab(serviceId: Int, tab: ChannelTab, after: Any?): ChannelTabPage {
-        val handler = tab.handle as ListLinkHandler
+    override suspend fun loadTab(serviceId: Int, tab: ChannelTab, sort: ChannelSort, after: Any?): ChannelTabPage {
+        val handler = (tab.handle as ListLinkHandler).sortedAs(sort)
         val (items, next) = if (after == null) {
             val info = ExtractorHelper.getChannelTab(serviceId, handler, false).await()
             info.relatedItems to info.nextPage
@@ -71,12 +76,54 @@ class AppChannelHost(
             val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).await()
             page.items to page.nextPage
         }
-        return ChannelTabPage(
-            videos = withContext(Dispatchers.IO) { withProgress(items.filterIsInstance<StreamInfoItem>().map { it.toVideoItem() }) },
-            playlists = items.filterIsInstance<PlaylistInfoItem>().map { it.toPlaylistItem() },
-            next = next
-        )
+        return items.toTabPage(next)
     }
+
+    override suspend fun loadAbout(serviceId: Int, url: String): ChannelAboutDetails? = withContext(Dispatchers.IO) {
+        ChannelInfo.getAbout(NewPipe.getService(serviceId), url)?.let { about ->
+            ChannelAboutDetails(
+                country = about.country(),
+                joined = about.joinedDateText(),
+                viewCount = about.viewCount(),
+                videoCount = about.videoCount(),
+                links = about.links().map { ChannelLink(it.title(), it.url()) }
+            )
+        }
+    }
+
+    override suspend fun search(serviceId: Int, url: String, query: String, after: Any?): ChannelTabPage {
+        val service = NewPipe.getService(serviceId)
+        val channelId = withContext(Dispatchers.IO) { service.channelLHFactory.fromUrl(url).id }
+        val handler = service.channelTabLHFactory.fromQuery(channelId, listOf(YoutubeChannelTabLinkHandlerFactory.SEARCH_TAB), query)
+        val (items, next) = if (after == null) {
+            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).await()
+            info.relatedItems to info.nextPage
+        } else {
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).await()
+            page.items to page.nextPage
+        }
+        return items.toTabPage(next)
+    }
+
+    /** The handler of the same list in the order [sort], where the service has the order. */
+    private fun ListLinkHandler.sortedAs(sort: ChannelSort): ListLinkHandler {
+        if (sort == ChannelSort.LATEST) return this
+        val name = contentFilters.firstOrNull() ?: return this
+        val order = when (sort) {
+            ChannelSort.POPULAR -> YoutubeChannelTabLinkHandlerFactory.SORT_POPULAR
+            ChannelSort.OLDEST -> YoutubeChannelTabLinkHandlerFactory.SORT_OLDEST
+            ChannelSort.LATEST -> return this
+        }
+        // A list which was already fetched with the channel is only in its default order, so the
+        // sorted one is asked for as a list of its own
+        return YoutubeChannelTabLinkHandlerFactory.getInstance().fromQuery(id, listOf(name), order)
+    }
+
+    private suspend fun List<InfoItem>.toTabPage(next: org.schabi.newpipe.extractor.Page?): ChannelTabPage = ChannelTabPage(
+        videos = withContext(Dispatchers.IO) { withProgress(filterIsInstance<StreamInfoItem>().map { it.toVideoItem() }) },
+        playlists = filterIsInstance<PlaylistInfoItem>().map { it.toPlaylistItem() },
+        next = next
+    )
 
     override fun follow(serviceId: Int, url: String): Flow<Follow?> = database.subscriptionDAO().getSubscriptionFlowable(serviceId, url).asFlow()
         .map { rows -> rows.firstOrNull()?.let { Follow(notify = it.notificationMode != NotificationMode.DISABLED) } }
@@ -162,7 +209,9 @@ class AppChannelHost(
             description = description.orEmpty(),
             isVerified = isVerified,
             tags = tags,
-            tabs = lists + listOfNotNull(about)
+            tabs = lists + listOfNotNull(about),
+            handle = handle,
+            videoCount = videoCount
         )
     }
 

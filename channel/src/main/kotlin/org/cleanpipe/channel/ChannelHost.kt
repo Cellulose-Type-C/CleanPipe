@@ -13,6 +13,9 @@ enum class ChannelTabKind { VIDEOS, SHORTS, LIVE, PLAYLISTS, ABOUT }
 /** One list of a channel. [handle] is the host's own way to load it again. */
 class ChannelTab(val kind: ChannelTabKind, val handle: Any?)
 
+/** The order of a channel's videos, shorts and live streams. */
+enum class ChannelSort { LATEST, POPULAR, OLDEST }
+
 /** What a channel is, as the header and the About tab show it. */
 @Immutable
 data class ChannelProfile(
@@ -27,7 +30,27 @@ data class ChannelProfile(
     val isVerified: Boolean,
     val tags: List<String>,
     /** The lists to show, in order. [ChannelTabKind.ABOUT] is in it when About should be shown. */
-    val tabs: List<ChannelTab>
+    val tabs: List<ChannelTab>,
+    /** The channel's name people look for, with its @, or null when it has none. */
+    val handle: String? = null,
+    /** Negative when the service does not say. It can be rounded. */
+    val videoCount: Long = -1
+)
+
+/** A link a channel shows in its About, such as its other websites. */
+@Immutable
+data class ChannelLink(val title: String, val url: String)
+
+/** What a channel's About tells beyond [ChannelProfile]. Negative counts and null texts are not known. */
+@Immutable
+data class ChannelAboutDetails(
+    val country: String?,
+    /** When the channel was created, worded as the service words it, such as "Joined Feb 19, 2012". */
+    val joined: String?,
+    val viewCount: Long,
+    /** The exact number of videos. */
+    val videoCount: Long,
+    val links: List<ChannelLink>
 )
 
 /** A playlist a channel made. */
@@ -71,8 +94,20 @@ interface ChannelHost {
      */
     suspend fun load(serviceId: Int, url: String): ChannelProfile
 
-    /** Loads a page of [tab]: the first one when [after] is null, otherwise the one after it. */
-    suspend fun loadTab(serviceId: Int, tab: ChannelTab, after: Any?): ChannelTabPage
+    /**
+     * Loads a page of [tab] in the order [sort]: the first one when [after] is null, otherwise the
+     * one after it. Only the videos, shorts and live lists have an order; the others ignore it.
+     */
+    suspend fun loadTab(serviceId: Int, tab: ChannelTab, sort: ChannelSort, after: Any?): ChannelTabPage
+
+    /** What the About of the channel tells, or null when the service has nothing more than the profile. */
+    suspend fun loadAbout(serviceId: Int, url: String): ChannelAboutDetails?
+
+    /**
+     * The videos and playlists of the channel which match [query]: the first page when [after] is
+     * null, otherwise the one after it.
+     */
+    suspend fun search(serviceId: Int, url: String, query: String, after: Any?): ChannelTabPage
 
     /** The user's subscription to the channel, null while there is none. */
     fun follow(serviceId: Int, url: String): Flow<Follow?>

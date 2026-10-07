@@ -13,7 +13,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.cleanpipe.home.ExploreChannelGroup
 import org.cleanpipe.home.ExploreKiosk
+import org.cleanpipe.home.ExploreKioskKind
 import org.cleanpipe.home.Home
 import org.cleanpipe.ui.VideoItem
 
@@ -23,6 +25,9 @@ internal sealed interface ExploreList {
 
     @Immutable
     data class Loaded(val videos: List<VideoItem>) : ExploreList
+
+    @Immutable
+    data class Channels(val groups: List<ExploreChannelGroup>) : ExploreList
 
     data object Failed : ExploreList
 }
@@ -57,7 +62,7 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
 
     fun select(id: String) {
         savedState[KEY_SELECTED] = id
-        if (lists.value[id] !is ExploreList.Loaded) load(id)
+        if (lists.value[id].let { it !is ExploreList.Loaded && it !is ExploreList.Channels }) load(id)
     }
 
     fun retry() {
@@ -68,7 +73,11 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
         lists.update { it + (id to ExploreList.Loading) }
         viewModelScope.launch {
             val result = try {
-                ExploreList.Loaded(source.load(id))
+                if (kiosks.firstOrNull { it.id == id }?.kind == ExploreKioskKind.CHANNELS) {
+                    ExploreList.Channels(source.loadChannels(id))
+                } else {
+                    ExploreList.Loaded(source.load(id))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

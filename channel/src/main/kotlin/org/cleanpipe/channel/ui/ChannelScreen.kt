@@ -2,9 +2,12 @@ package org.cleanpipe.channel.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +38,16 @@ class ChannelScreen : ComposeScreen() {
     override val hidesHeaderOnScroll: Boolean
         get() = false
 
+    /** Back leaves the search of the channel before it leaves the channel. */
+    private val backFromSearch = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = viewModel.closeSearch()
+    }
+
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backFromSearch)
+    }
+
     @Composable
     override fun Content() {
         val host = ChannelPage.host
@@ -44,6 +57,8 @@ class ChannelScreen : ComposeScreen() {
         val groups by viewModel.groups.collectAsStateWithLifecycle()
         var menuFor by remember { mutableStateOf<VideoItem?>(null) }
         var sheet by rememberSaveable { mutableStateOf<ChannelSheet?>(null) }
+
+        SideEffect { backFromSearch.isEnabled = state.search != null }
 
         LaunchedEffect(Unit) {
             viewModel.problems.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
@@ -70,7 +85,15 @@ class ChannelScreen : ComposeScreen() {
                 subscribe = viewModel::subscribe,
                 manageSubscription = { sheet = ChannelSheet.SUBSCRIPTION },
                 playAll = { videoActions.playAll(requireContext(), it) },
-                openPlaylist = { host.openPlaylist(requireActivity(), it) }
+                openPlaylist = { host.openPlaylist(requireActivity(), it) },
+                setSort = viewModel::setSort,
+                retryAbout = viewModel::retryAbout,
+                openSearch = viewModel::openSearch,
+                closeSearch = viewModel::closeSearch,
+                updateQuery = viewModel::updateQuery,
+                submitSearch = viewModel::submitSearch,
+                loadMoreSearch = viewModel::loadMoreSearch,
+                retrySearch = viewModel::retrySearch
             )
         )
 

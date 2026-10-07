@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,8 +20,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.cleanpipe.channel.ChannelAboutDetails
 import org.cleanpipe.channel.ChannelPage
 import org.cleanpipe.channel.ChannelProfile
+import org.cleanpipe.channel.ChannelSort
 import org.cleanpipe.channel.ChannelTab
 import org.cleanpipe.channel.ChannelTabKind
 import org.cleanpipe.channel.GroupChoice
@@ -59,6 +62,26 @@ internal data class TabState(
     val failed: Boolean = false
 )
 
+/** What the About of the channel tells, which is asked for when the tab is opened. */
+internal sealed interface AboutState {
+    data object Loading : AboutState
+
+    data object Failed : AboutState
+
+    /** [details] is null when the service has nothing more to tell than the profile. */
+    @Immutable
+    data class Loaded(val details: ChannelAboutDetails?) : AboutState
+}
+
+/** The search in the channel: what is typed, and what was searched for with what it found. */
+@Immutable
+internal data class SearchState(
+    val query: String = "",
+    /** The text the list is for, null before the first search. */
+    val submitted: String? = null,
+    val list: TabState = TabState()
+)
+
 @Immutable
 internal data class ChannelState(
     /** The name the page was opened with, shown until the channel loads. */
@@ -69,7 +92,13 @@ internal data class ChannelState(
     /** The lists to choose from, About last. Empty until the channel has loaded. */
     val tabs: List<ChannelTabKind>,
     val selected: ChannelTabKind?,
-    val tab: TabState
+    val tab: TabState,
+    /** The order of the selected list, which only the videos, shorts and live lists have. */
+    val sort: ChannelSort = ChannelSort.LATEST,
+    /** Null until the About tab is opened. */
+    val about: AboutState? = null,
+    /** Null unless the channel is being searched. */
+    val search: SearchState? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -84,6 +113,13 @@ internal class ChannelViewModel(private val savedState: SavedStateHandle) : View
 
     private val profile = MutableStateFlow<ProfileState>(ProfileState.Loading)
     private val tabs = MutableStateFlow<Map<ChannelTabKind, TabState>>(emptyMap())
+    private val sorts = MutableStateFlow<Map<ChannelTabKind, ChannelSort>>(emptyMap())
+    private val about = MutableStateFlow<AboutState?>(null)
+    private val search = MutableStateFlow<SearchState?>(null)
+
+    /** What is being loaded, to stop it when the list it is for changes under it. */
+    private val tabJobs = HashMap<ChannelTabKind, Job>()
+    private var searchJob: Job? = null
     private val selected = savedState.getStateFlow<String?>(KEY_SELECTED, null)
     private val follow = address.flatMapLatest { host.follow(serviceId, it) }
         .map { if (it == null) FollowStatus.NotFollowing else FollowStatus.Following(it.notify) }
@@ -98,10 +134,20 @@ internal class ChannelViewModel(private val savedState: SavedStateHandle) : View
     /** Strings to tell the user about something that did not work. */
     val problems: SharedFlow<Int> = problemsOut
 
-    val state: StateFlow<ChannelState> = combine(profile, tabs, selected, follow) { profile, tabs, selected, follow ->
+    /** What the page adds to the lists of the channel. */
+    private data class Extras(val sorts: Map<ChannelTabKind, ChannelSort>, val about: AboutState?, val search: SearchState?)
+
+    private val extras = combine(sorts, about, search) { sorts, about, search -> Extras(sorts, about, search) }
+
+    val state: StateFlow<ChannelState> = combine(profile, tabs, selected, follow, extras) { profile, tabs, selected, follow, extras ->
         val kinds = (profile as? ProfileState.Loaded)?.profile?.shownTabs()?.map { it.kind }.orEmpty()
         val kind = kinds.firstOrNull { it.name == selected } ?: kinds.firstOrNull()
-        ChannelState(name, url, profile, follow, kinds, kind, tabs[kind] ?: TabState())
+        ChannelState(
+            name, url, profile, follow, kinds, kind, tabs[kind] ?: TabState(),
+            sort = extras.sorts[kind] ?: ChannelSort.LATEST,
+            about = extras.about,
+            search = extras.search
+        )
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -114,6 +160,7 @@ internal class ChannelViewModel(private val savedState: SavedStateHandle) : View
 
     fun load() {
         profile.value = ProfileState.Loading
+        about.value = null
         viewModelScope.launch {
             val result = try {
                 ProfileState.Loaded(host.load(serviceId, url))
@@ -137,6 +184,15 @@ internal class ChannelViewModel(private val savedState: SavedStateHandle) : View
         if (tabs.value[kind] == null) loadTab(kind)
     }
 
+    /** Lists the videos, shorts or live streams of the channel in another order. */
+    fun setSort(kind: ChannelTabKind, sort: ChannelSort) {
+        if ((sorts.value[kind] ?: ChannelSort.LATEST) == sort) return
+        sorts.update { it + (kind to sort) }
+        tabJobs.remove(kind)?.cancel()
+        tabs.update { it - kind }
+        loadTab(kind)
+    }
+
     /** Fetches the next page of [kind]'s list, if there is one and nothing is on its way. */
     fun loadMore(kind: ChannelTabKind) {
         val current = tabs.value[kind] ?: return
@@ -151,13 +207,19 @@ internal class ChannelViewModel(private val savedState: SavedStateHandle) : View
 
     private fun loadTab(kind: ChannelTabKind) {
         val tab = (profile.value as? ProfileState.Loaded)?.profile?.shownTabs()?.firstOrNull { it.kind == kind } ?: return
-        if (kind == ChannelTabKind.ABOUT) return
+        if (kind == ChannelTabKind.ABOUT) {
+            loadAbout()
+            return
+        }
         val current = tabs.value[kind] ?: TabState()
         if (current.loading || (current.loaded && current.next == null)) return
+        val sort = sorts.value[kind] ?: ChannelSort.LATEST
         tabs.update { it + (kind to current.copy(loading = true, failed = false)) }
-        viewModelScope.launch {
+        tabJobs[kind] = viewModelScope.launch {
             try {
-                val page = host.loadTab(serviceId, tab, current.next)
+                val page = host.loadTab(serviceId, tab, sort, current.next)
+                // The list was put in another order while this page was on its way
+                if ((sorts.value[kind] ?: ChannelSort.LATEST) != sort) return@launch
                 tabs.update { all ->
                     val old = all[kind] ?: TabState()
                     val known = old.videos.mapTo(HashSet()) { it.url }
@@ -175,6 +237,93 @@ internal class ChannelViewModel(private val savedState: SavedStateHandle) : View
             } catch (e: Exception) {
                 Log.e(TAG, "Could not load $kind of $url", e)
                 tabs.update { all -> all + (kind to (all[kind] ?: TabState()).copy(loading = false, failed = true)) }
+            }
+        }
+    }
+
+    /** Asks for the details of the About once; the answer stays for as long as the page does. */
+    private fun loadAbout() {
+        if (about.value != null) return
+        about.value = AboutState.Loading
+        viewModelScope.launch {
+            about.value = try {
+                AboutState.Loaded(host.loadAbout(serviceId, address.value))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not load the About of $url", e)
+                AboutState.Failed
+            }
+        }
+    }
+
+    fun retryAbout() {
+        about.value = null
+        loadAbout()
+    }
+
+    /** Starts searching the channel. */
+    fun openSearch() {
+        if (search.value == null) search.value = SearchState()
+    }
+
+    fun closeSearch() {
+        searchJob?.cancel()
+        search.value = null
+    }
+
+    fun updateQuery(query: String) {
+        search.update { it?.copy(query = query) }
+    }
+
+    /** Searches for what is typed. */
+    fun submitSearch() {
+        val query = search.value?.query?.trim().orEmpty()
+        if (query.isEmpty()) return
+        searchJob?.cancel()
+        search.value = SearchState(query = query, submitted = query)
+        loadSearchPage()
+    }
+
+    fun loadMoreSearch() {
+        val list = search.value?.list ?: return
+        if (list.loaded && list.next != null && !list.failed) loadSearchPage()
+    }
+
+    fun retrySearch() {
+        search.update { it?.copy(list = it.list.copy(failed = false)) }
+        loadSearchPage()
+    }
+
+    private fun loadSearchPage() {
+        val current = search.value ?: return
+        val query = current.submitted ?: return
+        if (current.list.loading || (current.list.loaded && current.list.next == null)) return
+        search.update { it?.copy(list = it.list.copy(loading = true, failed = false)) }
+        searchJob = viewModelScope.launch {
+            try {
+                val page = host.search(serviceId, address.value, query, current.list.next)
+                search.update { now ->
+                    // Another search was started, or the search was closed, while this one was on its way
+                    if (now?.submitted != query) return@update now
+                    val known = now.list.videos.mapTo(HashSet()) { it.url }
+                    val knownPlaylists = now.list.playlists.mapTo(HashSet()) { it.url }
+                    now.copy(
+                        list = TabState(
+                            videos = now.list.videos + page.videos.filter { known.add(it.url) },
+                            playlists = now.list.playlists + page.playlists.filter { knownPlaylists.add(it.url) },
+                            next = page.next,
+                            loaded = true
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not search $url for $query", e)
+                search.update { now ->
+                    if (now?.submitted != query) now else now.copy(list = now.list.copy(loading = false, failed = true))
+                }
             }
         }
     }

@@ -10,6 +10,7 @@
     </plurals>
 
     <!-- Top bar menu -->
+    <string name="ch_search">Search in channel</string>
     <string name="ch_share_channel">Share channel</string>
     <string name="ch_open_in_browser">Open in browser</string>
 
@@ -20,10 +21,24 @@
     <string name="ch_tab_playlists">Playlists</string>
     <string name="ch_tab_about">About</string>
     <string name="ch_play_all">Play all</string>
+    <string name="ch_sort_latest">Latest</string>
+    <string name="ch_sort_popular">Popular</string>
+    <string name="ch_sort_oldest">Oldest</string>
     <plurals name="ch_playlist_videos">
         <item quantity="one">%1$s video</item>
         <item quantity="other">%1$s videos</item>
     </plurals>
+
+    <plurals name="ch_video_count">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s videos</item>
+    </plurals>
+
+    <!-- Search in the channel -->
+    <string name="ch_search_hint">Search %1$s</string>
+    <string name="ch_search_prompt">Type what you are looking for in %1$s, then press search.</string>
+    <string name="ch_search_empty">Nothing in this channel matches \"%1$s\".</string>
+    <string name="ch_search_clear">Clear</string>
 
     <!-- Lists -->
     <string name="ch_empty_videos">This channel has no videos here yet.</string>
@@ -37,6 +52,10 @@
     <string name="ch_about_topics">Topics</string>
     <string name="ch_about_details">Details</string>
     <string name="ch_about_subscribers">Subscribers</string>
+    <string name="ch_about_views">Views</string>
+    <string name="ch_about_videos">Videos</string>
+    <string name="ch_about_country">Country</string>
+    <string name="ch_about_links">Links</string>
 
     <!-- Page that could not load -->
     <string name="ch_failed_title">Couldn\'t load this channel</string>

@@ -56,6 +56,11 @@ class AppHomeHost(
         NavigationHelper.openSearchFragment(fragmentActivity.supportFragmentManager, ServiceList.YouTube.serviceId, "")
     }
 
+    override fun openChannel(activity: Activity, serviceId: Int, url: String, name: String) {
+        val fragmentActivity = activity as? FragmentActivity ?: return
+        NavigationHelper.openChannelFragment(fragmentActivity.supportFragmentManager, serviceId, url, name)
+    }
+
     override fun openExplore(activity: Activity) {
         (activity as? MainActivity)?.selectBottomTab(R.id.bottom_nav_explore)
     }

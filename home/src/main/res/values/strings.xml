@@ -38,4 +38,9 @@
     <string name="ex_retry">Try again</string>
     <string name="ex_empty_title">Nothing here right now</string>
     <string name="ex_empty_message">YouTube returned no videos for this list.</string>
+    <string name="ex_empty_channels_message">YouTube suggested no channels.</string>
+    <plurals name="ex_subscribers">
+        <item quantity="one">%1$s subscriber</item>
+        <item quantity="other">%1$s subscribers</item>
+    </plurals>
 </resources>

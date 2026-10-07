@@ -93,8 +93,19 @@ public final class DownloaderImpl extends Downloader {
         return mCookies.get(key);
     }
 
-    public void setCookie(final String key, final String cookie) {
-        mCookies.put(key, cookie);
+    /**
+     * Sets a cookie, or removes it if there is none, as a preference which was never set is
+     * {@code null} and a {@link ConcurrentHashMap} does not accept {@code null} values.
+     *
+     * @param key    the name the app knows the cookie by
+     * @param cookie the value of the cookie, or {@code null} for none
+     */
+    public void setCookie(final String key, @Nullable final String cookie) {
+        if (cookie == null) {
+            mCookies.remove(key);
+        } else {
+            mCookies.put(key, cookie);
+        }
     }
 
     public void removeCookie(final String key) {

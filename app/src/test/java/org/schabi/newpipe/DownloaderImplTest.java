@@ -1,12 +1,33 @@
 package org.schabi.newpipe;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
 
 import java.util.List;
 
 public class DownloaderImplTest {
+
+    @Test
+    public void settingANullCookieRemovesItInsteadOfFailing() {
+        final DownloaderImpl downloader = DownloaderImpl.init(null);
+        downloader.setCookie("key", "value");
+
+        downloader.setCookie("key", null);
+
+        assertNull(downloader.getCookie("key"));
+    }
+
+    @Test
+    public void settingANullCookieWhichWasNeverSetIsAllowed() {
+        // What the app does at launch when the recaptcha cookies preference was never set
+        final DownloaderImpl downloader = DownloaderImpl.init(null);
+
+        downloader.setCookie("key", null);
+
+        assertNull(downloader.getCookie("key"));
+    }
 
     @Test
     public void mergeCookiesKeepsTheCookiesOfTheAppWhenTheHeaderHasOthers() {

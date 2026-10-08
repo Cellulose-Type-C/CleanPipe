@@ -2,7 +2,6 @@ package org.schabi.newpipe.homepage
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.withContext
 import org.cleanpipe.home.ExploreChannel
 import org.cleanpipe.home.ExploreChannelGroup
@@ -15,6 +14,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.newui.toVideoItem
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.KioskTranslator
+import org.schabi.newpipe.util.awaitOnIo
 import org.schabi.newpipe.util.image.ImageStrategy
 
 /**
@@ -35,7 +35,7 @@ class AppExploreSource(context: Context) : ExploreSource {
 
     override suspend fun load(kioskId: String): List<VideoItem> {
         val url = service.kioskList.getListLinkHandlerFactoryByType(kioskId).fromId(kioskId).url
-        val info = ExtractorHelper.getKioskInfo(service.serviceId, url, false).await()
+        val info = ExtractorHelper.getKioskInfo(service.serviceId, url, false).awaitOnIo()
         return info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toVideoItem() }
     }
 

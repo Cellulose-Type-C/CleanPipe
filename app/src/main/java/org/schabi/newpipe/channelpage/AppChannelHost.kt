@@ -50,6 +50,7 @@ import org.schabi.newpipe.subscriptionspage.setChannelNotifications
 import org.schabi.newpipe.util.ChannelTabHelper
 import org.schabi.newpipe.util.ExtractorHelper
 import org.schabi.newpipe.util.NavigationHelper
+import org.schabi.newpipe.util.awaitOnIo
 import org.schabi.newpipe.util.image.ImageStrategy
 
 /** Plugs the extractor, the subscriptions and the old playlist page into the new channel page. */
@@ -65,15 +66,15 @@ class AppChannelHost(
     override val theme: UiTheme
         get() = uiTheme(app)
 
-    override suspend fun load(serviceId: Int, url: String): ChannelProfile = ExtractorHelper.getChannelInfo(serviceId, url, false).await().toProfile()
+    override suspend fun load(serviceId: Int, url: String): ChannelProfile = ExtractorHelper.getChannelInfo(serviceId, url, false).awaitOnIo().toProfile()
 
     override suspend fun loadTab(serviceId: Int, tab: ChannelTab, sort: ChannelSort, after: Any?): ChannelTabPage {
         val handler = (tab.handle as ListLinkHandler).sortedAs(sort)
         val (items, next) = if (after == null) {
-            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).await()
+            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).awaitOnIo()
             info.relatedItems to info.nextPage
         } else {
-            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).await()
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).awaitOnIo()
             page.items to page.nextPage
         }
         return items.toTabPage(next)
@@ -96,10 +97,10 @@ class AppChannelHost(
         val channelId = withContext(Dispatchers.IO) { service.channelLHFactory.fromUrl(url).id }
         val handler = service.channelTabLHFactory.fromQuery(channelId, listOf(YoutubeChannelTabLinkHandlerFactory.SEARCH_TAB), query)
         val (items, next) = if (after == null) {
-            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).await()
+            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).awaitOnIo()
             info.relatedItems to info.nextPage
         } else {
-            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).await()
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).awaitOnIo()
             page.items to page.nextPage
         }
         return items.toTabPage(next)
@@ -130,7 +131,7 @@ class AppChannelHost(
         .flowOn(Dispatchers.IO)
 
     override suspend fun subscribe(serviceId: Int, url: String, notify: Boolean) {
-        val info = ExtractorHelper.getChannelInfo(serviceId, url, false).await()
+        val info = ExtractorHelper.getChannelInfo(serviceId, url, false).awaitOnIo()
         withContext(Dispatchers.IO) { subscriptions.upsertAll(listOf(info to null)) }
         if (notify) subscriptions.setChannelNotifications(app, serviceId, info.url, true)
     }

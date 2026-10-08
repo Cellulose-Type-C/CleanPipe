@@ -5,8 +5,6 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.net.NetworkRequest
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -67,14 +65,7 @@ class NetworkChangeWatcher(context: Context, private val onChange: () -> Unit) {
     fun start() {
         last = snapshot()
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                manager.registerDefaultNetworkCallback(callback)
-            } else {
-                val request = NetworkRequest.Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .build()
-                manager.registerNetworkCallback(request, callback)
-            }
+            manager.registerDefaultNetworkCallback(callback)
         } catch (e: RuntimeException) {
             // The permission, or too many callbacks registered: the app works, only slower to
             // recover from a change of network

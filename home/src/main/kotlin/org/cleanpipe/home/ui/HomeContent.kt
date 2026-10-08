@@ -1,5 +1,6 @@
 package org.cleanpipe.home.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -69,6 +71,7 @@ import org.cleanpipe.ui.components.VideoCardSkeleton
 import org.cleanpipe.ui.components.VideoRowActions
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.R as UiR
 
 private val BAR_HEIGHT = 56.dp
 
@@ -147,12 +150,11 @@ private fun HomeLanding(actions: HomeActions, modifier: Modifier) {
     val colors = LocalUiColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(56.dp))
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(width = 100.dp, height = 70.dp).clip(RoundedCornerShape(20.dp)).background(colors.accent)
-        ) {
-            Icon(UiIcons.Play, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(34.dp))
-        }
+        Image(
+            painterResource(UiR.drawable.ic_cleanpipe_logo),
+            contentDescription = null,
+            modifier = Modifier.size(88.dp)
+        )
         Spacer(Modifier.height(24.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -234,13 +236,12 @@ private fun HomeTopBar(state: HomeUiState, actions: HomeActions) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().height(BAR_HEIGHT).padding(start = 16.dp, end = 4.dp)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(colors.accent)
-        ) {
-            Icon(UiIcons.Play, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(11.dp))
-        }
-        Spacer(Modifier.width(6.dp))
+        Image(
+            painterResource(UiR.drawable.ic_cleanpipe_logo),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.width(8.dp))
         Text(
             stringResource(R.string.hm_app_name),
             color = colors.textPrimary,

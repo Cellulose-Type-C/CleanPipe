@@ -21,6 +21,7 @@ import org.cleanpipe.search.SearchHistoryGateway
 import org.cleanpipe.search.SearchHost
 import org.cleanpipe.search.SearchPreferences
 import org.cleanpipe.search.SearchTheme
+import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.error.ReCaptchaActivity
@@ -53,6 +54,10 @@ class AppSearchHost(context: Context) : SearchHost {
 
     override fun openVideo(context: Context, item: StreamInfoItem) {
         NavigationHelper.openVideoPage(context, item)
+    }
+
+    override fun prefetchVideo(item: StreamInfoItem) {
+        VideoPage.prefetch(item.serviceId, item.url)
     }
 
     override fun openChannel(activity: Activity, serviceId: Int, url: String, name: String) {

@@ -4,6 +4,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +61,7 @@ private val THUMB_SHAPE = RoundedCornerShape(8.dp)
 /** What a tap on a result row can do. */
 internal class ResultActions(
     val openVideo: (StreamInfoItem) -> Unit,
+    val pressVideo: (StreamInfoItem) -> Unit,
     val videoMenu: (StreamInfoItem) -> Unit,
     val openChannel: (ChannelInfoItem) -> Unit,
     val openPlaylist: (PlaylistInfoItem) -> Unit,
@@ -75,6 +79,12 @@ internal fun VideoRow(item: StreamInfoItem, progress: Float, actions: ResultActi
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .pointerInput(item) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    actions.pressVideo(item)
+                }
+            }
             .combinedClickable(
                 role = Role.Button,
                 onLongClick = { actions.videoMenu(item) },

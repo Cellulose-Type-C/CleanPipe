@@ -22,6 +22,9 @@ interface SearchHost {
     /** Opens a video from the results. */
     fun openVideo(context: Context, item: StreamInfoItem)
 
+    /** Called the moment a finger touches a video, so that its page can start loading early. */
+    fun prefetchVideo(item: StreamInfoItem) {}
+
     fun openChannel(activity: Activity, serviceId: Int, url: String, name: String)
 
     fun openPlaylist(activity: Activity, serviceId: Int, url: String, name: String)

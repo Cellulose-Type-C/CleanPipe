@@ -64,6 +64,7 @@ class SearchScreen : Fragment() {
             loadError = { error -> activity?.let { host.handleLoadError(it, error) } },
             results = ResultActions(
                 openVideo = { item -> host.openVideo(requireContext(), item) },
+                pressVideo = host::prefetchVideo,
                 videoMenu = { item -> host.showVideoMenu(this, item) },
                 openChannel = { item -> host.openChannel(requireActivity(), item.serviceId, item.url, item.name) },
                 openPlaylist = { item -> host.openPlaylist(requireActivity(), item.serviceId, item.url, item.name) },

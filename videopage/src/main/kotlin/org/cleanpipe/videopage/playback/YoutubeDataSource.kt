@@ -59,14 +59,10 @@ internal class YoutubeDataSource(
             headers["Sec-Fetch-Mode"] = "cors"
             headers["Sec-Fetch-Site"] = "cross-site"
         }
-        // The streaming URLs of a client are requested with the user agent of that client, except
-        // for the browsers, which use the one of the application
-        val client = YoutubePlayerClient.ofStreamingUrl(url).orElse(null)
-        headers["User-Agent"] = if (client != null && !client.usesBrowserUserAgent()) {
-            client.getUserAgent(null)
-        } else {
-            userAgent
-        }
+        // The streaming URLs of a client are requested with the user agent of that client
+        headers["User-Agent"] = YoutubePlayerClient.ofStreamingUrl(url)
+            .map { it.getUserAgent(null) }
+            .orElse(userAgent)
 
         val rewritten = dataSpec.buildUpon()
             .setUri(url)

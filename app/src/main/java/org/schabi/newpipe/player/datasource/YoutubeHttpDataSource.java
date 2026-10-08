@@ -666,10 +666,9 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
         httpURLConnection.setRequestProperty(HttpHeaders.TE, "trailers");
 
-        // The streaming URLs of a client are requested with the user agent of that client, except
-        // for the browsers, which use the one of the application
+        // The streaming URLs of a client are requested with the user agent of that client
         final Optional<YoutubePlayerClient> client = YoutubePlayerClient.ofStreamingUrl(requestUrl);
-        if (client.isPresent() && !client.get().usesBrowserUserAgent()) {
+        if (client.isPresent()) {
             httpURLConnection.setRequestProperty(HttpHeaders.USER_AGENT,
                     client.get().getUserAgent(null));
         } else {

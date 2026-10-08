@@ -85,9 +85,19 @@ private enum class OpenMenu { NONE, QUALITY, SPEED }
 
 private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
+/** How long the buttons stay on the video after the last touch, while it plays. */
+private const val BUTTONS_HIDE_DELAY_MS = 4_000L
+
+/** How long an open menu waits for a choice before it closes by itself. */
+private const val MENU_CLOSE_DELAY_MS = 6_000L
+
 /**
  * The video itself and everything drawn on top of it. In portrait the playback buttons live in
  * the strip below; in fullscreen they appear over the video on tap.
+ *
+ * The subtitles, speed and quality buttons are over the video in both. They hide a few seconds
+ * after the last touch while the video plays, and a tap on the video shows or hides them. A menu
+ * which they opened closes by itself if nothing is chosen, or on a tap anywhere.
  */
 @OptIn(UnstableApi::class)
 @Composable
@@ -116,14 +126,23 @@ internal fun PlayerArea(
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
     var scrubPosition by remember { mutableStateOf<Long?>(null) }
 
-    // The fullscreen overlay hides itself a few seconds after the last interaction while playing.
+    // The buttons over the video hide themselves a few seconds after the last interaction while
+    // playing. Paused, they stay, as they are the way to the settings.
     LaunchedEffect(overlayVisible, interactionTick, state.isPlaying, openMenu) {
         if (overlayVisible && state.isPlaying && openMenu == OpenMenu.NONE && scrubPosition == null) {
-            delay(3_000)
+            delay(BUTTONS_HIDE_DELAY_MS)
             overlayVisible = false
         }
     }
-    LaunchedEffect(isFullscreen) { overlayVisible = isFullscreen }
+    // A menu nobody chooses from is closed, and then the buttons hide as above
+    LaunchedEffect(openMenu, interactionTick) {
+        if (openMenu != OpenMenu.NONE) {
+            delay(MENU_CLOSE_DELAY_MS)
+            openMenu = OpenMenu.NONE
+        }
+    }
+    // Shown when the page opens and when it changes between portrait and fullscreen
+    LaunchedEffect(isFullscreen) { overlayVisible = true }
 
     val seekBy: (Int) -> Unit = { direction ->
         val target = (state.positionMs + direction * seekStepMs).coerceAtLeast(0)
@@ -144,10 +163,8 @@ internal fun PlayerArea(
                         interactionTick++
                         if (openMenu != OpenMenu.NONE) {
                             openMenu = OpenMenu.NONE
-                        } else if (isFullscreen) {
-                            overlayVisible = !overlayVisible
                         } else {
-                            onPlayPause()
+                            overlayVisible = !overlayVisible
                         }
                     },
                     onDoubleTap = { offset ->
@@ -225,9 +242,10 @@ internal fun PlayerArea(
             )
         }
 
-        // Subtitles, speed and quality: always reachable in portrait, with the overlay in fullscreen.
+        // Subtitles, speed and quality: with the overlay in fullscreen, and for as long as the buttons
+        // are shown in portrait.
         AnimatedVisibility(
-            visible = !isFullscreen || overlayVisible,
+            visible = overlayVisible,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)

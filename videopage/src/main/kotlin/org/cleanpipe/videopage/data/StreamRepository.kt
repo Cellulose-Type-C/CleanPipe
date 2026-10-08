@@ -29,6 +29,16 @@ internal object StreamRepository {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Key, Entry>) = size > MAX_ENTRIES
     }
 
+    /**
+     * Forgets the results and the loads in progress. The links of a stream only work from the
+     * address that asked for them, so after a change of network the links which were kept would be
+     * refused, and the page would have to load again when playback fails.
+     */
+    fun clear() = synchronized(lock) {
+        cache.clear()
+        inFlight.clear()
+    }
+
     /** A fresh cached result, if there is one. Never touches the network. */
     fun cached(serviceId: Int, url: String): StreamInfo? = synchronized(lock) {
         cache[Key(serviceId, url)]

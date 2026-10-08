@@ -49,6 +49,7 @@ import org.schabi.newpipe.searchpage.AppSearchHost
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.subscriptionspage.AppSubscriptionsHost
 import org.schabi.newpipe.util.BridgeStateSaverInitializer
+import org.schabi.newpipe.util.InfoCache
 import org.schabi.newpipe.util.Localization
 import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.StateSaver
@@ -149,6 +150,7 @@ open class App :
         youtubeRemoteConfig.applyKept()
         updateYoutubeRemoteConfig(youtubeRemoteConfig)
         warmUpYoutube()
+        watchNetwork()
 
         VideoPage.install(AppVideoPageHost(this))
         Search.install(AppSearchHost(this))
@@ -207,13 +209,34 @@ open class App :
      * themselves if it fails, so a failure is only logged.
      */
     private fun warmUpYoutube() {
-        thread(name = "YouTubeWarmUp", isDaemon = true) {
-            try {
-                ServiceList.YouTube.warmUp()
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not warm up the YouTube extractor", e)
-            }
+        thread(name = "YouTubeWarmUp", isDaemon = true) { warmUpYoutubeNow() }
+    }
+
+    private fun warmUpYoutubeNow() {
+        try {
+            ServiceList.YouTube.warmUp()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not warm up the YouTube extractor", e)
         }
+    }
+
+    /**
+     * Drops what was kept for the old network when the device changes network, which includes a VPN
+     * being switched on or off or moved to another server: the connections that are pooled would
+     * hang until they time out, the extractor's visitor data and its choice of clients came from the
+     * old address, and the links of the streams only work from the address that asked for them. The
+     * connections of the new network are then opened in advance, as at launch.
+     */
+    private fun watchNetwork() {
+        NetworkChangeWatcher(this) {
+            thread(name = "NetworkChange", isDaemon = true) {
+                DownloaderImpl.getInstance().client.connectionPool.evictAll()
+                ServiceList.YouTube.onNetworkChanged()
+                VideoPage.onNetworkChanged()
+                InfoCache.getInstance().clearCache()
+                warmUpYoutubeNow()
+            }
+        }.start()
     }
 
     protected open fun getDownloader(): Downloader {

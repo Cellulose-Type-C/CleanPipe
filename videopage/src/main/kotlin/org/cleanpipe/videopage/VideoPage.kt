@@ -79,6 +79,14 @@ object VideoPage {
     fun prefetch(serviceId: Int, url: String) {
         StreamRepository.prefetch(serviceId, url)
     }
+
+    /**
+     * Call it when the device changes network, such as when a VPN is switched on or off: the links
+     * of the streams that were loaded only work from the address that asked for them.
+     */
+    fun onNetworkChanged() {
+        StreamRepository.clear()
+    }
 }
 
 /** The attached page layer. */

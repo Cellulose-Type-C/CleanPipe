@@ -69,6 +69,7 @@ import org.cleanpipe.videopage.ui.sections.MiniPlayerBar
 import org.cleanpipe.videopage.ui.sections.PlayerArea
 import org.cleanpipe.videopage.ui.sections.PlayerMenus
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
 
 // The floating mini player, as designed: a 64dp card 8dp from the sides, the video on its left.
 private val MINI_HEIGHT = 64.dp
@@ -194,7 +195,12 @@ internal fun PageLayer(
             else -> current.play()
         }
     }
+    // YouTube sometimes asks for proof that the request is not from a bot, mostly of VPN addresses
+    val botCheck = (details as? DetailsState.Failed)?.error
+        ?.let { error -> generateSequence(error) { it.cause }.any { it is SignInConfirmNotBotException } } == true
+    val activity = context as? Activity
     val failureMessage = when {
+        botCheck -> stringResource(R.string.vp_bot_check)
         details is DetailsState.Failed -> stringResource(R.string.vp_load_failed)
         failure != null && failure?.request?.url == request?.url -> stringResource(R.string.vp_playback_failed)
         else -> null
@@ -369,6 +375,11 @@ internal fun PageLayer(
                     isLoading = isLoading,
                     failureMessage = failureMessage,
                     onRetry = { if (details is DetailsState.Failed) viewModel.retry() else viewModel.retryPlayback() },
+                    onSignIn = if (botCheck && activity != null && VideoPage.host.canOfferSignIn) {
+                        { VideoPage.host.openSignIn(activity) }
+                    } else {
+                        null
+                    },
                     menus = menus,
                     seekStepMs = preferences.seekStepMs,
                     isFullscreen = isFullscreen,

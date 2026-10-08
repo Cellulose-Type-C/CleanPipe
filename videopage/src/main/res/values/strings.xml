@@ -76,5 +76,7 @@
     <string name="vp_load_failed">Couldn\'t load this video</string>
     <string name="vp_playback_failed">Couldn\'t play this video</string>
     <string name="vp_retry">Retry</string>
+    <string name="vp_bot_check">YouTube is asking for proof that this isn\'t a bot, which it often does for VPN and shared addresses. Switch the VPN server or turn it off, then retry.</string>
+    <string name="vp_sign_in">Sign in</string>
     <string name="vp_close">Close</string>
 </resources>

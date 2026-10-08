@@ -51,6 +51,16 @@ interface VideoPageHost {
      * Returns true when it did, in which case the page only offers a retry.
      */
     fun handleLoadError(activity: Activity, error: Throwable, serviceId: Int, url: String): Boolean
+
+    /**
+     * Whether the page offers to sign in when the service asks for proof that a request is not from
+     * a bot, which an account gets past. False when the user is signed in already, or when the app
+     * has no account to offer.
+     */
+    val canOfferSignIn: Boolean get() = false
+
+    /** Opens the screen where the user signs in. */
+    fun openSignIn(activity: Activity) {}
 }
 
 interface VideoPagePreferences {

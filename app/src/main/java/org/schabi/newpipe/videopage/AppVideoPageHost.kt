@@ -43,6 +43,8 @@ import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.PermissionHelper
 import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.image.ImageStrategy
+import org.schabi.newpipe.youtubeaccount.YoutubeAccounts
+import org.schabi.newpipe.youtubeaccount.YoutubeLoginActivity
 
 /**
  * Plugs the app's storage, settings and screens into the new video page. This is the only place
@@ -90,6 +92,14 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
     override fun onPlaybackStarting(context: Context) {
         // Only one player at a time: the old service stops when the new page plays.
         PlayerHolder.getInstance().stopService()
+    }
+
+    // An account gets past the check for bots, and there is one to offer only for YouTube
+    override val canOfferSignIn: Boolean
+        get() = !YoutubeAccounts.manager.isSignedIn
+
+    override fun openSignIn(activity: Activity) {
+        activity.startActivity(Intent(activity, YoutubeLoginActivity::class.java))
     }
 
     override fun handleLoadError(activity: Activity, error: Throwable, serviceId: Int, url: String): Boolean {

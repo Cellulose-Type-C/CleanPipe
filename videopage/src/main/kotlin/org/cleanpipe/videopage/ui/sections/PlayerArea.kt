@@ -117,7 +117,9 @@ internal fun PlayerArea(
     onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier,
     /** In the mini player only the picture is shown; the card around it handles touches. */
-    compact: Boolean = false
+    compact: Boolean = false,
+    /** Offered next to the retry button when signing in can help, as after a check for bots. */
+    onSignIn: (() -> Unit)? = null
 ) {
     val colors = LocalPageColors.current
     var openMenu by remember { mutableStateOf(OpenMenu.NONE) }
@@ -342,7 +344,7 @@ internal fun PlayerArea(
         }
 
         if (failureMessage != null) {
-            ErrorOverlay(failureMessage, onRetry)
+            ErrorOverlay(failureMessage, onRetry, onSignIn)
         }
     }
 }
@@ -622,7 +624,7 @@ private fun OptionMenu(title: String, entries: List<MenuEntry>, onPicked: () -> 
 }
 
 @Composable
-private fun BoxScope.ErrorOverlay(message: String, onRetry: () -> Unit) {
+private fun BoxScope.ErrorOverlay(message: String, onRetry: () -> Unit, onSignIn: (() -> Unit)? = null) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -631,7 +633,7 @@ private fun BoxScope.ErrorOverlay(message: String, onRetry: () -> Unit) {
             .background(Color.Black.copy(alpha = 0.75f))
             .padding(24.dp)
     ) {
-        Text(message, color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 3)
+        Text(message, color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 5)
         Spacer(Modifier.height(12.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -644,6 +646,19 @@ private fun BoxScope.ErrorOverlay(message: String, onRetry: () -> Unit) {
             Icon(PageIcons.Retry, null, tint = Color(0xFF0E0E10), modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.vp_retry), color = Color(0xFF0E0E10), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (onSignIn != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.vp_sign_in),
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable(role = Role.Button, onClick = onSignIn)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
         }
     }
 }

@@ -120,6 +120,7 @@
 
             <Button
                 android:id="@+id/errorReportEmailButton"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/touch_target_min"
@@ -131,6 +132,7 @@
                 android:layout_marginTop="10dp"
                 android:layout_marginBottom="5dp"
                 android:text="@string/error_report_open_github_notice"
+                android:visibility="gone"
                 android:textStyle="bold" />
 
             <Button
@@ -142,6 +144,7 @@
 
             <Button
                 android:id="@+id/errorReportGitHubButton"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/touch_target_min"

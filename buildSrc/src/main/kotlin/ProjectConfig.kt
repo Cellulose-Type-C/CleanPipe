@@ -8,8 +8,9 @@ const val NEWPIPE_VERSION_SDK_COMPILE_MINOR = 0
 const val NEWPIPE_VERSION_SDK_MIN = 29
 const val NEWPIPE_VERSION_SDK_TARGET = 35
 
+// Not reset with the name: a build with a lower code can not be installed over a higher one
 const val NEWPIPE_VERSION_CODE = 1015
-const val NEWPIPE_VERSION_NAME = "0.29.1"
+const val NEWPIPE_VERSION_NAME = "0.1.0"
 
 const val NEWPIPE_APPLICATION_ID_OLD = "org.schabi.newpipe"
 const val NEWPIPE_APPLICATION_ID_NEW = "net.newpipe.app"

@@ -50,7 +50,7 @@ configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = NEWPIPE_APPLICATION_ID_OLD
-        resValue("string", "app_name", "NewPipe")
+        resValue("string", "app_name", "CleanPipe")
         minSdk {
             version = release(NEWPIPE_VERSION_SDK_MIN)
         }
@@ -75,20 +75,20 @@ configure<ApplicationExtension> {
         debug {
             isDebuggable = true
 
-            // suffix the app id and the app name with git branch name
-            if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
-                applicationIdSuffix = ".debug"
-                resValue("string", "app_name", "NewPipe Debug")
+            // suffix the app id with git branch name, so that the builds of other branches are
+            // other apps. The name stays the same: it is what the launcher shows
+            resValue("string", "app_name", "CleanPipe Debug")
+            applicationIdSuffix = if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
+                ".debug"
             } else {
-                applicationIdSuffix = ".debug.$normalizedWorkingBranch"
-                resValue("string", "app_name", "NewPipe $workingBranch")
+                ".debug.$normalizedWorkingBranch"
             }
         }
 
         release {
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
-                resValue("string", "app_name", "NewPipe $suffix")
+                resValue("string", "app_name", "CleanPipe $suffix")
             }
             isMinifyEnabled = true
             isShrinkResources = true
@@ -105,13 +105,12 @@ configure<ApplicationExtension> {
             signingConfig = signingConfigs.getByName("debug")
             isDefault = true
 
-            // suffix the app id and the app name with git branch name
-            if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
-                applicationIdSuffix = ".continuous"
-                resValue("string", "app_name", "NewPipe Continuous")
+            // suffix the app id with git branch name, as for the debug builds
+            resValue("string", "app_name", "CleanPipe Continuous")
+            applicationIdSuffix = if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
+                ".continuous"
             } else {
-                applicationIdSuffix = ".continuous.$normalizedWorkingBranch"
-                resValue("string", "app_name", "NewPipe $workingBranch")
+                ".continuous.$normalizedWorkingBranch"
             }
         }
     }

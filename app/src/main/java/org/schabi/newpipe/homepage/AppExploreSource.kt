@@ -1,15 +1,19 @@
 package org.schabi.newpipe.homepage
 
 import android.content.Context
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.cleanpipe.home.ExploreChannel
 import org.cleanpipe.home.ExploreChannelGroup
 import org.cleanpipe.home.ExploreKiosk
 import org.cleanpipe.home.ExploreKioskKind
+import org.cleanpipe.home.ExplorePage
 import org.cleanpipe.home.ExploreSource
-import org.cleanpipe.ui.VideoItem
+import org.schabi.newpipe.extractor.InfoItem
+import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.newui.toVideoItem
 import org.schabi.newpipe.util.ExtractorHelper
@@ -25,6 +29,9 @@ class AppExploreSource(context: Context) : ExploreSource {
     private val app = context.applicationContext
     private val service = ServiceList.YouTube
 
+    /** The page which follows the last one given of each list, for the lists which have more. */
+    private val nextPages = ConcurrentHashMap<String, Page>()
+
     override val kiosks: List<ExploreKiosk> by lazy {
         val list = service.kioskList
         val default = list.defaultKioskId
@@ -33,10 +40,31 @@ class AppExploreSource(context: Context) : ExploreSource {
         videos + ExploreKiosk(CHANNELS_ID, KioskTranslator.getTranslatedKioskName(CHANNELS_ID, app), ExploreKioskKind.CHANNELS)
     }
 
-    override suspend fun load(kioskId: String): List<VideoItem> {
-        val url = service.kioskList.getListLinkHandlerFactoryByType(kioskId).fromId(kioskId).url
-        val info = ExtractorHelper.getKioskInfo(service.serviceId, url, false).awaitOnIo()
-        return info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toVideoItem() }
+    override suspend fun load(kioskId: String): ExplorePage {
+        val info = ExtractorHelper.getKioskInfo(service.serviceId, kioskUrl(kioskId), false)
+            .awaitOnIo()
+        return page(kioskId, info.relatedItems, info.nextPage)
+    }
+
+    override suspend fun loadMore(kioskId: String): ExplorePage = withContext(Dispatchers.IO) {
+        val next = nextPages[kioskId] ?: return@withContext ExplorePage(emptyList(), hasMore = false)
+        val items = KioskInfo.getMoreItems(service, kioskUrl(kioskId), next)
+        page(kioskId, items.items, items.nextPage)
+    }
+
+    private fun kioskUrl(kioskId: String): String = service.kioskList.getListLinkHandlerFactoryByType(kioskId).fromId(kioskId).url
+
+    /** Keeps the page which follows, so that [loadMore] gets it, and gives the videos of this one. */
+    private fun page(kioskId: String, items: List<InfoItem>, next: Page?): ExplorePage {
+        if (next == null) {
+            nextPages.remove(kioskId)
+        } else {
+            nextPages[kioskId] = next
+        }
+        return ExplorePage(
+            videos = items.filterIsInstance<StreamInfoItem>().map { it.toVideoItem() },
+            hasMore = next != null
+        )
     }
 
     override suspend fun loadChannels(kioskId: String): List<ExploreChannelGroup> = withContext(Dispatchers.IO) {

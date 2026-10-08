@@ -33,6 +33,7 @@ class ExploreScreen : ComposeScreen() {
             search = { host.openSearch(requireActivity()) },
             select = viewModel::select,
             retry = viewModel::retry,
+            loadMore = viewModel::loadMore,
             openChannel = { host.openChannel(requireActivity(), it.serviceId, it.url, it.name) },
             videos = VideoRowActions(
                 open = { videoActions.open(requireContext(), it) },

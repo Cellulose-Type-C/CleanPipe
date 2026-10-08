@@ -13,18 +13,22 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.cleanpipe.home.ExplorePage
 import org.cleanpipe.home.ExploreChannelGroup
 import org.cleanpipe.home.ExploreKiosk
 import org.cleanpipe.home.ExploreKioskKind
 import org.cleanpipe.home.Home
 import org.cleanpipe.ui.VideoItem
 
+/** Whether a list has more videos after the ones shown, and what getting them last did. */
+internal enum class More { NONE, AVAILABLE, LOADING, FAILED }
+
 /** What the chosen list shows. */
 internal sealed interface ExploreList {
     data object Loading : ExploreList
 
     @Immutable
-    data class Loaded(val videos: List<VideoItem>) : ExploreList
+    data class Loaded(val videos: List<VideoItem>, val more: More) : ExploreList
 
     @Immutable
     data class Channels(val groups: List<ExploreChannelGroup>) : ExploreList
@@ -69,6 +73,31 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
         selected.value?.let(::load)
     }
 
+    /** Gets the page which follows the videos shown, once for each request of the footer. */
+    fun loadMore() {
+        val id = selected.value ?: return
+        val shown = lists.value[id] as? ExploreList.Loaded ?: return
+        if (shown.more != More.AVAILABLE && shown.more != More.FAILED) return
+
+        lists.update { it + (id to shown.copy(more = More.LOADING)) }
+        viewModelScope.launch {
+            val result = try {
+                val page = source.loadMore(id)
+                ExploreList.Loaded(
+                    // A video which comes again on a later page would be two items with one key
+                    (shown.videos + page.videos).distinctBy { it.url },
+                    moreOf(page)
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not load more of $id", e)
+                shown.copy(more = More.FAILED)
+            }
+            lists.update { it + (id to result) }
+        }
+    }
+
     private fun load(id: String) {
         lists.update { it + (id to ExploreList.Loading) }
         viewModelScope.launch {
@@ -76,7 +105,7 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
                 if (kiosks.firstOrNull { it.id == id }?.kind == ExploreKioskKind.CHANNELS) {
                     ExploreList.Channels(source.loadChannels(id))
                 } else {
-                    ExploreList.Loaded(source.load(id))
+                    source.load(id).let { ExploreList.Loaded(it.videos, moreOf(it)) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -87,6 +116,8 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
             lists.update { it + (id to result) }
         }
     }
+
+    private fun moreOf(page: ExplorePage): More = if (page.hasMore) More.AVAILABLE else More.NONE
 
     private companion object {
         const val TAG = "ExploreViewModel"

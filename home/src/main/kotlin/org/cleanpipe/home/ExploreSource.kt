@@ -25,13 +25,22 @@ data class ExploreChannel(
 @Immutable
 data class ExploreChannelGroup(val title: String, val channels: List<ExploreChannel>)
 
+/** A page of the videos of a list, and whether there is a page after it. */
+data class ExplorePage(val videos: List<VideoItem>, val hasMore: Boolean)
+
 /** Where Explore gets its lists from. */
 interface ExploreSource {
     /** The lists to choose from, the default one first. */
     val kiosks: List<ExploreKiosk>
 
-    /** The videos of the list [kioskId]. Throws when the service can't provide it. */
-    suspend fun load(kioskId: String): List<VideoItem>
+    /** The first page of the videos of the list [kioskId]. Throws when the service can't provide it. */
+    suspend fun load(kioskId: String): ExplorePage
+
+    /**
+     * The page which follows the last one given for the list [kioskId]. Throws when the service can't
+     * provide it, and gives no videos when there is no page after the last one.
+     */
+    suspend fun loadMore(kioskId: String): ExplorePage
 
     /** The channels of the list [kioskId], which is one of the kind [ExploreKioskKind.CHANNELS]. */
     suspend fun loadChannels(kioskId: String): List<ExploreChannelGroup>

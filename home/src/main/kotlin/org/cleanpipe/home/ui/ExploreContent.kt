@@ -16,9 +16,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +54,7 @@ internal fun ExploreContent(
     search: () -> Unit,
     select: (String) -> Unit,
     retry: () -> Unit,
+    loadMore: () -> Unit,
     openChannel: (ExploreChannel) -> Unit,
     videos: VideoRowActions
 ) {
@@ -126,8 +130,35 @@ internal fun ExploreContent(
                     items(list.videos, key = { it.url }, contentType = { "video" }) { video ->
                         VideoCard(video, videos)
                     }
+                    if (list.more != More.NONE) {
+                        item(key = "more", contentType = "more") {
+                            MoreFooter(list.more, loadMore)
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The end of a list which has more: it asks for the next page when it is shown, and offers to try
+ * again when getting it failed.
+ */
+@Composable
+private fun MoreFooter(more: More, loadMore: () -> Unit) {
+    val colors = LocalUiColors.current
+    // Keyed on the state, so that each page which is available asks for the next one
+    LaunchedEffect(more) {
+        if (more == More.AVAILABLE) loadMore()
+    }
+    Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
+        if (more == More.FAILED) {
+            TextButton(onClick = loadMore) {
+                Text(stringResource(R.string.ex_retry), color = colors.accent)
+            }
+        } else {
+            CircularProgressIndicator(color = colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
         }
     }
 }

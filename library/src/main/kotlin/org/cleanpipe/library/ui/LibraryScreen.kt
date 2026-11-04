@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.cleanpipe.library.HistoryEntry
 import org.cleanpipe.library.Library
 import org.cleanpipe.library.PlaylistSummary
 import org.cleanpipe.library.R
@@ -47,6 +48,7 @@ import org.cleanpipe.ui.components.TextAction
 import org.cleanpipe.ui.components.TextPromptDialog
 import org.cleanpipe.ui.components.VideoRowActions
 import org.cleanpipe.ui.components.VideoTile
+import org.cleanpipe.ui.menu.VideoMenuEntry
 import org.cleanpipe.ui.menu.VideoMenuSheet
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
@@ -64,18 +66,30 @@ class LibraryScreen : ComposeScreen() {
         val host = Library.host
         val videoActions = host.videoActions
         val state by viewModel.state.collectAsStateWithLifecycle()
-        var menuFor by remember { mutableStateOf<VideoItem?>(null) }
+        var menuFor by remember { mutableStateOf<MenuTarget?>(null) }
         var dialog by remember { mutableStateOf<PlaylistDialog?>(null) }
 
         val videos = VideoRowActions(
             open = { videoActions.open(requireContext(), it) },
-            menu = { menuFor = it },
+            menu = { menuFor = MenuTarget(it) },
             press = videoActions::prefetch
+        )
+        // The same video can be on several shelves; the menu only offers the shelf it came from.
+        val historyVideos = VideoRowActions(
+            open = videos.open,
+            menu = { video -> menuFor = MenuTarget(video, state.history?.firstOrNull { it.video.localId == video.localId }) },
+            press = videos.press
+        )
+        val lovedVideos = VideoRowActions(
+            open = videos.open,
+            menu = { video -> menuFor = MenuTarget(video, loved = true) },
+            press = videos.press
         )
         val actions = LibraryActions(
             search = { host.openSearch(requireActivity()) },
             history = { host.showScreen(requireActivity(), Library.historyScreen()) },
             watchLater = { host.showScreen(requireActivity(), Library.watchLaterScreen()) },
+            loved = { host.showScreen(requireActivity(), Library.lovedScreen()) },
             openPlaylist = { playlist ->
                 val bookmark = playlist.bookmark
                 if (bookmark == null) {
@@ -89,10 +103,29 @@ class LibraryScreen : ComposeScreen() {
             downloads = { host.openDownloads(requireActivity()) },
             settings = { host.openSettings(requireActivity()) },
             about = { host.openAbout(requireActivity()) },
-            videos = videos
+            videos = videos,
+            historyVideos = historyVideos,
+            lovedVideos = lovedVideos
         )
         LibraryContent(state, actions)
-        VideoMenuSheet(menuFor, this, videoActions, onDismiss = { menuFor = null })
+        VideoMenuSheet(
+            video = menuFor?.video,
+            fragment = this,
+            actions = videoActions,
+            onDismiss = { menuFor = null },
+            extraEntries = {
+                listOfNotNull(
+                    menuFor?.historyEntry?.let { entry ->
+                        VideoMenuEntry(UiIcons.Remove, stringResource(R.string.lb_remove_from_history)) { viewModel.removeFromHistory(entry) }
+                    },
+                    menuFor?.takeIf { it.loved }?.let { target ->
+                        VideoMenuEntry(UiIcons.Remove, stringResource(R.string.lb_remove_from_loved)) {
+                            viewModel.removeFromLoved(target.video)
+                        }
+                    }
+                )
+            }
+        )
         PlaylistDialogs(dialog, onDismiss = { dialog = null })
     }
 
@@ -136,6 +169,13 @@ class LibraryScreen : ComposeScreen() {
     }
 }
 
+/** The video whose menu is open, and the shelf it was opened from. */
+private data class MenuTarget(
+    val video: VideoItem,
+    val historyEntry: HistoryEntry? = null,
+    val loved: Boolean = false
+)
+
 /** A dialog about the user's playlists. */
 internal sealed interface PlaylistDialog {
     data object Create : PlaylistDialog
@@ -149,13 +189,16 @@ internal class LibraryActions(
     val search: () -> Unit,
     val history: () -> Unit,
     val watchLater: () -> Unit,
+    val loved: () -> Unit,
     val openPlaylist: (PlaylistSummary) -> Unit,
     val newPlaylist: () -> Unit,
     val playlistMenu: @Composable (PlaylistSummary) -> List<MenuItem>,
     val downloads: () -> Unit,
     val settings: () -> Unit,
     val about: () -> Unit,
-    val videos: VideoRowActions
+    val videos: VideoRowActions,
+    val historyVideos: VideoRowActions,
+    val lovedVideos: VideoRowActions
 )
 
 @Composable
@@ -173,9 +216,9 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
             }
             shelf(
                 key = "history",
-                videos = state.history,
+                videos = state.history?.map { it.video },
                 emptyHint = if (state.historyEnabled) R.string.lb_history_empty else R.string.lb_history_off,
-                actions = actions.videos
+                actions = actions.historyVideos
             )
 
             item(key = "watch-later-header") {
@@ -193,6 +236,23 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
                 videos = state.watchLater?.take(LibraryViewModel.SHELF_SIZE),
                 emptyHint = R.string.lb_watch_later_empty,
                 actions = actions.videos
+            )
+
+            item(key = "loved-header") {
+                val count = state.loved?.size
+                SectionHeader(
+                    stringResource(R.string.lb_loved_videos),
+                    count = count?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.lb_videos, it, Formats.compactCount(it.toLong())) },
+                    modifier = Modifier.padding(top = 8.dp)
+                ) {
+                    if (!state.loved.isNullOrEmpty()) TextAction(stringResource(R.string.lb_view_all), actions.loved)
+                }
+            }
+            shelf(
+                key = "loved",
+                videos = state.loved?.take(LibraryViewModel.SHELF_SIZE),
+                emptyHint = R.string.lb_loved_videos_empty,
+                actions = actions.lovedVideos
             )
 
             item(key = "playlists-header") {

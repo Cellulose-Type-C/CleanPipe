@@ -21,10 +21,38 @@ object UiIcons {
     val Plus by lazy { stroke("M12 5v14M5 12h14") }
     val Check by lazy { stroke("M5 12.5l4.5 4.5L19 7.5", width = 1.9f) }
     val Play by lazy { fill("M7 4.5v15l13-7.5z") }
+    val ThumbUp by lazy {
+        stroke(
+            "M7 21V10l4-7h2a2 2 0 0 1 2 2v5h4.5a2 2 0 0 1 2 2l-1.5 6.5a2 2 0 0 1-2 1.5H9a2 2 0 0 1-2-2z",
+            "M2 9h3v12H2z",
+            width = 1.9f
+        )
+    }
+    val ThumbUpFilled by lazy {
+        fill("M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z")
+    }
+    val ThumbDown by lazy {
+        stroke(
+            "M7 3v11l4 7h2a2 2 0 0 0 2-2v-5h4.5a2 2 0 0 0 2-2l-1.5-6.5A2 2 0 0 0 18 4H9a2 2 0 0 0-2 2z",
+            "M2 3h3v12H2z",
+            width = 1.9f
+        )
+    }
+    val ThumbDownFilled by lazy {
+        fill("M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z")
+    }
     val Shuffle by lazy {
         stroke(
             "M3 7h3.5c3 0 4.5 2 6 5s3 5 6 5H21M21 17l-2.5-2.5M21 17l-2.5 2.5M3 17h3.5c1.4 0 2.5-.6 3.4-1.6" +
                 "M13.5 8.6C14.4 7.6 15.5 7 17 7h4M21 7l-2.5-2.5M21 7l-2.5 2.5"
+        )
+    }
+    val Repeat by lazy {
+        stroke(
+            "M17 2.5l3.5 3.5L17 9.5",
+            "M3.5 11v-1a4 4 0 0 1 4-4h13",
+            "M7 21.5l-3.5-3.5L7 14.5",
+            "M20.5 13v1a4 4 0 0 1-4 4h-13"
         )
     }
     val Download by lazy { stroke("M12 4v11", "M7 10.5l5 5 5-5", "M5 20h14") }
@@ -108,6 +136,12 @@ object UiIcons {
             "M12 10.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z",
             "M12 17.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z"
         )
+    }
+    val ExternalLink by lazy {
+        stroke("M14 4h6v6", "M20 4l-9 9", "M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6")
+    }
+    val Person by lazy {
+        stroke("M12 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7z", "M5 20a7 7 0 0 1 14 0")
     }
 
     private fun stroke(vararg paths: String, width: Float = 2f): ImageVector =

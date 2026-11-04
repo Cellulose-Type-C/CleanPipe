@@ -22,26 +22,71 @@ object PoTokenProviderImpl : PoTokenProvider {
     private var webPoTokenStreamingPot: String? = null
     private var webPoTokenGenerator: PoTokenGenerator? = null
 
-    override fun getWebClientPoToken(videoId: String): PoTokenResult? {
+    override fun getWebClientPoToken(videoId: String): PoTokenResult? = synchronized(WebPoTokenGenLock) {
         if (!webViewSupported || webViewBadImpl) {
-            return null
+            return@synchronized null
         }
 
         try {
-            return getWebClientPoToken(videoId = videoId, forceRecreate = false)
+            getWebClientPoToken(videoId = videoId, forceRecreate = false)
         } catch (e: RuntimeException) {
-            // RxJava's Single wraps exceptions into RuntimeErrors, so we need to unwrap them here
+            // RxJava wraps provider errors. Preserve the older anonymous API's behavior.
             when (val cause = e.cause) {
                 is BadWebViewException -> {
                     Log.e(TAG, "Could not obtain poToken because WebView is broken", e)
                     webViewBadImpl = true
-                    return null
+                    null
                 }
 
                 null -> throw e
 
-                else -> throw cause // includes PoTokenException
+                else -> throw cause
             }
+        }
+    }
+
+    /** Uses the binding from the signed-in client instead of an anonymous visitor. */
+    override fun getWebClientPoToken(
+        videoId: String,
+        visitorData: String,
+        streamingIdentifier: String
+    ): PoTokenResult? {
+        if (!webViewSupported || webViewBadImpl) return null
+        // Serialize generation too: two requests with the same identifier must not overwrite
+        // one another's WebView callback. Never return a cached anonymous streaming token here.
+        return synchronized(WebPoTokenGenLock) {
+            getSessionTokens(videoId, visitorData, streamingIdentifier, forceRecreate = false)
+        }
+    }
+
+    private fun getSessionTokens(
+        videoId: String,
+        visitorData: String,
+        streamingIdentifier: String,
+        forceRecreate: Boolean
+    ): PoTokenResult {
+        try {
+            if (forceRecreate || webPoTokenGenerator == null || webPoTokenGenerator!!.isExpired()) {
+                webPoTokenGenerator?.let { Handler(Looper.getMainLooper()).post { it.close() } }
+                webPoTokenGenerator = null
+                webPoTokenVisitorData = null
+                webPoTokenStreamingPot = null
+                webPoTokenGenerator = PoTokenWebView
+                    .newPoTokenGenerator(App.instance).blockingGet()
+            }
+            // Initialize streaming proof first, as required by this generator. The binding
+            // comes from the account's client configuration, never an anonymous visitor.
+            val streamingPot = webPoTokenGenerator!!
+                .generatePoToken(streamingIdentifier).blockingGet()
+            val playerPot = webPoTokenGenerator!!.generatePoToken(videoId).blockingGet()
+            return PoTokenResult(visitorData, playerPot, streamingPot)
+        } catch (e: RuntimeException) {
+            if (e.cause is BadWebViewException) {
+                webViewBadImpl = true
+                throw e
+            }
+            if (forceRecreate || Thread.currentThread().isInterrupted) throw e
+            return getSessionTokens(videoId, visitorData, streamingIdentifier, forceRecreate = true)
         }
     }
 
@@ -57,7 +102,7 @@ object PoTokenProviderImpl : PoTokenProvider {
         val (poTokenGenerator, visitorData, streamingPot, hasBeenRecreated) =
             synchronized(WebPoTokenGenLock) {
                 val shouldRecreate = webPoTokenGenerator == null || forceRecreate ||
-                    webPoTokenGenerator!!.isExpired()
+                    webPoTokenStreamingPot == null || webPoTokenGenerator!!.isExpired()
 
                 if (shouldRecreate) {
                     val innertubeClientRequestInfo = InnertubeClientRequestInfo.ofWebClient()
@@ -95,9 +140,8 @@ object PoTokenProviderImpl : PoTokenProvider {
             }
 
         val playerPot = try {
-            // Not using synchronized here, since poTokenGenerator would be able to generate
-            // multiple poTokens in parallel if needed. The only important thing is for exactly one
-            // visitorData/streaming poToken to be generated before anything else.
+            // The public entry point holds the generation lock so requests for the same
+            // identifier cannot overwrite each other's WebView callbacks.
             poTokenGenerator.generatePoToken(videoId).blockingGet()
         } catch (throwable: Throwable) {
             if (hasBeenRecreated) {
@@ -114,11 +158,7 @@ object PoTokenProviderImpl : PoTokenProvider {
         }
 
         if (BuildConfig.DEBUG) {
-            Log.d(
-                TAG,
-                "poToken for $videoId: playerPot=$playerPot, " +
-                    "streamingPot=$streamingPot, visitor_data=$visitorData"
-            )
+            Log.d(TAG, "Playback proof generated")
         }
 
         return PoTokenResult(visitorData, playerPot, streamingPot)

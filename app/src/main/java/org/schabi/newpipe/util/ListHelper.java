@@ -217,6 +217,30 @@ public final class ListHelper {
     }
 
     /**
+     * Join the two lists of video streams (video_only and normal videos) and sort them from the
+     * best to the worst, without dropping any: unlike
+     * {@link #getSortedStreamVideosList(Context, List, List, boolean, boolean)}, it keeps every
+     * resolution, container and codec, as a download can save any of them.
+     *
+     * @param videoStreams     the normal videos list
+     * @param videoOnlyStreams the video-only stream list
+     * @return the sorted list
+     */
+    @NonNull
+    public static List<VideoStream> getAllStreamVideosList(
+            @Nullable final List<VideoStream> videoStreams,
+            @Nullable final List<VideoStream> videoOnlyStreams) {
+        final List<VideoStream> all = new ArrayList<>();
+        if (videoOnlyStreams != null) {
+            all.addAll(videoOnlyStreams);
+        }
+        if (videoStreams != null) {
+            all.addAll(videoStreams);
+        }
+        return sortStreamList(all, false);
+    }
+
+    /**
      * Join the two lists of video streams (video_only and normal videos),
      * and sort them according with default format chosen by the user.
      *

@@ -2,7 +2,6 @@ package org.schabi.newpipe.info_list.dialog;
 
 import static org.schabi.newpipe.util.NavigationHelper.openChannelFragment;
 import static org.schabi.newpipe.util.SparseItemUtil.fetchItemInfoIfSparse;
-import static org.schabi.newpipe.util.SparseItemUtil.fetchStreamInfoAndSaveToDatabase;
 import static org.schabi.newpipe.util.SparseItemUtil.fetchUploaderUrlIfSparse;
 
 import android.content.Context;
@@ -13,7 +12,8 @@ import androidx.annotation.StringRes;
 
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
-import org.schabi.newpipe.download.DownloadDialog;
+import org.schabi.newpipe.download.DownloadDialogLauncher;
+import org.schabi.newpipe.download.DownloadSheet;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
@@ -116,23 +116,10 @@ public enum StreamDialogDefaultEntry {
                     item.getThumbnails())),
 
     /**
-     * Opens a {@link DownloadDialog} after fetching some stream info.
-     * If the user quits the current fragment, it will not open a DownloadDialog.
+     * Opens the CleanPipe {@link DownloadSheet}, which loads its own download formats.
      */
     DOWNLOAD(R.string.download, (fragment, item) ->
-            fetchStreamInfoAndSaveToDatabase(fragment.requireContext(), item.getServiceId(),
-                    item.getUrl(), info -> {
-                        // Ensure the fragment is attached and its state hasn't been saved to avoid
-                        // showing dialog during lifecycle changes or when the activity is paused,
-                        // e.g. by selecting the download option and opening a different fragment.
-                        if (fragment.isAdded() && !fragment.isStateSaved()) {
-                            final DownloadDialog downloadDialog =
-                                    new DownloadDialog(fragment.requireContext(), info);
-                            downloadDialog.show(fragment.getChildFragmentManager(),
-                                    "downloadDialog");
-                        }
-                    })
-    ),
+            DownloadDialogLauncher.show(fragment, item.getServiceId(), item.getUrl())),
 
     OPEN_IN_BROWSER(R.string.open_in_browser, (fragment, item) ->
             ShareUtils.openUrlInBrowser(fragment.requireContext(), item.getUrl())),

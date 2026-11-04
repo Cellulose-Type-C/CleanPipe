@@ -29,6 +29,8 @@ import androidx.media3.extractor.text.SubtitleExtractor
 import java.io.File
 import okhttp3.OkHttpClient
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient
+import org.schabi.newpipe.extractor.services.youtube.YoutubeSafariHls
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubePostLiveStreamDvrDashManifestCreator
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator
@@ -56,6 +58,13 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
     private val youtubeDash = cachedFactory(YoutubeDataSource.Factory(http, userAgent, true, true))
     private val youtubeProgressive = cachedFactory(YoutubeDataSource.Factory(http, userAgent, false, true))
     private val youtubeHls = cachedFactory(YoutubeDataSource.Factory(http, userAgent, false, false))
+    private val safariHls = cachedFactory(
+        OkHttpDataSource.Factory(httpClient)
+            .setUserAgent(YoutubePlayerClient.WEB_SAFARI.getUserAgent(null))
+            .setDefaultRequestProperties(
+                mapOf("Origin" to "https://www.youtube.com", "Referer" to "https://www.youtube.com/")
+            )
+    )
 
     init {
         YoutubeProgressiveDashManifestCreator.getCache().setMaximumSize(MAX_MANIFEST_CACHE_SIZE)
@@ -110,7 +119,9 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
             is LiveSource.Dash -> DashMediaSource.Factory(DefaultDashChunkSource.Factory(plain), plain)
                 .apply { if (info.isYoutube) setManifestParser(YoutubeLiveManifestParser()) }
                 .createMediaSource(item)
-            is LiveSource.Hls -> HlsMediaSource.Factory(plain)
+            is LiveSource.Hls -> HlsMediaSource.Factory(
+                if (info.videoStreams.any(YoutubeSafariHls::isStream)) safariHls else plain
+            )
                 .setAllowChunklessPreparation(true)
                 .createMediaSource(item)
         }
@@ -118,6 +129,11 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
 
     private fun buildStream(stream: Stream, info: StreamInfo, metadata: MediaMetadata, mediaId: String): MediaSource {
         val cacheKey = cacheKeyOf(info, stream)
+        if (info.isYoutube && YoutubeSafariHls.isStream(stream)) {
+            requireUrl(stream)
+            return HlsMediaSource.Factory(safariHls)
+                .createMediaSource(item(stream.content, metadata, mediaId, cacheKey))
+        }
         if (info.isYoutube) return buildYoutubeStream(stream, info, metadata, mediaId, cacheKey)
 
         return when (stream.deliveryMethod) {

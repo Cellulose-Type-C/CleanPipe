@@ -46,6 +46,8 @@ internal fun ControlStrip(
     state: PlayerUiState,
     enabled: Boolean,
     seekStepMs: Long,
+    /** The play button alone also works for a video that waits for it, as while Play mode plays. */
+    playEnabled: Boolean = enabled,
     onPlayPause: () -> Unit,
     onSeekBy: (Int) -> Unit,
     onToggleFullscreen: () -> Unit,
@@ -75,14 +77,19 @@ internal fun ControlStrip(
         Row(
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .alpha(if (enabled) 1f else 0.4f)
+            modifier = Modifier.align(Alignment.Center)
         ) {
             val seconds = (seekStepMs / 1000).toInt()
-            SeekButton(back = true, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(-1) }
-            PlayPauseButton(state, enabled, onPlayPause)
-            SeekButton(back = false, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(1) }
+            val seekAlpha = if (enabled) 1f else DISABLED_ALPHA
+            Box(Modifier.alpha(seekAlpha)) {
+                SeekButton(back = true, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(-1) }
+            }
+            Box(Modifier.alpha(if (playEnabled) 1f else DISABLED_ALPHA)) {
+                PlayPauseButton(state, playEnabled, onPlayPause)
+            }
+            Box(Modifier.alpha(seekAlpha)) {
+                SeekButton(back = false, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(1) }
+            }
         }
         StripIconButton(
             PageIcons.Fullscreen,
@@ -190,3 +197,5 @@ internal fun StripIconButton(
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(iconSize.dp))
     }
 }
+
+private const val DISABLED_ALPHA = 0.4f

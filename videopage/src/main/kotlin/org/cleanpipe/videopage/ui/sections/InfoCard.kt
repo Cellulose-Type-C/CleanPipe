@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,19 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.cleanpipe.videopage.R
+import org.cleanpipe.videopage.VideoReaction
 import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.ui.SubscriptionUi
 import org.cleanpipe.videopage.ui.components.Avatar
@@ -60,9 +54,12 @@ internal data class InfoCardModel(
     val subscriberCount: Long?,
     val likeCount: Long,
     val dislikeCount: Long,
+    val reaction: VideoReaction,
     /** False while only the preview from the list is known. */
     val loaded: Boolean,
-    val hasChannel: Boolean
+    val hasChannel: Boolean,
+    /** True while Play mode plays its own queue, so the rail offers to add the video to it. */
+    val playModeActive: Boolean = false
 )
 
 internal data class InfoCardActions(
@@ -70,8 +67,11 @@ internal data class InfoCardActions(
     val onOpenChannel: () -> Unit,
     val onToggleSubscription: () -> Unit,
     val onToggleNotifications: () -> Unit,
+    val onLike: () -> Unit,
+    val onDislike: () -> Unit,
     val onShare: () -> Unit,
     val onPlayMode: () -> Unit,
+    val onEnqueuePlayMode: () -> Unit,
     val onDownload: () -> Unit,
     val onSave: () -> Unit,
     val onPopup: () -> Unit,
@@ -92,16 +92,22 @@ internal fun InfoCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
             .background(colors.card)
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)
+            .padding(top = 14.dp, bottom = 10.dp)
     ) {
-        TitleRow(model.title, model.loaded, actions.onOpenDescription)
-        Spacer(Modifier.height(10.dp))
-        ChannelRow(model, subscription, actions)
-        Spacer(Modifier.height(14.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        ) {
+            TitleRow(model.title, model.loaded, actions.onOpenDescription)
+            Spacer(Modifier.height(10.dp))
+            ChannelRow(model, subscription, actions)
+        }
+        Spacer(Modifier.height(12.dp))
         if (model.loaded) {
-            ActionRow(model, actions)
+            ActionRail(model, actions)
         } else {
-            ActionRowSkeleton()
+            ActionRailSkeleton()
         }
     }
 }
@@ -234,113 +240,5 @@ private fun SubscribeButton(subscription: SubscriptionUi, onClick: () -> Unit) {
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
         )
-    }
-}
-
-@Composable
-private fun ActionRow(model: InfoCardModel, actions: InfoCardActions) {
-    var moreOpen by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth()) {
-        val cell = Modifier.weight(1f)
-        if (model.likeCount >= 0) {
-            ActionButton(
-                PageIcons.ThumbUp,
-                Formats.compactCount(model.likeCount),
-                cell,
-                description = stringResource(R.string.vp_likes),
-                onClick = null
-            )
-        }
-        if (model.dislikeCount >= 0) {
-            ActionButton(
-                PageIcons.ThumbDown,
-                Formats.compactCount(model.dislikeCount),
-                cell,
-                description = stringResource(R.string.vp_dislikes),
-                onClick = null
-            )
-        }
-        ActionButton(PageIcons.Share, stringResource(R.string.vp_share), cell, onClick = actions.onShare)
-        ActionButton(PageIcons.Headphones, stringResource(R.string.vp_play_mode), cell, onClick = actions.onPlayMode)
-        ActionButton(PageIcons.Download, stringResource(R.string.vp_download), cell, onClick = actions.onDownload)
-        ActionButton(PageIcons.PlaylistAdd, stringResource(R.string.vp_save), cell, onClick = actions.onSave)
-        Box(cell) {
-            ActionButton(PageIcons.More, stringResource(R.string.vp_more), Modifier.fillMaxWidth()) { moreOpen = true }
-            MoreMenu(moreOpen, { moreOpen = false }, actions)
-        }
-    }
-}
-
-@Composable
-private fun MoreMenu(expanded: Boolean, onDismiss: () -> Unit, actions: InfoCardActions) {
-    val colors = LocalPageColors.current
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        containerColor = colors.sheet,
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        listOf(
-            Triple(PageIcons.Popup, R.string.vp_open_popup, actions.onPopup),
-            Triple(PageIcons.OpenExternal, R.string.vp_open_browser, actions.onOpenInBrowser),
-            Triple(PageIcons.Link, R.string.vp_copy_link, actions.onCopyLink)
-        ).forEach { (icon, label, action) ->
-            DropdownMenuItem(
-                text = { Text(stringResource(label), color = colors.textPrimary, fontSize = 14.sp) },
-                leadingIcon = { Icon(icon, null, tint = colors.icon, modifier = Modifier.size(20.dp)) },
-                onClick = {
-                    onDismiss()
-                    action()
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(
-    icon: ImageVector,
-    label: String,
-    modifier: Modifier,
-    description: String = label,
-    onClick: (() -> Unit)?
-) {
-    val colors = LocalPageColors.current
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = modifier
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier.semantics(mergeDescendants = true) { contentDescription = "$description $label" }
-                }
-            )
-            .padding(vertical = 6.dp)
-    ) {
-        Icon(icon, contentDescription = null, tint = colors.icon, modifier = Modifier.size(22.dp))
-        Text(label, color = colors.iconSecondary, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-    }
-}
-
-@Composable
-private fun ActionRowSkeleton() {
-    Row(Modifier.fillMaxWidth()) {
-        repeat(6) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp)
-                    .padding(vertical = 6.dp)
-            ) {
-                Skeleton(Modifier.size(24.dp), CircleShape)
-                SkeletonLine(34.dp, 9.dp)
-            }
-        }
     }
 }

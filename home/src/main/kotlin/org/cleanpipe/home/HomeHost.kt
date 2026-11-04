@@ -15,11 +15,27 @@ interface HomeHost {
     val videoActions: VideoActions
     val feed: SubscriptionFeed
     val explore: ExploreSource
+    val homeplays: HomeplaysSource
 
-    /** Whether Home shows the subscription feed (the "Subscriptions on Home" setting). */
-    fun feedOnHome(): Flow<Boolean>
+    fun homeplaysSettings(): Flow<HomeplaysSettings>
 
-    fun setFeedOnHome(enabled: Boolean)
+    /** Saves the choices and enables Homeplays. */
+    fun saveHomeplays(settings: HomeplaysSettings)
+
+    fun setHomeplaysEnabled(enabled: Boolean)
+
+    /** Deletes the choices and the saved feed; leaves subscriptions and playback alone. */
+    fun resetHomeplays()
+
+    fun homeplaysCache(): HomeplaysCache?
+
+    fun saveHomeplaysCache(cache: HomeplaysCache)
+
+    /** Hides the one-time explanation shown to users who had subscriptions on Home. */
+    fun dismissLegacyHomeplaysNotice()
+
+    /** Switches to the Subscriptions tab. */
+    fun openSubscriptions(activity: Activity)
 
     fun openSearch(activity: Activity)
 

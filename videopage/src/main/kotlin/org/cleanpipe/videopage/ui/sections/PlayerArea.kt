@@ -61,6 +61,7 @@ import androidx.media3.ui.compose.ContentFrame
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.videopage.R
 import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.ui.components.PlayerUiState
@@ -633,7 +634,7 @@ private fun BoxScope.ErrorOverlay(message: String, onRetry: () -> Unit, onSignIn
             .background(Color.Black.copy(alpha = 0.75f))
             .padding(24.dp)
     ) {
-        Text(message, color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 5)
+        Text(message, fontFamily = LibronFontFamily, color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 5)
         Spacer(Modifier.height(12.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,

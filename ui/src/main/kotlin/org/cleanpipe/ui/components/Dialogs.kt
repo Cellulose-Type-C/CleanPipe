@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import org.cleanpipe.ui.R
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 
 /** Asks before something that can't be undone. */
@@ -41,7 +42,7 @@ fun ConfirmDialog(
         titleContentColor = colors.textPrimary,
         textContentColor = colors.textSecondary,
         title = { Text(title) },
-        text = { Text(message) },
+        text = { Text(message, fontFamily = LibronFontFamily) },
         confirmButton = {
             TextButton(onClick = {
                 onDismiss()

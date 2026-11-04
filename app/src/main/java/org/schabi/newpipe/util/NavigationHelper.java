@@ -8,7 +8,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -51,7 +50,6 @@ import org.schabi.newpipe.extractor.stream.VideoStream;
 import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
-import org.schabi.newpipe.player.PlayQueueActivity;
 import org.schabi.newpipe.player.PlayModeActivity;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerIntentType;
@@ -74,6 +72,7 @@ public final class NavigationHelper {
     /** Back stack names of the other bottom navigation tabs. */
     public static final String EXPLORE_TAB_TAG = "explore_tab";
     public static final String SUBSCRIPTIONS_TAB_TAG = "subscriptions_tab";
+    public static final String UP_NEXT_TAB_TAG = "up_next_tab";
     public static final String LIBRARY_TAB_TAG = "library_tab";
 
     private static final String TAG = NavigationHelper.class.getSimpleName();
@@ -689,24 +688,17 @@ public final class NavigationHelper {
     }
 
     public static void openDownloads(final Activity activity) {
-        if (PermissionHelper.checkStoragePermissions(
-                activity, PermissionHelper.DOWNLOADS_REQUEST_CODE)) {
-            final Intent intent = new Intent(activity, DownloadActivity.class);
-            activity.startActivity(intent);
-        }
+        activity.startActivity(new Intent(activity, DownloadActivity.class));
     }
 
-    public static Intent getPlayQueueActivityIntent(final Context context) {
-        final Intent intent = new Intent(context, PlayQueueActivity.class);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    public static Intent getPlayModeActivityIntent(final Context context) {
+        final Intent intent = new Intent(context, PlayModeActivity.class)
+                .putExtra(PlayModeActivity.EXTRA_PLAYBACK_STARTED, true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (!(context instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
         return intent;
-    }
-
-    public static void openPlayQueue(final Context context) {
-        final Intent intent = new Intent(context, PlayQueueActivity.class);
-        context.startActivity(intent);
     }
 
     public static void openPlayMode(@NonNull final Context context) {
@@ -715,11 +707,8 @@ public final class NavigationHelper {
 
     private static void openPlayMode(@NonNull final Context context,
                                      final boolean playbackStarted) {
-        final Intent intent = new Intent(context, PlayModeActivity.class)
+        final Intent intent = getPlayModeActivityIntent(context)
                 .putExtra(PlayModeActivity.EXTRA_PLAYBACK_STARTED, playbackStarted);
-        if (!(context instanceof Activity)) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        }
         context.startActivity(intent);
     }
 

@@ -53,9 +53,9 @@ fun VideoMenuSheet(
     val context = LocalContext.current
     val entries = buildList {
         addAll(extraEntries(video))
-        add(VideoMenuEntry(UiIcons.Background, stringResource(R.string.ui_play_in_background)) { actions.playInBackground(fragment, video) })
+        add(VideoMenuEntry(UiIcons.Background, stringResource(R.string.ui_play_in_play_mode)) { actions.playInPlayMode(fragment, video) })
         add(VideoMenuEntry(UiIcons.Popup, stringResource(R.string.ui_play_in_popup)) { actions.playInPopup(fragment, video) })
-        add(VideoMenuEntry(UiIcons.AddToQueue, stringResource(R.string.ui_add_to_queue)) { actions.addToQueue(context, video) })
+        add(VideoMenuEntry(UiIcons.AddToQueue, stringResource(R.string.ui_add_to_play_mode_queue)) { actions.addToQueue(context, video) })
         add(VideoMenuEntry(UiIcons.Save, stringResource(R.string.ui_save_to_playlist)) { actions.saveToPlaylist(fragment, video) })
         if (!video.isLive) {
             add(VideoMenuEntry(UiIcons.Download, stringResource(R.string.ui_download)) { actions.download(fragment, video) })

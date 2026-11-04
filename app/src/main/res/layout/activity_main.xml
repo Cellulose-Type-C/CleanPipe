@@ -49,4 +49,69 @@
         android:layout_height="match_parent"
         android:elevation="24dp" />
 
+    <!-- The minimized Play mode card: a shortcut back to the live audio session. Its title is
+         filled in by MainActivity; it stays above the navigation, the download box, and the
+         watch page layer (elevation 32dp > video page container's 24dp). -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/now_playing_card"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="88dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+        app:cardCornerRadius="22dp"
+        app:cardElevation="32dp"
+        app:cardUseCompatPadding="false"
+        app:rippleColor="?attr/colorControlHighlight"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:importantForAccessibility="noHideDescendants"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_headset"
+                android:tint="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/now_playing_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:maxWidth="220dp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- The download box: asks to confirm a download, then shows its progress. It floats above the
+         navigation and the mini player; MainActivity keeps its bottom margin in step with them. -->
+    <FrameLayout
+        android:id="@+id/download_footer_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="72dp"
+        android:elevation="32dp" />
+
 </org.schabi.newpipe.views.FocusAwareCoordinator>

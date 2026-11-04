@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import org.cleanpipe.videopage.data.StreamRepository
 import org.cleanpipe.videopage.playback.PlaybackEngine
 import org.cleanpipe.videopage.ui.PageController
+import org.cleanpipe.videopage.ui.PageMode
 import org.cleanpipe.videopage.ui.VideoPageOverlay
 
 /**
@@ -43,7 +44,7 @@ object VideoPage {
     fun open(context: Context, request: VideoRequest) {
         prefetch(request.serviceId, request.url)
         PageController.show(request)
-        if (PageController.attachedLayers == 0) {
+        if (PageController.startedLayers == 0) {
             // Nothing can show the page right now (for example from the Play mode screen).
             val intent = host.mainScreenIntent(context).setAction(ACTION_SHOW_PAGE)
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -80,11 +81,32 @@ object VideoPage {
         StreamRepository.prefetch(serviceId, url)
     }
 
+    /** Stops the video and closes the page, as the mini player's close button does. */
+    fun close() {
+        PlaybackEngine.release()
+        PageController.close()
+    }
+
+    /**
+     * Call it when another player of the app starts playing, such as Play mode, which has a page
+     * of its own. The page stops its video, and the mini player goes away, as it only stands for a
+     * video that plays in the page. A page the user is reading stays open.
+     */
+    fun onOtherPlaybackStarted() {
+        if (PlaybackEngine.isInUse) PlaybackEngine.release()
+        if (PageController.mode.value == PageMode.MINI) PageController.close()
+    }
+
     /**
      * Call it when the device changes network, such as when a VPN is switched on or off: the links
      * of the streams that were loaded only work from the address that asked for them.
      */
     fun onNetworkChanged() {
+        StreamRepository.clear()
+    }
+
+    /** Reloads metadata and thumbnails fetched for the previous account state. */
+    fun onAccountChanged() {
         StreamRepository.clear()
     }
 }

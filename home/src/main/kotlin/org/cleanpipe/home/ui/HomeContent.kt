@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -31,9 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,7 +57,6 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 import org.cleanpipe.home.R
 import org.cleanpipe.ui.Formats
 import org.cleanpipe.ui.components.EmptyState
@@ -80,14 +80,39 @@ internal class HomeActions(
     val search: () -> Unit,
     val settings: () -> Unit,
     val explore: () -> Unit,
-    val import: () -> Unit,
-    val setFeedOnHome: (Boolean) -> Unit,
+    val startSetup: () -> Unit,
+    val editInterests: () -> Unit,
+    val useSavedInterests: () -> Unit,
+    val turnOff: () -> Unit,
+    val resetInterests: () -> Unit,
+    val dismissLegacyNotice: () -> Unit,
+    val openSubscriptions: () -> Unit,
     val refresh: () -> Unit,
-    val videos: VideoRowActions
+    val loadMore: () -> Unit,
+    val videos: VideoRowActions,
+    val survey: SurveyActions
+)
+
+/** What the user can do while the survey is open. */
+internal class SurveyActions(
+    val selectBroad: (String) -> Unit,
+    val search: (String) -> Unit,
+    val moreInterests: () -> Unit,
+    val toggleArea: (String) -> Unit,
+    val allAreas: () -> Unit,
+    val toggleTopic: (areaId: String, topicId: String) -> Unit,
+    val allTopics: (String) -> Unit,
+    val phrase: (String) -> Unit,
+    val next: () -> Unit,
+    val back: () -> Unit,
+    val removePath: (Int) -> Unit,
+    val addAnother: () -> Unit,
+    val confirm: () -> Unit,
+    val cancel: () -> Unit
 )
 
 @Composable
-internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
+internal fun HomeContent(state: HomeUiState, survey: SurveyState?, actions: HomeActions) {
     val colors = LocalUiColors.current
     val barPx = with(LocalDensity.current) { BAR_HEIGHT.toPx() }
     // 0 while the bar shows, -barPx once scrolling down has tucked it away.
@@ -100,7 +125,7 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
             }
         }
     }
-    val hasList = state is HomeUiState.Feed
+    val hasList = state is HomeUiState.Feed && survey == null
     LaunchedEffect(hasList) { if (!hasList) barOffset.floatValue = 0f }
 
     Box(
@@ -110,23 +135,34 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
             .then(if (hasList) Modifier.nestedScroll(tuckBar) else Modifier)
     ) {
         val belowBar = Modifier.fillMaxSize().padding(top = BAR_HEIGHT)
-        when (state) {
-            HomeUiState.Starting -> Unit
-            HomeUiState.FeedOff -> HomeLanding(actions, belowBar)
-            HomeUiState.NoChannels -> EmptyState(
-                icon = UiIcons.AddChannel,
-                title = stringResource(R.string.hm_no_channels_title),
-                message = stringResource(R.string.hm_no_channels_message),
-                primaryLabel = stringResource(R.string.hm_find_channels),
-                onPrimary = actions.explore,
-                secondaryLabel = stringResource(R.string.hm_import_subscriptions),
-                onSecondary = actions.import,
-                modifier = belowBar
-            )
-            is HomeUiState.Loading -> Column(belowBar.padding(top = 8.dp)) {
+        when {
+            survey != null -> HomeplaysSurveyContent(survey, actions, belowBar)
+            state is HomeUiState.Starting -> Unit
+            state is HomeUiState.Off -> HomeLanding(state, actions, belowBar)
+            state is HomeUiState.Loading -> Column(belowBar.padding(top = 8.dp)) {
                 repeat(3) { VideoCardSkeleton() }
             }
-            is HomeUiState.Feed -> FeedList(state, actions)
+            state is HomeUiState.Feed -> FeedList(state, actions)
+            state is HomeUiState.Empty -> EmptyState(
+                icon = UiIcons.Compass,
+                title = stringResource(R.string.hm_feed_empty_title),
+                message = stringResource(R.string.hm_feed_empty_message),
+                primaryLabel = stringResource(R.string.hm_homeplays_edit),
+                onPrimary = actions.editInterests,
+                secondaryLabel = stringResource(R.string.hm_refresh),
+                onSecondary = actions.refresh,
+                modifier = belowBar
+            )
+            state is HomeUiState.Failed -> EmptyState(
+                icon = UiIcons.Error,
+                title = stringResource(R.string.hm_feed_failed_title),
+                message = stringResource(R.string.hm_feed_failed_message),
+                primaryLabel = stringResource(R.string.hm_retry),
+                onPrimary = actions.refresh,
+                secondaryLabel = stringResource(R.string.hm_homeplays_edit),
+                onSecondary = actions.editInterests,
+                modifier = belowBar
+            )
         }
 
         Column(
@@ -134,22 +170,27 @@ internal fun HomeContent(state: HomeUiState, actions: HomeActions) {
                 .offset { IntOffset(0, barOffset.floatValue.roundToInt()) }
                 .background(colors.page)
         ) {
-            HomeTopBar(state, actions)
+            HomeTopBar(state, actions, surveying = survey != null)
             when (state) {
                 is HomeUiState.Loading -> ProgressLine(state.progress)
-                is HomeUiState.Feed -> state.updating?.let { ProgressLine(it.fraction) }
+                is HomeUiState.Feed -> if (state.refreshing) ProgressLine(null)
                 else -> Unit
             }
         }
     }
 }
 
-/** Home without the subscription feed: the app mark, a big search field and a way to Explore. */
+/** Homeplays off: the app mark, a search field and a way to turn the feed on. */
 @Composable
-private fun HomeLanding(actions: HomeActions, modifier: Modifier) {
+private fun HomeLanding(state: HomeUiState.Off, actions: HomeActions, modifier: Modifier) {
     val colors = LocalUiColors.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(56.dp))
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+    ) {
+        Spacer(Modifier.height(40.dp))
         Image(
             painterResource(UiR.drawable.ic_cleanpipe_logo),
             contentDescription = null,
@@ -184,17 +225,69 @@ private fun HomeLanding(actions: HomeActions, modifier: Modifier) {
                 Text(stringResource(R.string.hm_search_hint), color = colors.textTertiary, fontSize = 16.sp, maxLines = 1)
             }
         }
-        Spacer(Modifier.height(32.dp))
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.card)
-                .padding(horizontal = 20.dp, vertical = 24.dp)
-        ) {
+        Spacer(Modifier.height(24.dp))
+        if (state.legacy) {
+            LegacyNotice(actions)
+            Spacer(Modifier.height(12.dp))
+        }
+        HomeplaysCard(state, actions)
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun LegacyNotice(actions: HomeActions) {
+    val colors = LocalUiColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.card)
+            .padding(start = 20.dp, end = 8.dp, top = 18.dp, bottom = 6.dp)
+    ) {
+        Text(
+            stringResource(R.string.hm_legacy_title),
+            color = colors.textPrimary,
+            fontSize = 15.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.hm_legacy_message),
+            color = colors.textSecondary,
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+            modifier = Modifier.padding(end = 12.dp)
+        )
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextAction(stringResource(R.string.hm_legacy_open), actions.openSubscriptions)
+            TextAction(stringResource(R.string.hm_legacy_dismiss), actions.dismissLegacyNotice)
+        }
+    }
+}
+
+@Composable
+private fun HomeplaysCard(state: HomeUiState.Off, actions: HomeActions) {
+    val colors = LocalUiColors.current
+    val configured = state.hasSavedInterests
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.card)
+            .padding(horizontal = 20.dp, vertical = 24.dp)
+    ) {
+        val title = when {
+            configured && !state.enabled -> stringResource(R.string.hm_homeplays_off_title)
+            state.enabled -> stringResource(R.string.hm_homeplays_setup_title)
+            else -> null
+        }
+        if (title != null) {
             Text(
-                stringResource(R.string.hm_clean_title),
+                title,
                 color = colors.textPrimary,
                 fontSize = 20.sp,
                 lineHeight = 26.sp,
@@ -202,35 +295,74 @@ private fun HomeLanding(actions: HomeActions, modifier: Modifier) {
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.hm_clean_message),
-                color = colors.textSecondary,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-            TextAction(stringResource(R.string.hm_show_subscriptions_here), { actions.setFeedOnHome(true) }, fontSize = 15)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            when {
+                configured && !state.enabled -> stringResource(R.string.hm_homeplays_off_message)
+                state.enabled -> stringResource(R.string.hm_homeplays_setup_message)
+                else -> stringResource(R.string.hm_homeplays_message)
+            },
+            color = colors.textSecondary,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(16.dp))
+        HomeplaysButton(
+            label = when {
+                configured && !state.enabled -> stringResource(R.string.hm_homeplays_use_saved)
+                state.enabled -> stringResource(R.string.hm_homeplays_choose)
+                else -> stringResource(R.string.hm_homeplays_turn_on)
+            },
+            onClick = if (configured && !state.enabled) actions.useSavedInterests else actions.startSetup
+        )
+        if (configured) {
+            Spacer(Modifier.height(4.dp))
+            TextAction(stringResource(R.string.hm_homeplays_edit), actions.editInterests)
         }
     }
 }
 
 @Composable
-private fun HomeTopBar(state: HomeUiState, actions: HomeActions) {
+private fun HomeplaysButton(label: String, onClick: () -> Unit) {
     val colors = LocalUiColors.current
-    val feedOn = state !is HomeUiState.FeedOff && state !is HomeUiState.Starting
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(CircleShape)
+            .background(colors.accent)
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Text(label, color = colors.onAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+@Composable
+private fun HomeTopBar(state: HomeUiState, actions: HomeActions, surveying: Boolean) {
+    val colors = LocalUiColors.current
     val menu = buildList {
-        if (state is HomeUiState.Feed) add(MenuItem(stringResource(R.string.hm_refresh), actions.refresh))
-        if (state !is HomeUiState.Starting) {
-            add(
-                if (feedOn) {
-                    MenuItem(stringResource(R.string.hm_hide_subscriptions)) { actions.setFeedOnHome(false) }
-                } else {
-                    MenuItem(stringResource(R.string.hm_show_subscriptions)) { actions.setFeedOnHome(true) }
+        if (!surveying) {
+            when (state) {
+                is HomeUiState.Feed, HomeUiState.Empty, HomeUiState.Failed -> {
+                    add(MenuItem(stringResource(R.string.hm_homeplays_edit), actions.editInterests))
+                    add(MenuItem(stringResource(R.string.hm_refresh), actions.refresh))
+                    add(MenuItem(stringResource(R.string.hm_homeplays_turn_off), actions.turnOff))
                 }
-            )
+                is HomeUiState.Loading -> {
+                    add(MenuItem(stringResource(R.string.hm_homeplays_edit), actions.editInterests))
+                    add(MenuItem(stringResource(R.string.hm_homeplays_turn_off), actions.turnOff))
+                }
+                is HomeUiState.Off -> {
+                    if (state.hasSavedInterests) add(MenuItem(stringResource(R.string.hm_homeplays_edit), actions.editInterests))
+                    if (state.enabled) add(MenuItem(stringResource(R.string.hm_homeplays_turn_off), actions.turnOff))
+                }
+                HomeUiState.Starting -> Unit
+            }
+            add(MenuItem(stringResource(R.string.hm_settings), actions.settings))
         }
-        add(MenuItem(stringResource(R.string.hm_settings), actions.settings))
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -251,8 +383,10 @@ private fun HomeTopBar(state: HomeUiState, actions: HomeActions) {
             maxLines = 1,
             modifier = Modifier.weight(1f).semantics { heading() }
         )
-        IconAction(UiIcons.Search, stringResource(R.string.hm_search), colors.textPrimary, actions.search)
-        OverflowMenu(menu)
+        if (!surveying) {
+            IconAction(UiIcons.Search, stringResource(R.string.hm_search), colors.textPrimary, actions.search)
+            OverflowMenu(menu)
+        }
     }
 }
 
@@ -260,41 +394,15 @@ private fun HomeTopBar(state: HomeUiState, actions: HomeActions) {
 @Composable
 private fun FeedList(state: HomeUiState.Feed, actions: HomeActions) {
     val colors = LocalUiColors.current
-    val listState = rememberLazyListState()
     val pullState = rememberPullToRefreshState()
-
-    // The spinner belongs to a pull: it stays until the check it started is over.
-    var pulled by remember { mutableStateOf(false) }
-    var sawUpdate by remember { mutableStateOf(false) }
-    val updating = state.updating != null
-    LaunchedEffect(pulled, updating) {
-        when {
-            !pulled -> Unit
-            updating -> sawUpdate = true
-            sawUpdate -> {
-                pulled = false
-                sawUpdate = false
-            }
-            else -> {
-                // Nothing needed checking, so no update ever started.
-                delay(PULL_GRACE_MS)
-                pulled = false
-            }
-        }
-    }
-
     PullToRefreshBox(
-        isRefreshing = pulled,
-        onRefresh = {
-            pulled = true
-            sawUpdate = false
-            actions.refresh()
-        },
+        isRefreshing = state.refreshing,
+        onRefresh = actions.refresh,
         state = pullState,
         indicator = {
             PullToRefreshDefaults.Indicator(
                 state = pullState,
-                isRefreshing = pulled,
+                isRefreshing = state.refreshing,
                 containerColor = colors.sheet,
                 color = colors.accent,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = BAR_HEIGHT)
@@ -303,7 +411,6 @@ private fun FeedList(state: HomeUiState.Feed, actions: HomeActions) {
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
-            state = listState,
             contentPadding = PaddingValues(top = BAR_HEIGHT, bottom = 8.dp),
             modifier = Modifier.fillMaxSize()
         ) {
@@ -312,19 +419,32 @@ private fun FeedList(state: HomeUiState.Feed, actions: HomeActions) {
                     NoticeBanner(notice, actions.refresh)
                 }
             }
-            if (state.videos.isEmpty()) {
-                item(key = "empty", contentType = "empty") {
-                    EmptyState(
-                        icon = UiIcons.Subscriptions,
-                        title = stringResource(R.string.hm_no_new_videos_title),
-                        message = stringResource(R.string.hm_no_new_videos_message),
-                        modifier = Modifier.fillMaxWidth().padding(top = 96.dp)
-                    )
-                }
-            }
             items(state.videos, key = { it.url }, contentType = { "video" }) { video ->
                 VideoCard(video, actions.videos)
             }
+            if (state.more != More.NONE) {
+                item(key = "more", contentType = "more") {
+                    MoreFooter(state.more, actions.loadMore)
+                }
+            }
+        }
+    }
+}
+
+/** The end of the feed: asks for the next page when shown, or offers to try again. */
+@Composable
+private fun MoreFooter(more: More, loadMore: () -> Unit) {
+    val colors = LocalUiColors.current
+    LaunchedEffect(more) {
+        if (more == More.AVAILABLE) loadMore()
+    }
+    Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
+        if (more == More.FAILED) {
+            TextButton(onClick = loadMore) {
+                Text(stringResource(R.string.hm_retry), color = colors.accent)
+            }
+        } else {
+            CircularProgressIndicator(color = colors.accent, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
         }
     }
 }
@@ -349,15 +469,13 @@ private fun NoticeBanner(notice: Notice, retry: () -> Unit) {
             onAction = retry,
             modifier = modifier
         )
-        Notice.UpdateFailed -> InfoBanner(
+        Notice.RefreshFailed -> InfoBanner(
             icon = UiIcons.Error,
-            title = stringResource(R.string.hm_update_failed_title),
-            message = stringResource(R.string.hm_update_failed_message),
+            title = stringResource(R.string.hm_feed_refresh_failed_title),
+            message = stringResource(R.string.hm_feed_refresh_failed_message),
             actionLabel = stringResource(R.string.hm_retry),
             onAction = retry,
             modifier = modifier
         )
     }
 }
-
-private const val PULL_GRACE_MS = 1_500L

@@ -3,7 +3,9 @@ package org.cleanpipe.videopage.ui
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.cleanpipe.videopage.VideoPage
 import org.cleanpipe.videopage.VideoRequest
+import org.cleanpipe.videopage.playback.PlaybackEngine
 
 /** Where the page layer is resting. */
 internal enum class PageMode { HIDDEN, MINI, EXPANDED }
@@ -24,17 +26,46 @@ internal object PageController {
     private val _mode = MutableStateFlow(PageMode.HIDDEN)
     val mode: StateFlow<PageMode> = _mode.asStateFlow()
 
-    /** Number of attached layers; when there is none, the app has to bring its main screen up. */
+    /** Number of started page layers. A stopped main screen cannot show a newly opened video. */
     @Volatile
-    var attachedLayers = 0
+    var startedLayers = 0
 
     fun show(request: VideoRequest) {
         _show.value = ShowRequest(request, nextId++)
         _mode.value = PageMode.EXPANDED
     }
 
+    /**
+     * Rests the page in [mode]. The mini player only stands for a video that plays in the page:
+     * while another player of the app has the sound (Play mode, which has a page of its own, or
+     * the popup) and the page plays nothing, minimizing closes the page instead.
+     */
     fun settle(mode: PageMode) {
+        if (mode == PageMode.MINI && !PlaybackEngine.isInUse &&
+            VideoPage.host.isBackgroundPlaybackActive()
+        ) {
+            close()
+            return
+        }
         _mode.value = mode
+    }
+
+    /** What the attached layers do when the page closes, such as forgetting the shown video. */
+    private val closeListeners = mutableListOf<() -> Unit>()
+
+    fun addCloseListener(listener: () -> Unit) {
+        closeListeners += listener
+    }
+
+    fun removeCloseListener(listener: () -> Unit) {
+        closeListeners -= listener
+    }
+
+    /** Hides the page until the next [show]. It does not stop playback, see [VideoPage.close]. */
+    fun close() {
+        fullscreenRequested.value = false
+        closeListeners.toList().forEach { it() }
+        _mode.value = PageMode.HIDDEN
     }
 
     /** Fullscreen asked for with the button (landscape counts as fullscreen on its own). */

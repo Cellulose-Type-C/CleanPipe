@@ -19,7 +19,9 @@ import androidx.collection.SparseArrayCompat;
 import org.schabi.newpipe.DownloaderImpl;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.MediaFormat;
+import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.downloader.Response;
+import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.Stream;
 import org.schabi.newpipe.extractor.stream.SubtitlesStream;
@@ -29,7 +31,9 @@ import org.schabi.newpipe.extractor.utils.Utils;
 import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
@@ -264,8 +268,17 @@ public class StreamItemAdapter<T extends Stream, U extends Stream> extends BaseA
                     if (!changeSize && !changeFormat) {
                         continue;
                     }
+                    final Map<String, List<String>> headers = new HashMap<>();
+                    headers.put("Accept-Encoding", List.of("identity"));
+                    YoutubePlayerClient.ofStreamingUrl(stream.getContent()).ifPresent(client -> {
+                        headers.put("User-Agent", List.of(
+                                client.getUserAgent(NewPipe.getPreferredLocalization())));
+                        headers.put("Origin", List.of("https://www.youtube.com"));
+                        headers.put("Referer", List.of("https://www.youtube.com/"));
+                    });
                     final Response response = DownloaderImpl.getInstance()
-                            .head(stream.getContent());
+                            .head(stream.getContent(), headers);
+                    response.ensureSuccessResponseCode();
                     if (changeSize) {
                         final String contentLength = response.getHeader("Content-Length");
                         if (!isNullOrEmpty(contentLength)) {

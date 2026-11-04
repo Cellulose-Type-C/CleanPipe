@@ -33,6 +33,7 @@ import org.cleanpipe.home.Home
 import org.cleanpipe.library.Library
 import org.cleanpipe.search.Search
 import org.cleanpipe.subscriptions.Subscriptions
+import org.cleanpipe.upnext.UpNext
 import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.channelpage.AppChannelHost
 import org.schabi.newpipe.error.ReCaptchaActivity
@@ -45,6 +46,7 @@ import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.librarypage.AppLibraryHost
 import org.schabi.newpipe.newui.AppSubscriptionFeed
 import org.schabi.newpipe.newui.AppVideoActions
+import org.schabi.newpipe.player.AppUpNextHost
 import org.schabi.newpipe.searchpage.AppSearchHost
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.subscriptionspage.AppSubscriptionsHost
@@ -55,6 +57,7 @@ import org.schabi.newpipe.util.ServiceHelper
 import org.schabi.newpipe.util.StateSaver
 import org.schabi.newpipe.util.image.ImageStrategy
 import org.schabi.newpipe.util.image.PreferredImageQuality
+import org.schabi.newpipe.util.image.YoutubeThumbnailCacheInterceptor
 import org.schabi.newpipe.util.potoken.PoTokenProviderImpl
 import org.schabi.newpipe.videopage.AppVideoPageHost
 import org.schabi.newpipe.youtubeaccount.YoutubeAccounts
@@ -160,6 +163,7 @@ open class App :
         Library.install(AppLibraryHost(this, videoActions))
         Subscriptions.install(AppSubscriptionsHost(this, videoActions, subscriptionFeed))
         ChannelPage.install(AppChannelHost(this, videoActions))
+        UpNext.install(AppUpNextHost(this))
     }
 
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader
@@ -171,6 +175,7 @@ open class App :
         // requests opt in where the transition is useful.
         .crossfade(false)
         .components {
+            add(YoutubeThumbnailCacheInterceptor())
             add(OkHttpNetworkFetcherFactory(callFactory = DownloaderImpl.getInstance().client))
         }.build()
 

@@ -47,12 +47,45 @@
 
         <SwitchPreferenceCompat
             android:defaultValue="false"
-            android:key="@string/show_subscriptions_on_home_key"
-            android:summary="@string/show_subscriptions_on_home_summary"
-            android:title="@string/show_subscriptions_on_home_title"
+            android:key="@string/homeplays_enabled_key"
+            android:summary="@string/homeplays_setting_summary"
+            android:title="@string/homeplays_setting_title"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/tab_subscriptions"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="@string/feed_show_watched_items_key"
+            android:title="@string/feed_show_watched_items_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="@string/feed_show_partially_watched_items_key"
+            android:title="@string/feed_show_partially_watched_items_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="@string/feed_show_future_items_key"
+            android:title="@string/feed_show_future_items_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+    </PreferenceCategory>
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="@string/show_age_restricted_content"
+        android:summary="@string/show_age_restricted_content_summary"
+        android:title="@string/show_age_restricted_content_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
 
     <SwitchPreferenceCompat
         android:defaultValue="false"

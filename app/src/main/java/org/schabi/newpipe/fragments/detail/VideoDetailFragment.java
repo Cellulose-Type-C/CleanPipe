@@ -9,7 +9,7 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.isClearingQueueConfi
 import static org.schabi.newpipe.util.DependentPreferenceHelper.getResumePlaybackEnabled;
 import static org.schabi.newpipe.util.ExtractorHelper.showMetaInfoInTextView;
 import static org.schabi.newpipe.util.ListHelper.getUrlAndNonTorrentStreams;
-import static org.schabi.newpipe.util.NavigationHelper.openPlayQueue;
+import static org.schabi.newpipe.util.NavigationHelper.openPlayMode;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -70,7 +70,7 @@ import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.database.subscription.NotificationMode;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.databinding.FragmentVideoDetailBinding;
-import org.schabi.newpipe.download.DownloadDialog;
+import org.schabi.newpipe.download.DownloadDialogLauncher;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
@@ -555,7 +555,7 @@ public final class VideoDetailFragment
         binding.overlayButtonsLayout.setOnClickListener(overlayListener);
         binding.overlayCloseButton.setOnClickListener(v -> bottomSheetBehavior
                 .setState(BottomSheetBehavior.STATE_HIDDEN));
-        binding.overlayPlayQueueButton.setOnClickListener(v -> openPlayQueue(requireContext()));
+        binding.overlayPlayQueueButton.setOnClickListener(v -> openPlayMode(requireContext()));
         binding.overlayPlayPauseButton.setOnClickListener(v -> {
             if (playerIsNotStopped()) {
                 playPauseFromOutsideThePlayer();
@@ -1976,13 +1976,7 @@ public final class VideoDetailFragment
             return;
         }
 
-        try {
-            final DownloadDialog downloadDialog = new DownloadDialog(activity, currentInfo);
-            downloadDialog.show(activity.getSupportFragmentManager(), "downloadDialog");
-        } catch (final Exception e) {
-            ErrorUtil.showSnackbar(activity, new ErrorInfo(e, UserAction.DOWNLOAD_OPEN_DIALOG,
-                    "Showing download dialog", currentInfo));
-        }
+        DownloadDialogLauncher.show(this, currentInfo.getServiceId(), currentInfo.getUrl());
     }
 
     /*//////////////////////////////////////////////////////////////////////////

@@ -187,6 +187,18 @@ public final class SettingMigrations {
         }
     };
 
+    private static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        protected void migrate(@NonNull final Context context) {
+            // The watch page's "Autoplay" switch got its own setting; carry over what the
+            // auto-enqueue switch was set to so nobody silently loses their choice.
+            sp.edit()
+                    .putBoolean(context.getString(R.string.autoplay_next_video_key),
+                            sp.getBoolean(context.getString(R.string.auto_queue_key), false))
+                    .apply();
+        }
+    };
+
     /**
      * List of all implemented migrations.
      * <p>
@@ -203,12 +215,13 @@ public final class SettingMigrations {
             MIGRATION_6_7,
             MIGRATION_7_8,
             MIGRATION_8_9,
+            MIGRATION_9_10,
     };
 
     /**
      * Version number for preferences. Must be incremented every time a migration is necessary.
      */
-    private static final int VERSION = 9;
+    private static final int VERSION = 10;
 
 
     static void runMigrationsIfNeeded(@NonNull final Context context) {

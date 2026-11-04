@@ -17,6 +17,7 @@ interface LibraryHost {
     val videoActions: VideoActions
     val history: WatchHistory
     val playlists: Playlists
+    val loved: LovedVideos
 
     /** Shows one of the Library's pages on top of the current one, so Back returns. */
     fun showScreen(activity: Activity, screen: Fragment)
@@ -49,9 +50,26 @@ interface WatchHistory {
 /** A watched video. [VideoItem.localId] is the app's id of the stream. */
 data class HistoryEntry(val video: VideoItem, val watchedAt: Instant)
 
+/** The videos the user loved from Play mode. */
+interface LovedVideos {
+    /** Each loved video once, most recently loved first, and again on every change. */
+    fun entries(): Flow<List<VideoItem>>
+
+    /** Whether the video at [url] is loved, and again on every change. */
+    fun isLoved(url: String): Flow<Boolean>
+
+    /** Adds or removes [video]; returns whether it is loved afterwards. */
+    suspend fun toggle(video: VideoItem): Boolean
+
+    /** Removes the entry [video] (as given by [entries]). */
+    suspend fun remove(video: VideoItem)
+
+    suspend fun clear()
+}
+
 /** The user's playlists: their own (kept on the device) and the ones bookmarked from YouTube. */
 interface Playlists {
-    /** All playlists except Watch later, in the user's order, and again on every change. */
+    /** All playlists except Watch later and Loved videos, in the user's order, on every change. */
     fun all(): Flow<List<PlaylistSummary>>
 
     /** The id of the Watch later playlist, which is created the first time it's asked for. */

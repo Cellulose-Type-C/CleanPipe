@@ -286,6 +286,17 @@ public class DownloadManager {
 
     public void deleteMission(Mission mission, boolean alsoDeleteFile) {
         synchronized (this) {
+            // The pending item can have finished since the user opened its menu.
+            if (!mMissionsPending.contains(mission) && !mMissionsFinished.contains(mission)) {
+                Mission current = getAnyMission(mission.storage);
+                if (current == null) return;
+                mission.deleted = true;
+                mission = current;
+            }
+            if (mission instanceof DownloadMission && ((DownloadMission) mission).isPsRunning()) {
+                return;
+            }
+            mission.deleted = true;
             if (mission instanceof DownloadMission) {
                 mMissionsPending.remove(mission);
             } else if (mission instanceof FinishedMission) {
@@ -440,6 +451,7 @@ public class DownloadManager {
      */
     void setFinished(DownloadMission mission) {
         synchronized (this) {
+            if (mission.deleted) return;
             mMissionsPending.remove(mission);
             mMissionsFinished.add(0, new FinishedMission(mission));
             mFinishedMissionStore.addFinishedMission(mission);
@@ -475,6 +487,12 @@ public class DownloadManager {
 
             return flag;
         }
+    }
+
+    public synchronized List<Mission> getMissions() {
+        List<Mission> result = new ArrayList<>(mMissionsPending);
+        result.addAll(mMissionsFinished);
+        return result;
     }
 
     public MissionIterator getIterator() {

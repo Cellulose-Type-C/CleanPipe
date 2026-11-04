@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.cleanpipe.videopage.ChannelSubscription
 import org.cleanpipe.videopage.PageTheme
+import org.cleanpipe.videopage.ReactionGateway
 import org.cleanpipe.videopage.SubscriptionGateway
 import org.cleanpipe.videopage.VideoPageHost
 import org.cleanpipe.videopage.VideoPagePreferences
@@ -27,20 +28,22 @@ import org.schabi.newpipe.R
 import org.schabi.newpipe.database.stream.model.StreamEntity
 import org.schabi.newpipe.database.subscription.NotificationMode
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
-import org.schabi.newpipe.download.DownloadDialog
+import org.schabi.newpipe.download.DownloadDialogLauncher
 import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.liked.LikedVideosStore
 import org.schabi.newpipe.local.dialog.PlaylistDialog
 import org.schabi.newpipe.local.feed.notifications.NotificationHelper
 import org.schabi.newpipe.local.history.HistoryRecordManager
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.player.PlayerService
 import org.schabi.newpipe.player.helper.PlayerHelper
 import org.schabi.newpipe.player.helper.PlayerHolder
 import org.schabi.newpipe.player.playqueue.SinglePlayQueue
 import org.schabi.newpipe.util.ListHelper
 import org.schabi.newpipe.util.NavigationHelper
-import org.schabi.newpipe.util.PermissionHelper
+import org.schabi.newpipe.util.PlayModeHelper
 import org.schabi.newpipe.util.ThemeHelper
 import org.schabi.newpipe.util.image.ImageStrategy
 import org.schabi.newpipe.youtubeaccount.YoutubeAccounts
@@ -60,6 +63,7 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
     override val preferences: VideoPagePreferences = Preferences(app)
     override val subscriptions: SubscriptionGateway = Subscriptions(app)
     override val history: WatchHistoryGateway = History(app)
+    override val reactions: ReactionGateway = LikedVideosStore.get(app)
 
     override fun mainScreenIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
 
@@ -68,10 +72,7 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
     }
 
     override fun openDownloadDialog(activity: FragmentActivity, info: StreamInfo) {
-        if (!PermissionHelper.checkStoragePermissions(activity, PermissionHelper.DOWNLOAD_DIALOG_REQUEST_CODE)) {
-            return
-        }
-        DownloadDialog(activity, info).show(activity.supportFragmentManager, "downloadDialog")
+        DownloadDialogLauncher.show(activity, info.serviceId, info.url)
     }
 
     override fun openAddToPlaylist(activity: FragmentActivity, info: StreamInfo) {
@@ -85,13 +86,32 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
         NavigationHelper.playInPlayMode(activity, SinglePlayQueue(info), true)
     }
 
+    override fun enqueueInPlayMode(info: StreamInfo): Boolean {
+        return PlayModeHelper.enqueue(app, SinglePlayQueue(info))
+    }
+
     override fun openInPopup(activity: Activity, info: StreamInfo) {
         NavigationHelper.playOnPopupPlayer(activity, SinglePlayQueue(info), true)
     }
 
+    override fun isBackgroundPlaybackActive(): Boolean {
+        val player = PlayerService.getRunningInstance()?.player ?: return false
+        return player.playQueue != null && (player.audioPlayerSelected() || player.popupPlayerSelected())
+    }
+
+    override fun isPlayModeActive(): Boolean {
+        val player = PlayerService.getRunningInstance()?.player ?: return false
+        return player.audioPlayerSelected() && player.playQueue != null
+    }
+
     override fun onPlaybackStarting(context: Context) {
         // Only one player at a time: the old service stops when the new page plays.
-        PlayerHolder.getInstance().stopService()
+        val holder = PlayerHolder.getInstance()
+        if (!holder.isBound) {
+            // Play Mode has its own binding, so stopService alone may leave its player alive.
+            PlayerService.getRunningInstance()?.destroyPlayerAndStopService()
+        }
+        holder.stopService()
     }
 
     // An account gets past the check for bots, and there is one to offer only for YouTube
@@ -148,8 +168,11 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
         override fun autoplayOnOpen(): Boolean = PlayerHelper.isAutoplayAllowedByUser(context)
 
         override var autoplayNext: Boolean
-            get() = prefs.getBoolean(key(R.string.auto_queue_key), false)
-            set(value) = prefs.edit { putBoolean(key(R.string.auto_queue_key), value) }
+            get() = prefs.getBoolean(key(R.string.autoplay_next_video_key), false)
+            set(value) = prefs.edit { putBoolean(key(R.string.autoplay_next_video_key), value) }
+
+        override val showAgeRestrictedContent: Boolean
+            get() = prefs.getBoolean(key(R.string.show_age_restricted_content), false)
 
         override var playbackSpeed: Float
             get() = prefs.getFloat(key(R.string.playback_speed_key), 1f)

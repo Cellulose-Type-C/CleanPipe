@@ -30,6 +30,7 @@ include(":ui")
 include(":home")
 include(":library")
 include(":subscriptions")
+include(":upnext")
 include(":channel")
 
 // Use the local NewPipe Extractor fork (faster YouTube extraction and a fallback chain of player

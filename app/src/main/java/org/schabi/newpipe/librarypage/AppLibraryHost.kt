@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import org.cleanpipe.library.Bookmark
 import org.cleanpipe.library.HistoryEntry
 import org.cleanpipe.library.LibraryHost
+import org.cleanpipe.library.LovedVideos
 import org.cleanpipe.library.PlaylistSummary
 import org.cleanpipe.library.Playlists
 import org.cleanpipe.library.WatchHistory
@@ -36,6 +37,7 @@ import org.schabi.newpipe.local.playlist.LocalPlaylistManager
 import org.schabi.newpipe.local.playlist.PlayListShareMode
 import org.schabi.newpipe.local.playlist.RemotePlaylistManager
 import org.schabi.newpipe.local.playlist.export
+import org.schabi.newpipe.loved.LovedVideosStore
 import org.schabi.newpipe.newui.toVideoItem
 import org.schabi.newpipe.newui.uiTheme
 import org.schabi.newpipe.newui.watchedFraction
@@ -53,6 +55,7 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
 
     override val history: WatchHistory = History(app)
     override val playlists: Playlists = LocalPlaylists(app)
+    override val loved: LovedVideos = LovedVideosStore.get(app)
 
     override fun showScreen(activity: Activity, screen: Fragment) {
         val fragmentActivity = activity as? FragmentActivity ?: return
@@ -116,13 +119,17 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         private val local by lazy { LocalPlaylistManager(database) }
         private val remote by lazy { RemotePlaylistManager(database) }
         private val watchLaterName: String get() = context.getString(R.string.watch_later)
+        private val lovedName: String get() = context.getString(org.cleanpipe.library.R.string.lb_loved_videos)
 
         override fun all(): Flow<List<PlaylistSummary>> = MergedPlaylistManager.getMergedOrderedPlaylists(local, remote)
             .asFlow()
             .map { playlists ->
                 playlists.mapNotNull { playlist ->
                     when (playlist) {
-                        is PlaylistMetadataEntry -> playlist.takeIf { it.orderingName != watchLaterName }?.toSummary()
+                        is PlaylistMetadataEntry ->
+                            playlist
+                                .takeIf { it.orderingName != watchLaterName && it.orderingName != lovedName }
+                                ?.toSummary()
 
                         is PlaylistRemoteEntity -> PlaylistSummary(
                             id = playlist.uid,

@@ -4,6 +4,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.Window;
 
 import androidx.annotation.NonNull;
@@ -28,6 +29,7 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.Disposable;
 
 public abstract class PlaylistDialog extends DialogFragment implements StateSaver.WriteRead {
+    private static final String TAG = PlaylistDialog.class.getCanonicalName();
 
     @Nullable
     private DialogInterface.OnDismissListener onDismissListener = null;
@@ -149,8 +151,9 @@ public abstract class PlaylistDialog extends DialogFragment implements StateSave
                 .subscribe(hasPlaylists ->
                         onExec.accept(hasPlaylists
                                 ? PlaylistAppendDialog.newInstance(streamEntities)
-                                : PlaylistCreationDialog.newInstance(streamEntities))
-                );
+                                : PlaylistCreationDialog.newInstance(streamEntities)),
+                        throwable -> Log.e(TAG, "Could not determine whether playlists exist",
+                                throwable));
     }
 
     /**

@@ -56,6 +56,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.cleanpipe.videopage.R
@@ -83,6 +84,9 @@ private val MINI_VIDEO_RADIUS = 10.dp
 /** Pixel speed above which a fling decides the outcome on its own. */
 private const val FLING_VELOCITY = 1200f
 
+/** Most of the height under the status bar the video takes while the page is open outside fullscreen. */
+private const val MAX_PLAYER_HEIGHT_FRACTION = 0.6f
+
 /**
  * The whole page as one layer that morphs between the full page and the floating mini player.
  * A single [expansion] value (0 = mini, 1 = full) drives every rectangle, so a drag simply moves
@@ -93,7 +97,8 @@ internal fun PageLayer(
     viewModel: VideoPageViewModel,
     actions: InfoCardActions,
     miniBottomMargin: Dp,
-    isLandscape: Boolean,
+    /** Whether the screen being landscape alone means fullscreen, as on a phone. */
+    landscapeIsFullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
     onLayerChanged: (Float, Boolean) -> Unit,
     onDismiss: () -> Unit
@@ -127,7 +132,8 @@ internal fun PageLayer(
 
     fun settle(target: PageMode, fractionVelocity: Float = 0f) {
         PageController.settle(target)
-        animateTo(target, fractionVelocity)
+        // The controller closes the page instead of minimizing it while Play mode has the sound.
+        animateTo(PageController.mode.value, fractionVelocity)
     }
 
     // The mode can also change from outside (Back, opening a channel, the notification).
@@ -157,7 +163,7 @@ internal fun PageLayer(
             .collect { (fraction, shown) -> reportChange(fraction, shown) }
     }
 
-    val isFullscreen = mode == PageMode.EXPANDED && (isLandscape || fullscreenRequested)
+    val isFullscreen = mode == PageMode.EXPANDED && (landscapeIsFullscreen || fullscreenRequested)
     PageBackHandler(BackPriority.FULLSCREEN, enabled = isFullscreen) { onToggleFullscreen() }
     PageBackHandler(BackPriority.MINIMIZE, enabled = mode == PageMode.EXPANDED && !isFullscreen) {
         settle(PageMode.MINI)
@@ -168,6 +174,7 @@ internal fun PageLayer(
     val details by viewModel.details.collectAsStateWithLifecycle()
     val player by viewModel.player.collectAsStateWithLifecycle()
     val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
+    val playbackHeld by viewModel.playbackHeld.collectAsStateWithLifecycle()
     val failure by viewModel.playbackFailure.collectAsStateWithLifecycle()
     val captionsEnabled by viewModel.captionsEnabled.collectAsStateWithLifecycle()
     val info = (details as? DetailsState.Loaded)?.info
@@ -219,7 +226,11 @@ internal fun PageLayer(
     val title = info?.name ?: request?.title.orEmpty()
     val channel = info?.channelName ?: request?.uploaderName.orEmpty()
     val thumbnail = Images.best(info?.thumbnails) ?: request?.thumbnailUrl
-    val isLoading = details is DetailsState.Loading || (info != null && plan == null && failureMessage == null)
+    // A video held back for Play mode is ready, not loading: it waits for the play button, which
+    // takes the sound over from Play mode.
+    val waitsForPlay = playbackHeld && info != null && plan == null && failureMessage == null
+    val isLoading = details is DetailsState.Loading ||
+        (info != null && plan == null && failureMessage == null && !playbackHeld)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -240,7 +251,9 @@ internal fun PageLayer(
             val fullPlayer = if (isFullscreen) {
                 Rect(0f, 0f, width, height)
             } else {
-                Rect(0f, statusTop, width, statusTop + width * 9f / 16f)
+                // A tablet held sideways keeps room for the page below the video.
+                val playerHeight = min(width * 9f / 16f, (height - statusTop) * MAX_PLAYER_HEIGHT_FRACTION)
+                Rect(0f, statusTop, width, statusTop + playerHeight)
             }
             Geometry(card, miniVideo, fullPlayer, Rect(0f, 0f, width, height))
         }
@@ -309,6 +322,7 @@ internal fun PageLayer(
                 actions = actions,
                 playerState = playerState,
                 activePlayer = activePlayer,
+                waitsForPlay = waitsForPlay,
                 title = title,
                 onPlayPause = playPause,
                 onSeekTo = seekTo,

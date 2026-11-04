@@ -83,15 +83,16 @@
         </service>
 
         <activity
-            android:name=".player.PlayQueueActivity"
-            android:exported="false"
-            android:label="@string/title_activity_play_queue"
-            android:launchMode="singleTask" />
-
-        <activity
             android:name=".player.PlayModeActivity"
             android:exported="false"
+            android:launchMode="singleTop"
             android:label="@string/play_mode" />
+
+        <!-- Redirect notifications created by older versions to Play Mode. -->
+        <activity-alias
+            android:name=".player.PlayQueueActivity"
+            android:exported="false"
+            android:targetActivity=".player.PlayModeActivity" />
 
         <activity
             android:name=".settings.SettingsActivity"

@@ -35,6 +35,7 @@ internal fun StreamEntity.toVideoItem(progressMillis: Long?, localId: Long, chan
     uploadedText = textualUploadDate,
     streamType = streamType,
     progress = watchedFraction(progressMillis, duration),
+    playbackPositionSeconds = if (progressMillis != null && progressMillis > 0L) maxOf(1L, progressMillis / 1000L) else 0L,
     localId = localId
 )
 

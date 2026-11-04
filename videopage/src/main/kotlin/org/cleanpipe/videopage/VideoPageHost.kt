@@ -29,6 +29,7 @@ interface VideoPageHost {
     val preferences: VideoPagePreferences
     val subscriptions: SubscriptionGateway
     val history: WatchHistoryGateway
+    val reactions: ReactionGateway
 
     /** An intent for the app's main screen, the one that attaches the page layer. */
     fun mainScreenIntent(context: Context): Intent
@@ -41,7 +42,19 @@ interface VideoPageHost {
 
     fun playInPlayMode(activity: Activity, info: StreamInfo)
 
+    /** Appends to the active or saved Play Mode queue without changing playback. */
+    fun enqueueInPlayMode(info: StreamInfo): Boolean
+
     fun openInPopup(activity: Activity, info: StreamInfo)
+
+    /** Keeps browsing from replacing a queue in Play Mode or the popup player. */
+    fun isBackgroundPlaybackActive(): Boolean = false
+
+    /**
+     * Whether Play mode is playing its own queue right now, so the page can offer to add the
+     * video to it. Only the audio player counts; the popup is not Play mode.
+     */
+    fun isPlayModeActive(): Boolean = false
 
     /** Called right before the page starts playing, so other players can stop. */
     fun onPlaybackStarting(context: Context)
@@ -87,6 +100,9 @@ interface VideoPagePreferences {
     /** The Up next "Autoplay" switch. */
     var autoplayNext: Boolean
 
+    /** Whether videos with an age limit may be shown; when false the page refuses to open them. */
+    val showAgeRestrictedContent: Boolean get() = false
+
     var playbackSpeed: Float
     var captionsEnabled: Boolean
 }
@@ -117,4 +133,16 @@ interface WatchHistoryGateway {
 
     /** Records that the video was watched (only if watch history is enabled). */
     suspend fun markViewed(info: StreamInfo)
+}
+
+/** The user's like or dislike of a video. */
+enum class VideoReaction { NONE, LIKE, DISLIKE }
+
+/** The user's reaction to videos, kept on the device. */
+interface ReactionGateway {
+    /** Emits the reaction for the video, and again whenever it changes. */
+    fun observe(serviceId: Int, url: String): Flow<VideoReaction>
+
+    /** Sets the reaction, replacing the previous one. */
+    fun set(serviceId: Int, url: String, reaction: VideoReaction)
 }

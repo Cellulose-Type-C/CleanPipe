@@ -2,7 +2,10 @@ package org.cleanpipe.ui.theme
 
 import android.content.Context
 import android.util.TypedValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -10,6 +13,33 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.cleanpipe.ui.R
+
+/** Libron's four real weights and styles, shared by the app's Compose screens. */
+val LibronFontFamily = FontFamily(
+    Font(R.font.libron_regular, FontWeight.Normal),
+    Font(R.font.libron_italic, FontWeight.Normal, androidx.compose.ui.text.font.FontStyle.Italic),
+    Font(R.font.libron_bold, FontWeight.Bold),
+    Font(R.font.libron_bold_italic, FontWeight.Bold, androidx.compose.ui.text.font.FontStyle.Italic)
+)
+
+/** YouTube's brand red, used by the default accent and live badges. */
+val YouTubeRed = Color(0xFFFF0033)
+
+val YouTubeDarkBackground = Color(0xFF0F0F0F)
+val YouTubeLightBackground = Color(0xFFFFFFFF)
+val YouTubeDarkPill = Color(0xFF272727)
+val YouTubeLightPill = Color(0xFFF2F2F2)
+val YouTubeDarkTextPrimary = Color(0xFFF1F1F1)
+val YouTubeDarkTextSecondary = Color(0xFFAAAAAA)
+val YouTubeLightTextPrimary = Color(0xFF0F0F0F)
+val YouTubeLightTextSecondary = Color(0xFF606060)
 
 /** The app themes the new screens follow. */
 enum class UiTheme { LIGHT, DARK, BLACK }
@@ -46,63 +76,126 @@ data class UiColors(
 
 private fun darkColors(accent: Color) = UiColors(
     isDark = true,
-    page = Color(0xFF0E0E10),
-    card = Color(0xFF1B1B1E),
-    chip = Color(0xFF2C2C30),
-    chipText = Color(0xFFE8E8EA),
-    sheet = Color(0xFF1B1B1E),
-    sheetHandle = Color(0xFF3A3A40),
-    bar = Color(0xFF141416),
-    textPrimary = Color(0xFFF1F1F3),
-    textSecondary = Color(0xFFA3A3AB),
-    textTertiary = Color(0xFF6E6E76),
-    divider = Color(0xFF222226),
-    skeleton = Color(0xFF26262A),
-    stack = Color(0xFF3A3A40),
-    link = Color(0xFF8FB4F2),
+    page = YouTubeDarkBackground,
+    card = Color(0xFF212121),
+    chip = YouTubeDarkPill,
+    chipText = YouTubeDarkTextPrimary,
+    sheet = Color(0xFF212121),
+    sheetHandle = Color(0xFF3F3F3F),
+    bar = YouTubeDarkBackground,
+    textPrimary = YouTubeDarkTextPrimary,
+    textSecondary = YouTubeDarkTextSecondary,
+    textTertiary = Color(0xFF717171),
+    divider = Color(0xFF272727),
+    skeleton = Color(0xFF272727),
+    stack = Color(0xFF3F3F3F),
+    link = Color(0xFF3EA6FF),
     accent = accent,
     onAccent = Color.White
 )
 
 private fun blackColors(accent: Color) = darkColors(accent).copy(
     page = Color(0xFF000000),
-    card = Color(0xFF121214),
-    chip = Color(0xFF232327),
-    sheet = Color(0xFF121214),
-    bar = Color(0xFF0A0A0B),
-    divider = Color(0xFF1A1A1D),
-    skeleton = Color(0xFF1E1E22),
-    stack = Color(0xFF2E2E33)
+    card = Color(0xFF161616),
+    sheet = Color(0xFF161616),
+    bar = Color(0xFF000000),
+    divider = Color(0xFF272727),
+    skeleton = Color(0xFF1F1F1F),
+    stack = Color(0xFF303030)
 )
 
 private fun lightColors(accent: Color) = UiColors(
     isDark = false,
-    page = Color(0xFFF6F6F7),
-    card = Color(0xFFE9E9ED),
-    chip = Color(0xFFE9E9ED),
-    chipText = Color(0xFF26262B),
+    page = YouTubeLightBackground,
+    card = YouTubeLightPill,
+    chip = YouTubeLightPill,
+    chipText = YouTubeLightTextPrimary,
     sheet = Color(0xFFFFFFFF),
-    sheetHandle = Color(0xFFCFCFD6),
+    sheetHandle = Color(0xFFE5E5E5),
     bar = Color(0xFFFFFFFF),
-    textPrimary = Color(0xFF111114),
-    textSecondary = Color(0xFF5E5E66),
-    textTertiary = Color(0xFF9A9AA2),
-    divider = Color(0xFFDDDDE2),
-    skeleton = Color(0xFFE3E3E7),
-    stack = Color(0xFFCFCFD6),
-    link = Color(0xFF1F5FBF),
+    textPrimary = YouTubeLightTextPrimary,
+    textSecondary = YouTubeLightTextSecondary,
+    textTertiary = Color(0xFF909090),
+    divider = Color(0xFFE5E5E5),
+    skeleton = Color(0xFFE5E5E5),
+    stack = Color(0xFFD9D9D9),
+    link = Color(0xFF065FD4),
     accent = accent,
     onAccent = Color.White
+)
+
+/** Rounded YouTube surfaces: masonry cards, sheets, dialogs and pills. */
+val YouTubeShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp)
+)
+
+/** YouTube's compact Roboto type scale. */
+val YouTubeTypography = Typography(
+    headlineSmall = TextStyle(
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.2).sp
+    ),
+    titleLarge = TextStyle(
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Medium
+    ),
+    titleMedium = TextStyle(
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Medium
+    ),
+    titleSmall = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.Medium
+    ),
+    bodyLarge = TextStyle(
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.Normal
+    ),
+    bodyMedium = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.Normal
+    ),
+    bodySmall = TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Normal
+    ),
+    labelLarge = TextStyle(
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.Medium
+    ),
+    labelMedium = TextStyle(
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Medium
+    ),
+    labelSmall = TextStyle(
+        fontSize = 11.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.Medium
+    )
 )
 
 /** The current screen's colors. */
 val LocalUiColors = staticCompositionLocalOf { darkColors(DEFAULT_ACCENT) }
 
-/** CleanPipe red: the accent when the app theme names none. */
-val DEFAULT_ACCENT = Color(0xFFCC2F2F)
+/** YouTube red: the accent when the app theme names none. */
+val DEFAULT_ACCENT = YouTubeRed
 
 /** Red of the "LIVE" badge, the same in every theme. */
-val LIVE_RED = Color(0xFFCC2F2F)
+val LIVE_RED = YouTubeRed
 
 /** Gives [content] the colors of [theme] with the app's [accent]. */
 @Composable
@@ -136,11 +229,16 @@ fun UiScreenTheme(theme: UiTheme, accent: Color, content: @Composable () -> Unit
         )
     }
     CompositionLocalProvider(LocalUiColors provides colors) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(
+            colorScheme = scheme,
+            shapes = YouTubeShapes,
+            typography = YouTubeTypography,
+            content = content
+        )
     }
 }
 
-/** The accent color of [context]'s theme, falling back to CleanPipe red. */
+/** The accent color of [context]'s theme, falling back to YouTube red. */
 fun themeAccent(context: Context): Color {
     val value = TypedValue()
     val resolved = context.theme.resolveAttribute(androidx.appcompat.R.attr.colorAccent, value, true)

@@ -250,6 +250,7 @@ dependencies {
     implementation(projects.home)
     implementation(projects.library)
     implementation(projects.subscriptions)
+    implementation(projects.upnext)
     implementation(projects.channel)
     implementation(libs.newpipe.nanojson)
     implementation(libs.newpipe.extractor)

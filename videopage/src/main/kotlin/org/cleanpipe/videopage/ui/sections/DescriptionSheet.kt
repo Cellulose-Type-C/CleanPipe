@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.videopage.R
 import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.ui.components.rememberRichText
@@ -67,6 +68,7 @@ internal fun DescriptionSheet(
                     Text(
                         rememberRichText(description.content, description.type == Description.Type.HTML, info.url, onSeekTo),
                         color = colors.textBody,
+                        fontFamily = LibronFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 21.sp
                     )

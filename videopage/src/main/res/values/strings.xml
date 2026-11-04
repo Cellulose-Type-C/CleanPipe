@@ -9,10 +9,16 @@
     <string name="vp_notifications_unavailable">Turn on new-video notifications in Settings first</string>
 
     <!-- Actions -->
+    <string name="vp_like">Like</string>
+    <string name="vp_dislike">Dislike</string>
     <string name="vp_likes">Likes</string>
     <string name="vp_dislikes">Dislikes</string>
     <string name="vp_share">Share</string>
     <string name="vp_play_mode">Play mode</string>
+    <string name="vp_add_in_queue">Add in the queue</string>
+    <string name="vp_add_to_play_mode_queue">Add to Play Mode queue</string>
+    <string name="vp_added_to_play_mode_queue">Added to Play Mode queue</string>
+    <string name="vp_start_play_mode_first">Start a Play Mode session first</string>
     <string name="vp_download">Download</string>
     <string name="vp_save">Save</string>
     <string name="vp_more">More</string>
@@ -48,8 +54,17 @@
         <item quantity="one">%d reply hidden</item>
         <item quantity="other">%d replies hidden</item>
     </plurals>
-    <string name="vp_collapse_thread">Collapse thread</string>
-    <string name="vp_expand_thread">Expand thread</string>
+    <string name="vp_hide_replies">Hide replies</string>
+    <plurals name="vp_show_replies">
+        <item quantity="one">Show %d reply</item>
+        <item quantity="other">Show %d replies</item>
+    </plurals>
+    <string name="vp_collapse_reply">Collapse reply</string>
+    <string name="vp_expand_reply">Expand reply</string>
+    <string name="vp_fold_replies">Fold replies</string>
+    <string name="vp_unfold_replies">Unfold replies</string>
+    <string name="vp_collapsed">Collapsed</string>
+    <string name="vp_expanded">Expanded</string>
 
     <!-- Up next -->
     <string name="vp_up_next">Up next</string>
@@ -75,6 +90,8 @@
     <!-- Errors -->
     <string name="vp_load_failed">Couldn\'t load this video</string>
     <string name="vp_playback_failed">Couldn\'t play this video</string>
+    <string name="vp_age_restricted_title">Age-restricted video</string>
+    <string name="vp_age_restricted_message">It is hidden because age-restricted content is switched off in the settings.</string>
     <string name="vp_retry">Retry</string>
     <string name="vp_bot_check">YouTube is asking for proof that this isn\'t a bot, which it often does for VPN and shared addresses. Switch the VPN server or turn it off, then retry.</string>
     <string name="vp_sign_in">Sign in</string>

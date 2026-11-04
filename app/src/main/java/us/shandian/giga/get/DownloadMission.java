@@ -9,6 +9,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.schabi.newpipe.DownloaderImpl;
+import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -222,13 +224,20 @@ public class DownloadMission extends Mission {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         conn.setInstanceFollowRedirects(true);
         conn.setRequestProperty("User-Agent", DownloaderImpl.USER_AGENT);
+        YoutubePlayerClient.ofStreamingUrl(url).ifPresent(client -> {
+            conn.setRequestProperty("User-Agent",
+                    client.getUserAgent(NewPipe.getPreferredLocalization()));
+            conn.setRequestProperty("Origin", "https://www.youtube.com");
+            conn.setRequestProperty("Referer", "https://www.youtube.com/");
+        });
         conn.setRequestProperty("Accept", "*/*");
-        conn.setRequestProperty("Accept-Encoding", "*");
+        conn.setRequestProperty("Accept-Encoding", "identity");
 
         if (headRequest) conn.setRequestMethod("HEAD");
 
         // BUG workaround: switching between networks can freeze the download forever
         conn.setConnectTimeout(30000);
+        conn.setReadTimeout(30000);
 
         if (rangeStart >= 0) {
             String req = "bytes=" + rangeStart + "-";
@@ -361,6 +370,7 @@ public class DownloadMission extends Mission {
     }
 
     synchronized void notifyFinished() {
+        if (deleted) return;
         if (current < urls.length) {
             if (++finishCount < threads.length) return;
 
@@ -685,6 +695,7 @@ public class DownloadMission extends Mission {
     }
 
     private void doPostprocessing() {
+        if (deleted) return;
         errCode = ERROR_NOTHING;
         errObject = null;
         Thread thread = Thread.currentThread();
@@ -746,6 +757,7 @@ public class DownloadMission extends Mission {
 
     private boolean deleteThisFromFile() {
         synchronized (LOCK) {
+            if (metadata == null) return true;
             boolean res = metadata.delete();
             metadata = null;
             return res;

@@ -5,32 +5,76 @@
     <string name="hm_settings">Settings</string>
     <string name="hm_refresh">Refresh</string>
     <string name="hm_retry">Retry</string>
-    <string name="hm_show_subscriptions">Show subscriptions on Home</string>
-    <string name="hm_hide_subscriptions">Hide subscriptions from Home</string>
-
-    <!-- Home without the feed -->
-    <string name="hm_clean_title">Try searching to get started</string>
     <string name="hm_search_hint">Search CleanPipe</string>
-    <string name="hm_clean_message">Search for any video or channel. The new videos of channels you subscribe to can show up here too.</string>
-    <string name="hm_show_subscriptions_here">Show my subscriptions here</string>
     <string name="hm_go_to_explore">Go to Explore</string>
 
-    <!-- The feed is on, but there is nobody to follow -->
-    <string name="hm_no_channels_title">No channels yet</string>
-    <string name="hm_no_channels_message">Subscribe to a channel and its new videos will show up here.</string>
-    <string name="hm_find_channels">Find channels in Explore</string>
-    <string name="hm_import_subscriptions">Import your subscriptions</string>
+    <!-- Homeplays on the landing screen -->
+    <string name="hm_homeplays_title">A Home feed made by you</string>
+    <string name="hm_homeplays_message">Pick a few topics and Homeplays brings videos for them. No account or watch history needed.</string>
+    <string name="hm_homeplays_setup_title">Finish setting up Homeplays</string>
+    <string name="hm_homeplays_setup_message">Choose a few topics to build a feed for this device.</string>
+    <string name="hm_homeplays_off_title">Homeplays is off</string>
+    <string name="hm_homeplays_off_message">Your interests are saved. Turn the feed back on, or change what it follows.</string>
+    <string name="hm_homeplays_turn_on">Turn on Homeplays</string>
+    <string name="hm_homeplays_choose">Choose interests</string>
+    <string name="hm_homeplays_use_saved">Use saved interests</string>
+    <string name="hm_homeplays_edit">Edit interests</string>
+    <string name="hm_homeplays_turn_off">Turn off Homeplays</string>
+    <string name="hm_homeplays_reset">Reset interests</string>
+    <string name="hm_homeplays_subscriptions_note">Subscriptions stay in their own tab.</string>
+    <string name="hm_homeplays_network_note">Choices stay on this device; searches are sent to YouTube.</string>
 
-    <!-- The channels posted nothing recently -->
-    <string name="hm_no_new_videos_title">No new videos</string>
-    <string name="hm_no_new_videos_message">The channels you subscribe to haven\'t posted anything lately. Pull down to check again.</string>
+    <!-- The old subscriptions-on-Home setting -->
+    <string name="hm_legacy_title">Subscriptions moved to their own tab</string>
+    <string name="hm_legacy_message">Home no longer shows the subscription feed. Your subscriptions are unchanged.</string>
+    <string name="hm_legacy_open">Open Subscriptions</string>
+    <string name="hm_legacy_dismiss">Got it</string>
+
+    <!-- The Homeplays survey -->
+    <string name="hm_survey_title">Homeplays</string>
+    <string name="hm_survey_step">Step %1$d of 3</string>
+    <string name="hm_survey_review">Review</string>
+    <string name="hm_survey_step1_title">What do you want to watch?</string>
+    <string name="hm_survey_step1_message">Choose an interest. You can add more after the first one.</string>
+    <string name="hm_survey_search">Search interests</string>
+    <string name="hm_survey_no_match">No interests match that search.</string>
+    <string name="hm_survey_more">More interests</string>
+    <string name="hm_survey_step2_message">Pick as many areas as you like, or keep them all.</string>
+    <string name="hm_survey_step3_title">Choose topics</string>
+    <string name="hm_survey_step3_message">Pick a few topics, or keep all of them.</string>
+    <string name="hm_survey_step3_all_message">This follows every topic in the category.</string>
+    <string name="hm_survey_all_areas">All in this category</string>
+    <string name="hm_survey_all_topics">All topics</string>
+    <string name="hm_survey_custom_title">What are you interested in?</string>
+    <string name="hm_survey_custom_hint">Type a topic</string>
+    <string name="hm_survey_custom_note">Homeplays searches for this phrase as text.</string>
+    <string name="hm_survey_other_hint">Add your own phrase (optional)</string>
+    <string name="hm_survey_review_title">Your interests</string>
+    <string name="hm_survey_review_message">These build the Home feed. Add more, or remove the ones you don\'t want.</string>
+    <string name="hm_survey_review_empty">No interests yet.</string>
+    <string name="hm_survey_add_another">Add another interest</string>
+    <string name="hm_survey_save">Save changes</string>
+    <string name="hm_survey_create">Create my feed</string>
+    <string name="hm_survey_next">Next</string>
+    <string name="hm_survey_review_action">Review</string>
+    <string name="hm_survey_remove">Remove %1$s</string>
+    <string name="hm_survey_reset_confirm_title">Reset interests?</string>
+    <string name="hm_survey_reset_confirm_message">This deletes your Homeplays topics and the saved feed.</string>
+    <string name="hm_survey_reset_confirm">Reset</string>
+
+    <!-- Homeplays feed states -->
+    <string name="hm_feed_empty_title">No videos for these interests</string>
+    <string name="hm_feed_empty_message">Try a broader topic, or refresh to look again.</string>
+    <string name="hm_feed_failed_title">Couldn\'t load Homeplays</string>
+    <string name="hm_feed_failed_message">Your interests are saved. Check your connection and try again.</string>
+    <string name="hm_feed_refresh_failed_title">Couldn\'t refresh Homeplays</string>
+    <string name="hm_feed_refresh_failed_message">Showing the videos saved before</string>
 
     <!-- Banners above the feed -->
     <string name="hm_offline_title">You\'re offline</string>
     <string name="hm_offline_saved_at">Showing what was saved at %1$s</string>
     <string name="hm_offline_saved_on">Showing what was saved on %1$s</string>
-    <string name="hm_update_failed_title">Couldn\'t check for new videos</string>
-    <string name="hm_update_failed_message">Showing what was saved before</string>
+
     <string name="ex_title">Explore</string>
     <string name="ex_search">Search</string>
     <string name="ex_failed_title">Couldn\'t load this list</string>

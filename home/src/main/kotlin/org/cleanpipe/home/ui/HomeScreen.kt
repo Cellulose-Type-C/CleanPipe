@@ -26,7 +26,7 @@ class HomeScreen : ComposeScreen() {
 
     override fun onStart() {
         super.onStart()
-        viewModel.refreshIfStale()
+        viewModel.onShown()
     }
 
     @Composable
@@ -34,23 +34,46 @@ class HomeScreen : ComposeScreen() {
         val host = Home.host
         val videoActions = host.videoActions
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val survey by viewModel.survey.collectAsStateWithLifecycle()
         var menuFor by remember { mutableStateOf<VideoItem?>(null) }
 
         val actions = HomeActions(
             search = { host.openSearch(requireActivity()) },
             settings = { host.openSettings(requireActivity()) },
             explore = { host.openExplore(requireActivity()) },
-            import = { host.openImport(requireActivity()) },
-            setFeedOnHome = viewModel::setFeedOnHome,
+            startSetup = viewModel::startSetup,
+            editInterests = viewModel::editInterests,
+            useSavedInterests = viewModel::useSavedInterests,
+            turnOff = viewModel::turnOff,
+            resetInterests = viewModel::resetInterests,
+            dismissLegacyNotice = viewModel::dismissLegacyNotice,
+            openSubscriptions = { host.openSubscriptions(requireActivity()) },
             refresh = viewModel::refresh,
+            loadMore = viewModel::loadMore,
             videos = VideoRowActions(
                 open = { videoActions.open(requireContext(), it) },
                 menu = { menuFor = it },
                 press = videoActions::prefetch,
                 openChannel = { videoActions.openChannel(this, it) }
+            ),
+            survey = SurveyActions(
+                selectBroad = viewModel::surveySelectBroad,
+                search = viewModel::surveySearch,
+                moreInterests = viewModel::surveyShowMore,
+                toggleArea = viewModel::surveyToggleArea,
+                allAreas = viewModel::surveyAllAreas,
+                toggleTopic = viewModel::surveyToggleTopic,
+                allTopics = viewModel::surveyAllTopics,
+                phrase = viewModel::surveyPhrase,
+                next = viewModel::surveyNext,
+                back = viewModel::surveyBack,
+                removePath = viewModel::surveyRemovePath,
+                addAnother = viewModel::surveyAddAnother,
+                confirm = viewModel::surveyConfirm,
+                cancel = viewModel::surveyCancel
             )
         )
-        HomeContent(state, actions)
+        HomeContent(state, survey, actions)
         VideoMenuSheet(menuFor, this, videoActions, onDismiss = { menuFor = null })
     }
 }

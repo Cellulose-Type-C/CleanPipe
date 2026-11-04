@@ -9,8 +9,10 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
+import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.util.InfoCache
 
 /**
  * The account of the user, set up with the real storage, keystore and extractor. The rest of the
@@ -47,7 +49,11 @@ object YoutubeAccounts {
         )
         val created = YoutubeAccountManager(
             store = store,
-            accountChanged = { ServiceList.YouTube.onAccountChanged() },
+            accountChanged = {
+                ServiceList.YouTube.onAccountChanged()
+                VideoPage.onAccountChanged()
+                InfoCache.getInstance().clearCache()
+            },
             clearWebSession = ::clearWebSession,
             fetchAccountInfo = { ServiceList.YouTube.getAccountInfo() },
             background = Executors.newSingleThreadExecutor { runnable ->

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 
 /**
@@ -65,7 +66,7 @@ fun EmptyState(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
-        Text(message, color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
+        Text(message, fontFamily = LibronFontFamily, color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center)
         if (primaryLabel != null) {
             Spacer(Modifier.height(24.dp))
             Box(
@@ -112,7 +113,7 @@ fun InfoBanner(
         Column(Modifier.weight(1f)) {
             Text(title, color = colors.textPrimary, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             if (message != null) {
-                Text(message, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1)
+                Text(message, fontFamily = LibronFontFamily, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1)
             }
         }
         if (actionLabel != null) TextAction(actionLabel, onAction)

@@ -80,8 +80,10 @@ import com.google.android.exoplayer2.text.CueGroup;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
 import com.google.android.exoplayer2.trackselection.MappingTrackSelector;
 import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter;
+import com.google.android.exoplayer2.upstream.HttpDataSource;
 import com.google.android.exoplayer2.video.VideoSize;
 
+import org.cleanpipe.videopage.VideoPage;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -89,6 +91,8 @@ import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.Image;
+import org.schabi.newpipe.extractor.services.youtube.YoutubePlaybackRecovery;
+import org.schabi.newpipe.extractor.services.youtube.YoutubeSafariHls;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamType;
@@ -102,6 +106,7 @@ import org.schabi.newpipe.player.helper.CustomRenderersFactory;
 import org.schabi.newpipe.player.helper.LoadController;
 import org.schabi.newpipe.player.helper.PlayerDataSource;
 import org.schabi.newpipe.player.helper.PlayerHelper;
+import org.schabi.newpipe.player.helper.PlayModeSessionStore;
 import org.schabi.newpipe.player.mediaitem.MediaItemTag;
 import org.schabi.newpipe.player.mediasession.MediaSessionPlayerUi;
 import org.schabi.newpipe.player.notification.NotificationPlayerUi;
@@ -121,12 +126,15 @@ import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InfoCache;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SerializedCache;
 import org.schabi.newpipe.util.StreamTypeUtil;
 import org.schabi.newpipe.util.image.CoilHelper;
 
+import java.net.UnknownHostException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -168,6 +176,7 @@ public final class Player implements PlaybackListener, Listener {
     public static final String PLAYER_TYPE = "player_type";
     public static final String PLAYER_INTENT_TYPE = "player_intent_type";
     public static final String PLAYER_INTENT_DATA = "player_intent_data";
+    public static final String RESTORE_PLAY_MODE_SESSION = "restore_play_mode_session";
 
     /*//////////////////////////////////////////////////////////////////////////
     // Time constants
@@ -175,6 +184,8 @@ public final class Player implements PlaybackListener, Listener {
 
     public static final int PLAY_PREV_ACTIVATION_LIMIT_MILLIS = 5000; // 5 seconds
     public static final int PROGRESS_LOOP_INTERVAL_MILLIS = 1000; // 1 second
+    private static final long SESSION_SAVE_INTERVAL_MILLIS = 5000;
+    private long lastSessionSaveTime;
 
     /*//////////////////////////////////////////////////////////////////////////
     // Other constants
@@ -248,6 +259,8 @@ public final class Player implements PlaybackListener, Listener {
     private PlayerServiceEventListener fragmentListener = null;
     @Nullable
     private PlayerEventListener activityListener = null;
+    @NonNull
+    private final List<Runnable> stateListeners = new ArrayList<>();
 
     @NonNull
     private final SerialDisposable progressUpdateDisposable = new SerialDisposable();
@@ -353,6 +366,8 @@ public final class Player implements PlaybackListener, Listener {
         if (playerIntentType == null) {
             return;
         }
+        // Preserve the audio queue before another player or queue takes over.
+        savePlayModeSession();
         // TODO: this should be in the second switch below, but I’m not sure whether I
         // can move the initUIs stuff without breaking the setup for edge cases somehow.
         // when playing from a timestamp, keep the current player as-is.
@@ -552,6 +567,7 @@ public final class Player implements PlaybackListener, Listener {
 
         UIs.call(PlayerUi::setupAfterIntent);
         NavigationHelper.sendPlayerStartedEvent(context);
+        notifyStateListeners();
     }
 
     @Nullable
@@ -616,6 +632,8 @@ public final class Player implements PlaybackListener, Listener {
 
         simpleExoPlayer.setVolume(isMuted() ? 0 : 1);
         notifyQueueUpdateToListeners();
+        savePlayModeSession();
+        notifyStateListeners();
     }
 
     private void initPlayer(final boolean playOnReady) {
@@ -697,6 +715,7 @@ public final class Player implements PlaybackListener, Listener {
 
         saveStreamProgressState();
         setRecovery();
+        PlayModeSessionStore.flush(context);
         stopActivityBinding();
 
         destroyPlayer();
@@ -1003,6 +1022,10 @@ public final class Player implements PlaybackListener, Listener {
     private void onUpdateProgress(final int currentProgress,
                                   final int duration,
                                   final int bufferPercent) {
+        if (android.os.SystemClock.elapsedRealtime() - lastSessionSaveTime
+                >= SESSION_SAVE_INTERVAL_MILLIS) {
+            savePlayModeSession();
+        }
         if (isPrepared) {
             UIs.call(ui -> ui.onUpdateProgress(currentProgress, duration, bufferPercent));
             notifyProgressUpdateToListeners(currentProgress, duration, bufferPercent);
@@ -1103,6 +1126,7 @@ public final class Player implements PlaybackListener, Listener {
                 isPrepared = false;
                 break;
         }
+        savePlayModeSession();
     }
 
     @Override // exoplayer listener
@@ -1197,6 +1221,11 @@ public final class Player implements PlaybackListener, Listener {
     private void onPlaying() {
         if (DEBUG) {
             Log.d(TAG, "onPlaying() called");
+        }
+        if (audioPlayerSelected()) {
+            // Play mode has a page of its own and only one player plays at a time: the video
+            // page stops its video, and its mini player goes away
+            VideoPage.INSTANCE.onOtherPlaybackStarted();
         }
         if (!isProgressLoopRunning()) {
             startProgressLoop();
@@ -1400,8 +1429,13 @@ public final class Player implements PlaybackListener, Listener {
                 if (DEBUG) {
                     Log.d(TAG, "ExoPlayer - onEvents() update stream info: " + info.getName());
                 }
-                if (previousInfo == null || !previousInfo.getUrl().equals(info.getUrl())) {
-                    // only update with the new stream info if it has actually changed
+                final boolean safariRouteChanged = previousInfo != null
+                        && previousInfo.getVideoStreams().stream()
+                        .anyMatch(YoutubeSafariHls::isStream)
+                        != info.getVideoStreams().stream().anyMatch(YoutubeSafariHls::isStream);
+                if (previousInfo == null || !previousInfo.getUrl().equals(info.getUrl())
+                        || safariRouteChanged) {
+                    // A Safari-to-Studio fallback changes the quality choices for the same URL.
                     updateMetadataWith(info);
                 } else if (previousAudioTrack == null
                         || tag.getMaybeAudioTrack()
@@ -1477,6 +1511,7 @@ public final class Player implements PlaybackListener, Listener {
             case DISCONTINUITY_REASON_SKIP:
                 break; // only makes Android Studio linter happy, as there are no ads
         }
+        savePlayModeSession();
     }
 
     @Override
@@ -1548,6 +1583,24 @@ public final class Player implements PlaybackListener, Listener {
         Log.e(TAG, "ExoPlayer - onPlayerError() called with:", error);
 
         saveStreamProgressState();
+        if (retrySafariWithStudio(error)) {
+            return;
+        }
+        if (retryRejectedYoutubeMedia(error)) {
+            return;
+        }
+        if (isUnknownHostError(error)) {
+            setRecovery();
+            if (!exoPlayerIsNull()) {
+                simpleExoPlayer.pause();
+                changeState(STATE_PAUSED);
+            }
+            createErrorNotification(error);
+            if (fragmentListener != null) {
+                fragmentListener.onPlayerError(error, false);
+            }
+            return;
+        }
         boolean isCatchableException = false;
 
         switch (error.errorCode) {
@@ -1596,6 +1649,89 @@ public final class Player implements PlaybackListener, Listener {
         if (fragmentListener != null) {
             fragmentListener.onPlayerError(error, isCatchableException);
         }
+    }
+
+    private static boolean isUnknownHostError(@NonNull final PlaybackException error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof UnknownHostException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Retry rejected Safari streams once through the signed-in Studio fallback.
+     *
+     * @param error the failure from the player
+     * @return whether a fresh extraction was started
+     */
+    private boolean retrySafariWithStudio(@NonNull final PlaybackException error) {
+        final StreamInfo info = getCurrentStreamInfo().orElse(null);
+        if (info == null || info.getServiceId() != YouTube.getServiceId()
+                || info.getVideoStreams().stream().noneMatch(YoutubeSafariHls::isStream)) {
+            return false;
+        }
+        boolean rejected = error.errorCode == ERROR_CODE_PARSING_MANIFEST_MALFORMED
+                || error.errorCode == ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+                || error.errorCode == ERROR_CODE_PARSING_CONTAINER_MALFORMED
+                || error.errorCode == ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof HttpDataSource.InvalidResponseCodeException) {
+                final int status = ((HttpDataSource.InvalidResponseCodeException) cause)
+                        .responseCode;
+                rejected |= status == 401 || status == 403 || status == 404 || status == 410;
+            }
+        }
+        if (!rejected || playQueue == null || exoPlayerIsNull()
+                || !YoutubeSafariHls.reportPlaybackFailure(info.getId())) {
+            return false;
+        }
+        InfoCache.getInstance().removeInfo(info.getServiceId(), info.getUrl(),
+                InfoCache.Type.STREAM);
+        final PlayQueueItem item = playQueue.getItem();
+        if (item != null) {
+            InfoCache.getInstance().removeInfo(item.getServiceId(), item.getUrl(),
+                    InfoCache.Type.STREAM);
+        }
+        setRecovery();
+        videoResolver.setPlaybackQuality(null);
+        reloadPlayQueueManager();
+        onBuffering();
+        return true;
+    }
+
+    private boolean retryRejectedYoutubeMedia(@NonNull final PlaybackException error) {
+        final StreamInfo info = getCurrentStreamInfo().orElse(null);
+        if (info == null || info.getServiceId() != YouTube.getServiceId()
+                || playQueue == null || exoPlayerIsNull()) {
+            return false;
+        }
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (!(cause instanceof HttpDataSource.InvalidResponseCodeException)) {
+                continue;
+            }
+            final HttpDataSource.InvalidResponseCodeException refusal =
+                    (HttpDataSource.InvalidResponseCodeException) cause;
+            if ((refusal.responseCode != 403 && refusal.responseCode != 410)
+                    || !YoutubePlaybackRecovery.reportFailure(info.getId(),
+                    refusal.dataSpec.uri.toString())) {
+                return false;
+            }
+            InfoCache.getInstance().removeInfo(info.getServiceId(), info.getUrl(),
+                    InfoCache.Type.STREAM);
+            final PlayQueueItem item = playQueue.getItem();
+            if (item != null) {
+                InfoCache.getInstance().removeInfo(item.getServiceId(), item.getUrl(),
+                        InfoCache.Type.STREAM);
+            }
+            setRecovery();
+            videoResolver.setPlaybackQuality(null);
+            reloadPlayQueueManager();
+            onBuffering();
+            return true;
+        }
+        return false;
     }
 
     private void createErrorNotification(@NonNull final PlaybackException error) {
@@ -1675,6 +1811,7 @@ public final class Player implements PlaybackListener, Listener {
                 || !currentItem.getUrl().equals(item.getUrl());
 
         currentItem = item;
+        notifyStateListeners();
 
         if (playQueueIndex != playQueue.getIndex()) {
             // wrong window (this should be impossible, as this method is called with
@@ -1709,6 +1846,7 @@ public final class Player implements PlaybackListener, Listener {
                 simpleExoPlayer.seekToDefaultPosition(playQueueIndex);
             }
         }
+        savePlayModeSession();
     }
 
     public void seekTo(final long positionMillis) {
@@ -1882,6 +2020,7 @@ public final class Player implements PlaybackListener, Listener {
     }
 
     public void saveStreamProgressState() {
+        savePlayModeSession();
         if (exoPlayerIsNull() || currentMetadata == null || playQueue == null
                 || playQueue.getIndex() != simpleExoPlayer.getCurrentMediaItemIndex()) {
             // Make sure play queue and current window index are equal, to prevent saving state for
@@ -2007,8 +2146,25 @@ public final class Player implements PlaybackListener, Listener {
 
     @Override
     public void onPlayQueueEdited() {
+        savePlayModeSession();
         notifyPlaybackUpdateToListeners();
         UIs.call(PlayerUi::onPlayQueueEdited);
+        notifyStateListeners();
+    }
+
+    /** Saves Play Mode even when watch history and resume-from-history are disabled. */
+    public void savePlayModeSession() {
+        if (!audioPlayerSelected() || playQueue == null || playQueue.isDisposed()) {
+            return;
+        }
+        long position = PlayQueueItem.RECOVERY_UNSET;
+        if (!exoPlayerIsNull() && !simpleExoPlayer.getCurrentTimeline().isEmpty()
+                && currentItem == playQueue.getItem()
+                && playQueue.getIndex() == simpleExoPlayer.getCurrentMediaItemIndex()) {
+            position = Math.max(0, simpleExoPlayer.getContentPosition());
+        }
+        PlayModeSessionStore.save(context, playQueue, position);
+        lastSessionSaveTime = android.os.SystemClock.elapsedRealtime();
     }
 
     @Override // own playback listener
@@ -2124,7 +2280,7 @@ public final class Player implements PlaybackListener, Listener {
 
     void setActivityListener(final PlayerEventListener listener) {
         activityListener = listener;
-        // TODO why not queue update?
+        notifyQueueUpdateToListeners();
         notifyMetadataUpdateToListeners();
         notifyPlaybackUpdateToListeners();
         triggerProgressUpdate();
@@ -2133,6 +2289,33 @@ public final class Player implements PlaybackListener, Listener {
     void removeActivityListener(final PlayerEventListener listener) {
         if (activityListener == listener) {
             activityListener = null;
+        }
+    }
+
+    /**
+     * Adds an additive observer for player type, play queue and current item changes. It does not
+     * take the activity or fragment listener slot. The listener runs on the main thread.
+     *
+     * @param listener the observer to add
+     */
+    void addStateListener(@NonNull final Runnable listener) {
+        if (!stateListeners.contains(listener)) {
+            stateListeners.add(listener);
+        }
+    }
+
+    /**
+     * Removes an observer added with {@link #addStateListener(Runnable)}.
+     *
+     * @param listener the observer to remove
+     */
+    void removeStateListener(@NonNull final Runnable listener) {
+        stateListeners.remove(listener);
+    }
+
+    private void notifyStateListeners() {
+        for (final Runnable listener : new ArrayList<>(stateListeners)) {
+            listener.run();
         }
     }
 
@@ -2154,6 +2337,7 @@ public final class Player implements PlaybackListener, Listener {
         if (activityListener != null && playQueue != null) {
             activityListener.onQueueUpdate(playQueue);
         }
+        notifyStateListeners();
     }
 
     private void notifyMetadataUpdateToListeners() {
@@ -2165,6 +2349,7 @@ public final class Player implements PlaybackListener, Listener {
                 activityListener.onMetadataUpdate(info, playQueue);
             }
         });
+        notifyStateListeners();
     }
 
     private void notifyPlaybackUpdateToListeners() {
@@ -2176,6 +2361,7 @@ public final class Player implements PlaybackListener, Listener {
             activityListener.onPlaybackUpdate(currentState, getRepeatMode(),
                     playQueue.isShuffled(), getPlaybackParameters());
         }
+        notifyStateListeners();
     }
 
     private void notifyProgressUpdateToListeners(final int currentProgress,

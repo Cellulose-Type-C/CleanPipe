@@ -92,6 +92,7 @@ import org.cleanpipe.ui.components.TextAction
 import org.cleanpipe.ui.components.VideoRow
 import org.cleanpipe.ui.components.VideoRowActions
 import org.cleanpipe.ui.components.VideoRowSkeleton
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.ui.videoDetailsText
@@ -385,6 +386,7 @@ private fun ChannelHeader(state: ChannelState, profile: ChannelProfile?, actions
         if (profile != null && profile.description.isNotBlank()) {
             Text(
                 profile.description.trim(),
+                fontFamily = LibronFontFamily,
                 color = colors.textSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -640,7 +642,7 @@ private fun AboutSection(profile: ChannelProfile, about: AboutState?, actions: C
             if (description.isBlank()) {
                 Text(stringResource(R.string.ch_about_no_description), color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
             } else {
-                Text(linkified(description.trim()), color = colors.textPrimary, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(linkified(description.trim()), fontFamily = LibronFontFamily, color = colors.textPrimary, fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
         if (profile.tags.isNotEmpty()) {

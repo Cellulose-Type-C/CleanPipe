@@ -8,8 +8,10 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Looper
+import android.provider.Settings
 import android.util.TypedValue
 import android.view.OrientationEventListener
+import android.view.Surface
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -48,7 +50,12 @@ internal class VideoPageOverlay(
 ) : PageLayer, DefaultLifecycleObserver {
 
     private val viewModel = ViewModelProvider(activity)[VideoPageViewModel::class.java]
+    private var started = false
     private var isLandscape by mutableStateOf(isLandscape(activity.resources.configuration))
+    private var isLargeScreen by mutableStateOf(isLargeScreen(activity.resources.configuration))
+
+    /** Tablets are landscape when held normally, and the sensor angles start from there. */
+    private val naturallyLandscape = naturallyLandscape()
     private val orientationListener = object : OrientationEventListener(activity) {
         override fun onOrientationChanged(degrees: Int) = unlockOrientationWhenAligned(degrees)
     }
@@ -73,7 +80,8 @@ internal class VideoPageOverlay(
             val url = info?.channelUrl ?: request?.uploaderUrl
             val serviceId = info?.serviceId ?: request?.serviceId
             if (!url.isNullOrEmpty() && serviceId != null) {
-                // The channel opens in the app; the video keeps playing in the mini player.
+                // The channel opens in the app; the video keeps playing in the mini player (the page
+                // closes instead if it plays nothing while Play mode has the sound).
                 minimize()
                 VideoPage.host.openChannel(activity, serviceId, url, info?.channelName ?: request?.uploaderName.orEmpty())
             }
@@ -86,6 +94,8 @@ internal class VideoPageOverlay(
                 Toast.makeText(activity, R.string.vp_notifications_unavailable, Toast.LENGTH_LONG).show()
             }
         },
+        onLike = { viewModel.toggleLike() },
+        onDislike = { viewModel.toggleDislike() },
         onShare = {
             withInfo { info ->
                 val send = Intent(Intent.ACTION_SEND)
@@ -97,8 +107,21 @@ internal class VideoPageOverlay(
         },
         onPlayMode = {
             withInfo { info ->
-                PlaybackEngine.existingPlayer()?.pause()
+                // Play mode has a page of its own, so this one closes rather than leaving a mini
+                // player behind. It also cancels pending video loads and retries before the audio
+                // player takes over.
+                dismiss()
                 VideoPage.host.playInPlayMode(activity, info)
+            }
+        },
+        onEnqueuePlayMode = {
+            withInfo { info ->
+                val message = if (VideoPage.host.enqueueInPlayMode(info)) {
+                    R.string.vp_added_to_play_mode_queue
+                } else {
+                    R.string.vp_start_play_mode_first
+                }
+                Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
             }
         },
         onDownload = { withInfo { VideoPage.host.openDownloadDialog(activity, it) } },
@@ -127,8 +150,11 @@ internal class VideoPageOverlay(
 
     // endregion
 
+    /** However the page closes (here, or for Play mode from elsewhere), it forgets its video. */
+    private val closeListener: () -> Unit = { viewModel.close() }
+
     init {
-        PageController.attachedLayers++
+        PageController.addCloseListener(closeListener)
         val accent = themeAccent()
         val view = ComposeView(activity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -139,7 +165,8 @@ internal class VideoPageOverlay(
                         actions = actions,
                         // The app's bottom navigation is 64dp; the card floats 8dp above it.
                         miniBottomMargin = 72.dp,
-                        isLandscape = isLandscape,
+                        // On a phone, turning it sideways is the way into fullscreen.
+                        landscapeIsFullscreen = isLandscape && !isLargeScreen,
                         onToggleFullscreen = ::toggleFullscreen,
                         onLayerChanged = listener::onLayerChanged,
                         onDismiss = ::dismiss
@@ -154,17 +181,39 @@ internal class VideoPageOverlay(
             if (!activity.isDestroyed) PlaybackEngine.warmUp(activity)
             false
         }
-        activity.addOnConfigurationChangedListener { isLandscape = isLandscape(it) }
+        activity.addOnConfigurationChangedListener(::onConfigurationChanged)
+        // The main screen is recreated when it rotates, so a new layer starts here too.
+        onConfigurationChanged(activity.resources.configuration)
+    }
+
+    private fun onConfigurationChanged(configuration: Configuration) {
+        isLandscape = isLandscape(configuration)
+        isLargeScreen = isLargeScreen(configuration)
+        // A phone turned back upright by the user leaves fullscreen, even if it was asked for with
+        // the button. While the orientation is still locked, the turn to landscape is on its way.
+        if (!isLargeScreen && !isLandscape &&
+            activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        ) {
+            PageController.fullscreenRequested.value = false
+        }
     }
 
     override fun handleBack(): Boolean = PageController.handleBack()
 
     override fun onStart(owner: LifecycleOwner) {
+        if (!started) {
+            started = true
+            PageController.startedLayers++
+        }
         PlaybackEngine.setVideoTrackEnabled(true)
         if (orientationListener.canDetectOrientation()) orientationListener.enable()
     }
 
     override fun onStop(owner: LifecycleOwner) {
+        if (started) {
+            started = false
+            PageController.startedLayers--
+        }
         orientationListener.disable()
         if (!activity.isChangingConfigurations) {
             // Hidden but not closed: keep the sound going, stop decoding pictures nobody sees.
@@ -173,18 +222,20 @@ internal class VideoPageOverlay(
     }
 
     override fun onDestroy(owner: LifecycleOwner) {
-        PageController.attachedLayers--
+        if (started) {
+            started = false
+            PageController.startedLayers--
+        }
         if (activity.isFinishing) {
             // Leaving the app's main screen closes the video.
             dismiss()
         }
+        PageController.removeCloseListener(closeListener)
     }
 
+    /** Stops the video and closes the page; [closeListener] then forgets the video shown. */
     private fun dismiss() {
-        PlaybackEngine.release()
-        viewModel.close()
-        PageController.fullscreenRequested.value = false
-        PageController.settle(PageMode.HIDDEN)
+        VideoPage.close()
     }
 
     // region Fullscreen
@@ -192,23 +243,59 @@ internal class VideoPageOverlay(
     private fun isLandscape(configuration: Configuration) =
         configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    /** Tablets show the page in either orientation, so fullscreen never turns the screen. */
+    private fun isLargeScreen(configuration: Configuration) =
+        configuration.smallestScreenWidthDp >= LARGE_SCREEN_MIN_WIDTH_DP
+
+    private fun naturallyLandscape(): Boolean {
+        @Suppress("DEPRECATION")
+        val rotation = activity.windowManager.defaultDisplay.rotation
+        val turned = rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270
+        return isLandscape(activity.resources.configuration) != turned
+    }
+
+    private fun isAutoRotateOn(): Boolean =
+        Settings.System.getInt(activity.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1
+
     private fun toggleFullscreen() {
+        if (isLargeScreen) {
+            PageController.fullscreenRequested.value = !PageController.fullscreenRequested.value
+            return
+        }
         val fullscreen = PageController.fullscreenRequested.value || isLandscape
         if (fullscreen) {
             PageController.fullscreenRequested.value = false
-            // Stay upright until the phone is actually held upright, then follow the sensor again.
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            activity.requestedOrientation = if (isAutoRotateOn()) {
+                // Stay upright until the phone is actually held upright, then follow the sensor again.
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            } else {
+                // With auto-rotate off the system keeps the phone upright by itself.
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
         } else {
             PageController.fullscreenRequested.value = true
             activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
     }
 
+    /**
+     * Gives the orientation back to the system once the device is held the way the screen is
+     * locked. With auto-rotate off the lock stays: unlocking would turn a fullscreen video back
+     * upright while the phone is held sideways.
+     */
     private fun unlockOrientationWhenAligned(degrees: Int) {
         if (degrees == OrientationEventListener.ORIENTATION_UNKNOWN) return
-        val upright = degrees < 20 || degrees > 340
-        val sideways = degrees in 70..110 || degrees in 250..290
         val locked = activity.requestedOrientation
+        if (locked != ActivityInfo.SCREEN_ORIENTATION_PORTRAIT &&
+            locked != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        ) {
+            return
+        }
+        if (!isAutoRotateOn()) return
+        // Angles from the portrait position, whichever way the device is held normally.
+        val angle = if (naturallyLandscape) (degrees + 90) % 360 else degrees
+        val upright = angle < 20 || angle > 340
+        val sideways = angle in 70..110 || angle in 250..290
         if ((locked == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT && upright) ||
             (locked == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE && sideways)
         ) {
@@ -230,3 +317,5 @@ internal class VideoPageOverlay(
         }
     }
 }
+
+private const val LARGE_SCREEN_MIN_WIDTH_DP = 600

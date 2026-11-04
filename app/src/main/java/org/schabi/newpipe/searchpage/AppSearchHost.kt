@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +20,7 @@ import org.cleanpipe.search.SearchHistoryGateway
 import org.cleanpipe.search.SearchHost
 import org.cleanpipe.search.SearchPreferences
 import org.cleanpipe.search.SearchTheme
+import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
@@ -31,9 +31,9 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.info_list.dialog.InfoItemDialog
 import org.schabi.newpipe.local.history.HistoryRecordManager
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.newui.AppVideoActions
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.NavigationHelper
 import org.schabi.newpipe.util.ThemeHelper
@@ -51,6 +51,7 @@ class AppSearchHost(context: Context) : SearchHost {
     override val preferences: SearchPreferences = Preferences(app)
     override val history: SearchHistoryGateway = History(app)
     override val subscriptions: ChannelSubscriptions = Subscriptions(app)
+    override val videoActions: VideoActions = AppVideoActions(app)
 
     override fun openVideo(context: Context, item: StreamInfoItem) {
         NavigationHelper.openVideoPage(context, item)
@@ -68,14 +69,6 @@ class AppSearchHost(context: Context) : SearchHost {
     override fun openPlaylist(activity: Activity, serviceId: Int, url: String, name: String) {
         val fragmentActivity = activity as? FragmentActivity ?: return
         NavigationHelper.openPlaylistFragment(fragmentActivity.supportFragmentManager, serviceId, url, name)
-    }
-
-    override fun showVideoMenu(fragment: Fragment, item: StreamInfoItem) {
-        try {
-            InfoItemDialog.Builder(fragment.activity, fragment.context, fragment, item).create().show()
-        } catch (e: IllegalArgumentException) {
-            InfoItemDialog.Builder.reportErrorDuringInitialization(e, item)
-        }
     }
 
     override suspend fun linkIntent(context: Context, text: String): Intent? = withContext(Dispatchers.IO) {

@@ -5,6 +5,7 @@ import android.util.Log;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.DeliveryMethod;
 import org.schabi.newpipe.extractor.stream.StreamExtractor;
@@ -71,6 +72,9 @@ public class DownloadMissionRecover extends Thread {
             try {
                 StreamingService svr = NewPipe.getServiceByUrl(mMission.source);
                 mExtractor = svr.getStreamExtractor(mMission.source);
+                if (mExtractor instanceof YoutubeStreamExtractor) {
+                    ((YoutubeStreamExtractor) mExtractor).setForDownload(true);
+                }
                 mExtractor.fetchPage();
             } catch (ExtractionException e) {
                 mExtractor = null;

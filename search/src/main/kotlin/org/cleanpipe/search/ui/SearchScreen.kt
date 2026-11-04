@@ -65,7 +65,6 @@ class SearchScreen : Fragment() {
             results = ResultActions(
                 openVideo = { item -> host.openVideo(requireContext(), item) },
                 pressVideo = host::prefetchVideo,
-                videoMenu = { item -> host.showVideoMenu(this, item) },
                 openChannel = { item -> host.openChannel(requireActivity(), item.serviceId, item.url, item.name) },
                 openPlaylist = { item -> host.openPlaylist(requireActivity(), item.serviceId, item.url, item.name) },
                 subscribed = viewModel::subscribed,
@@ -79,7 +78,9 @@ class SearchScreen : Fragment() {
                 // Scrolling results slides the search bar and the app's footer away.
                 Box(Modifier.nestedScroll(rememberNestedScrollInteropConnection())) {
                     SearchScreenTheme(host.preferences.theme, accent) {
-                        ScrollAwayHeader(enabled = true) { SearchContent(viewModel, voiceAvailable, actions) }
+                        ScrollAwayHeader(enabled = true) {
+                            SearchContent(viewModel, voiceAvailable, actions, host.videoActions, this@SearchScreen)
+                        }
                     }
                 }
             }

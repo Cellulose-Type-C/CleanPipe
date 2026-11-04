@@ -61,6 +61,12 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
     public void onViewCreated(@NonNull final View view, @Nullable final Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        final List<StreamEntity> streamEntities = getStreamEntities();
+        if (streamEntities == null || streamEntities.isEmpty()) {
+            dismissAllowingStateLoss();
+            return;
+        }
+
         final LocalPlaylistManager playlistManager =
                 new LocalPlaylistManager(NewPipeDatabase.getInstance(requireContext()));
 
@@ -83,7 +89,7 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
         newPlaylistButton.setOnClickListener(ignored -> openCreatePlaylistDialog());
 
         playlistDisposables.add(playlistManager
-                .getPlaylistDuplicates(getStreamEntities().get(0).getUrl())
+                .getPlaylistDuplicates(streamEntities.get(0).getUrl())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(this::onPlaylistsReceived));
     }
@@ -122,7 +128,9 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
         this.setOnDismissListener(null);
 
         playlistCreationDialog.show(getParentFragmentManager(), TAG);
-        requireDialog().dismiss();
+        if (getDialog() != null) {
+            getDialog().dismiss();
+        }
     }
 
     private void onPlaylistsReceived(@NonNull final List<PlaylistDuplicatesEntry> playlists) {
@@ -145,6 +153,10 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
     private void onPlaylistSelected(@NonNull final LocalPlaylistManager manager,
                                     @NonNull final PlaylistDuplicatesEntry playlist,
                                     @NonNull final List<StreamEntity> streams) {
+
+        if (!isAdded() || getContext() == null) {
+            return;
+        }
 
         final String toastText;
         if (playlist.getTimesStreamIsContained() > 0) {
@@ -172,6 +184,8 @@ public final class PlaylistAppendDialog extends PlaylistDialog {
                     }
                 }));
 
-        requireDialog().dismiss();
+        if (getDialog() != null) {
+            getDialog().dismiss();
+        }
     }
 }

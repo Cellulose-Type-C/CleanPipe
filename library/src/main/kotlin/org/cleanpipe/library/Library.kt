@@ -29,6 +29,8 @@ object Library {
 
     fun watchLaterScreen(): Fragment = PlaylistScreen.watchLater()
 
+    fun lovedScreen(): Fragment = PlaylistScreen.loved()
+
     /** The page of the local playlist [playlistId]. */
     fun playlistScreen(playlistId: Long): Fragment = PlaylistScreen.playlist(playlistId)
 

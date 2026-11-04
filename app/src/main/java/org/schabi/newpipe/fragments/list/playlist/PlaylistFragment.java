@@ -381,7 +381,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                 currentInfo.getUrl(),
                 currentInfo.getNextPage(),
                 infoItems,
-                index
+                index,
+                currentInfo.getName()
         );
     }
 

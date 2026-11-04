@@ -17,17 +17,19 @@ interface VideoActions {
     /** Starts loading the video's details, called as soon as a finger touches a video. */
     fun prefetch(video: VideoItem)
 
-    fun playInBackground(fragment: Fragment, video: VideoItem)
+    fun playInPlayMode(fragment: Fragment, video: VideoItem)
 
     fun playInPopup(fragment: Fragment, video: VideoItem)
 
-    /** Adds the video to what is playing now, or plays it when nothing is. */
+    /** Adds to the active or saved Play Mode queue without changing playback. */
     fun addToQueue(context: Context, video: VideoItem)
 
     /** Lets the user pick a playlist (or make one) for the video. */
     fun saveToPlaylist(fragment: Fragment, video: VideoItem)
 
     fun download(fragment: Fragment, video: VideoItem)
+
+    fun openInBrowser(context: Context, video: VideoItem)
 
     fun markAsWatched(context: Context, video: VideoItem)
 

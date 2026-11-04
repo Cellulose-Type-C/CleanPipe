@@ -1,0 +1,79 @@
+package org.cleanpipe.ui.playmode
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/** How Play mode repeats the queue. */
+enum class PlayModeRepeat { OFF, ONE, ALL }
+
+/** The lyrics view's load state. */
+enum class PlayModeLyricsStatus { IDLE, LOADING, READY, INSTRUMENTAL, NOT_FOUND, ERROR }
+
+/**
+ * One lyric line. [startMs] is the line's time stamp, or negative when the lyrics are unsynced
+ * plain text and cannot follow playback.
+ */
+data class PlayModeLyricLine(val startMs: Long, val text: String)
+
+/** One row in the Play mode queue. */
+data class PlayModeQueueItem(
+    val url: String,
+    val title: String,
+    val uploader: String,
+    val thumbnailUrl: String?,
+    val durationSeconds: Long
+)
+
+/** A local or remote playlist that Play mode can open or save the current track to. */
+sealed interface PlayModePlaylist {
+    val name: String
+
+    data class Local(
+        val uid: Long,
+        override val name: String,
+        val streamCount: Long
+    ) : PlayModePlaylist
+
+    data class Remote(
+        val serviceId: Int,
+        val url: String,
+        override val name: String
+    ) : PlayModePlaylist
+}
+
+/**
+ * The Play mode screen's state. The player writes to it from the app module, Compose reads it.
+ * Every property is snapshot state, so a change on the main thread recomposes only the affected
+ * parts of the screen.
+ */
+class PlayModeUiModel {
+    var hasItem by mutableStateOf(false)
+    /** Identity of the current track; used to trigger lyrics loads independently of the title. */
+    var trackUrl by mutableStateOf<String?>(null)
+    var title by mutableStateOf("")
+    var uploader by mutableStateOf("")
+    /** The playlist or queue the video is playing from, shown above its title. */
+    var queueTitle by mutableStateOf("")
+    var thumbnailUrl by mutableStateOf<String?>(null)
+    var playing by mutableStateOf(false)
+    var ended by mutableStateOf(false)
+    var buffering by mutableStateOf(false)
+    var positionMs by mutableLongStateOf(0L)
+    var durationMs by mutableLongStateOf(0L)
+    var shuffled by mutableStateOf(false)
+    var repeatMode by mutableStateOf(PlayModeRepeat.OFF)
+    var playbackSpeed by mutableFloatStateOf(1f)
+    var queue by mutableStateOf<List<PlayModeQueueItem>>(emptyList())
+    var queueIndex by mutableIntStateOf(0)
+    var playlists by mutableStateOf<List<PlayModePlaylist>>(emptyList())
+    var playlistsLoading by mutableStateOf(false)
+    var lyricsStatus by mutableStateOf(PlayModeLyricsStatus.IDLE)
+    var lyrics by mutableStateOf<List<PlayModeLyricLine>>(emptyList())
+
+    val nextQueueItem: PlayModeQueueItem?
+        get() = queue.getOrNull(queueIndex + 1)
+}

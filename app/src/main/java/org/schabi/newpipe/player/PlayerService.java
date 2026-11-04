@@ -36,6 +36,7 @@ import androidx.media.MediaBrowserServiceCompat;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 
 import org.schabi.newpipe.ktx.BundleKt;
+import org.schabi.newpipe.player.helper.PlayModeSessionStore;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserImpl;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserPlaybackPreparer;
 import org.schabi.newpipe.player.mediasession.MediaSessionPlayerUi;
@@ -44,6 +45,7 @@ import org.schabi.newpipe.player.notification.NotificationUtil;
 import org.schabi.newpipe.util.ThemeHelper;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -57,6 +59,18 @@ public final class PlayerService extends MediaBrowserServiceCompat {
 
     public static final String SHOULD_START_FOREGROUND_EXTRA = "should_start_foreground_extra";
     public static final String BIND_PLAYER_HOLDER_ACTION = "bind_player_holder_action";
+
+    private static WeakReference<PlayerService> runningInstance = new WeakReference<>(null);
+
+    /**
+     * Returns the running service even when the main screen is not bound to it.
+     *
+     * @return the running service, or null if it has not started or has stopped
+     */
+    @Nullable
+    public static PlayerService getRunningInstance() {
+        return runningInstance.get();
+    }
 
     // These objects are used to cleanly separate the Service implementation (in this file) and the
     // media browser and playback preparer implementations. At the moment the playback preparer is
@@ -81,11 +95,14 @@ public final class PlayerService extends MediaBrowserServiceCompat {
     @Nullable
     private Consumer<Player> onPlayerStartedOrStopped = null;
 
+    private final List<Consumer<Player>> playerListeners = new ArrayList<>();
+
 
     //region Service lifecycle
     @Override
     public void onCreate() {
         super.onCreate();
+        runningInstance = new WeakReference<>(this);
 
         if (DEBUG) {
             Log.d(TAG, "onCreate() called");
@@ -123,6 +140,11 @@ public final class PlayerService extends MediaBrowserServiceCompat {
 
     @Override
     public int onStartCommand(final Intent intent, final int flags, final int startId) {
+        // An older restore command must never replace a queue started by the user meanwhile.
+        if (intent.getBooleanExtra(Player.RESTORE_PLAY_MODE_SESSION, false)
+                && player != null && player.getPlayQueue() != null) {
+            return START_NOT_STICKY;
+        }
         if (DEBUG) {
             Log.d(TAG, "onStartCommand() called with: intent = [" + intent
                     + "], extras = [" + BundleKt.toDebugString(intent.getExtras())
@@ -149,11 +171,11 @@ public final class PlayerService extends MediaBrowserServiceCompat {
             player.UIs().get(NotificationPlayerUi.class)
                     .ifPresent(NotificationPlayerUi::createNotificationAndStartForeground);
 
-            if (playerWasNull && onPlayerStartedOrStopped != null) {
+            if (playerWasNull) {
                 // notify that a new player was created (but do it after creating the foreground
                 // notification just to make sure we don't incur, due to slowness, in
                 // "Context.startForegroundService() did not then call Service.startForeground()")
-                onPlayerStartedOrStopped.accept(player);
+                notifyPlayerListeners(player);
             }
         }
 
@@ -194,6 +216,10 @@ public final class PlayerService extends MediaBrowserServiceCompat {
 
     @Override
     public void onTaskRemoved(final Intent rootIntent) {
+        if (player != null) {
+            player.savePlayModeSession();
+        }
+        PlayModeSessionStore.flush(this);
         super.onTaskRemoved(rootIntent);
         if (player != null && !player.videoPlayerSelected()) {
             return;
@@ -210,6 +236,10 @@ public final class PlayerService extends MediaBrowserServiceCompat {
         }
         super.onDestroy();
 
+        if (runningInstance.get() == this) {
+            runningInstance.clear();
+        }
+
         cleanup();
 
         mediaBrowserPlaybackPreparer.dispose();
@@ -219,10 +249,8 @@ public final class PlayerService extends MediaBrowserServiceCompat {
 
     private void cleanup() {
         if (player != null) {
-            if (onPlayerStartedOrStopped != null) {
-                // notify that the player is being destroyed
-                onPlayerStartedOrStopped.accept(null);
-            }
+            // Notify every controller, including one bound before playback started.
+            notifyPlayerListeners(null);
             player.destroy();
             player = null;
         }
@@ -320,6 +348,26 @@ public final class PlayerService extends MediaBrowserServiceCompat {
         if (listener != null) {
             // if there is no player, then `null` will be sent here, to ensure the state is synced
             listener.accept(player);
+        }
+    }
+
+    void addPlayerListener(final Consumer<Player> listener) {
+        if (!playerListeners.contains(listener)) {
+            playerListeners.add(listener);
+        }
+        listener.accept(player);
+    }
+
+    void removePlayerListener(final Consumer<Player> listener) {
+        playerListeners.remove(listener);
+    }
+
+    private void notifyPlayerListeners(@Nullable final Player activePlayer) {
+        if (onPlayerStartedOrStopped != null) {
+            onPlayerStartedOrStopped.accept(activePlayer);
+        }
+        for (final Consumer<Player> listener : new ArrayList<>(playerListeners)) {
+            listener.accept(activePlayer);
         }
     }
     //endregion

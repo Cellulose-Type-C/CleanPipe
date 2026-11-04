@@ -40,7 +40,7 @@ abstract class AbstractInfoPlayQueue<T extends ListInfo<? extends InfoItem>>
                         .filter(StreamInfoItem.class::isInstance)
                         .map(StreamInfoItem.class::cast)
                         .collect(Collectors.toList()),
-                index);
+                index, info.getName());
     }
 
     protected AbstractInfoPlayQueue(final int serviceId,
@@ -48,7 +48,17 @@ abstract class AbstractInfoPlayQueue<T extends ListInfo<? extends InfoItem>>
                                     final Page nextPage,
                                     final List<StreamInfoItem> streams,
                                     final int index) {
+        this(serviceId, url, nextPage, streams, index, null);
+    }
+
+    protected AbstractInfoPlayQueue(final int serviceId,
+                                    final String url,
+                                    final Page nextPage,
+                                    final List<StreamInfoItem> streams,
+                                    final int index,
+                                    @Nullable final String name) {
         super(index, extractListItems(streams));
+        setName(name);
 
         this.baseUrl = url;
         this.nextPage = nextPage;

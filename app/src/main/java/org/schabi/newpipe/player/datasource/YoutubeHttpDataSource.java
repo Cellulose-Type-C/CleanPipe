@@ -414,9 +414,19 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
             }
 
             closeConnectionQuietly();
-            final IOException cause = responseCode == 416 ? new DataSourceException(
+            IOException cause = responseCode == 416 ? new DataSourceException(
                     PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE)
                     : null;
+            if (responseCode == 403 || responseCode == 410) {
+                // Keep reports useful without including signed media URLs or account data.
+                final String client = YoutubePlayerClient.ofStreamingUrl(dataSpec.uri.toString())
+                        .map(Enum::name).orElse("unknown");
+                final String itag = dataSpec.uri.getQueryParameter("itag");
+                cause = new IOException("YouTube media refused: client=" + client
+                        + ", itag=" + itag + ", proofToken="
+                        + (dataSpec.uri.getQueryParameter("pot") == null ? "missing" : "present")
+                        + ", method=" + httpURLConnection.getRequestMethod());
+            }
             throw new InvalidResponseCodeException(responseCode, responseMessage, cause, headers,
                     dataSpec, errorResponseBody);
         }

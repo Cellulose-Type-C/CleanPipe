@@ -13,11 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.cleanpipe.search.R
 import org.cleanpipe.search.ui.sections.EmptyState
@@ -30,6 +32,8 @@ import org.cleanpipe.search.ui.sections.SearchTopBar
 import org.cleanpipe.search.ui.sections.SuggestionList
 import org.cleanpipe.search.ui.sections.TypeChips
 import org.cleanpipe.search.ui.theme.LocalSearchColors
+import org.cleanpipe.ui.VideoActions
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /** What the screen asks of the fragment around it (navigation and system features). */
 internal class ScreenActions(
@@ -47,7 +51,13 @@ internal class ScreenActions(
  * the scroll position.
  */
 @Composable
-internal fun SearchContent(viewModel: SearchViewModel, voiceSearchAvailable: Boolean, actions: ScreenActions) {
+internal fun SearchContent(
+    viewModel: SearchViewModel,
+    voiceSearchAvailable: Boolean,
+    actions: ScreenActions,
+    videoActions: VideoActions,
+    fragment: Fragment
+) {
     val colors = LocalSearchColors.current
     val editing by viewModel.editing.collectAsStateWithLifecycle()
     val submitted by viewModel.submitted.collectAsStateWithLifecycle()
@@ -58,6 +68,18 @@ internal fun SearchContent(viewModel: SearchViewModel, voiceSearchAvailable: Boo
 
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var confirmClearHistory by rememberSaveable { mutableStateOf(false) }
+    var menuFor by remember { mutableStateOf<StreamInfoItem?>(null) }
+    val resultActions = remember(actions.results) {
+        ResultActions(
+            openVideo = actions.results.openVideo,
+            pressVideo = actions.results.pressVideo,
+            videoMenu = { menuFor = it },
+            openChannel = actions.results.openChannel,
+            openPlaylist = actions.results.openPlaylist,
+            subscribed = actions.results.subscribed,
+            toggleSubscription = actions.results.toggleSubscription
+        )
+    }
 
     // Picking a suggestion ends the typing; the keyboard goes with it.
     val keyboard = LocalSoftwareKeyboardController.current
@@ -100,7 +122,7 @@ internal fun SearchContent(viewModel: SearchViewModel, voiceSearchAvailable: Boo
                             results = state,
                             progress = progress,
                             listState = listState,
-                            actions = actions.results,
+                            actions = resultActions,
                             onSearchInstead = actions.submit,
                             onLoadMore = viewModel::loadMore
                         )
@@ -136,6 +158,13 @@ internal fun SearchContent(viewModel: SearchViewModel, voiceSearchAvailable: Boo
             onDismiss = { showFilters = false }
         )
     }
+
+    SearchVideoMenuSheet(
+        item = menuFor,
+        videoActions = videoActions,
+        fragment = fragment,
+        onDismiss = { menuFor = null }
+    )
 
     if (confirmClearHistory) {
         AlertDialog(

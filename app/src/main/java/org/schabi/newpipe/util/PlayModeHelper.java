@@ -3,22 +3,33 @@ package org.schabi.newpipe.util;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
-import androidx.preference.PreferenceManager;
 
-import org.schabi.newpipe.R;
+import org.schabi.newpipe.player.Player;
+import org.schabi.newpipe.player.PlayerService;
+import org.schabi.newpipe.player.helper.PlayModeSessionStore;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.player.playqueue.PlayQueueItem;
 
-/** Centralized Play Mode state and preference access. */
+/** Shared actions for the active or saved Play Mode session. */
 public final class PlayModeHelper {
     private PlayModeHelper() { }
 
-    public static boolean isLibraryOnly(@NonNull final Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(context.getString(R.string.play_mode_library_only_key), false);
-    }
-
-    public static void setLibraryOnly(@NonNull final Context context, final boolean enabled) {
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putBoolean(context.getString(R.string.play_mode_library_only_key), enabled)
-                .apply();
+    public static boolean enqueue(@NonNull final Context context,
+                                  @NonNull final PlayQueue additions) {
+        final PlayerService service = PlayerService.getRunningInstance();
+        final Player running = service == null ? null : service.getPlayer();
+        final Player audio = running != null && running.audioPlayerSelected() ? running : null;
+        final PlayQueue active = audio == null ? null : audio.getPlayQueue();
+        final PlayQueue queue = active == null ? PlayModeSessionStore.load(context) : active;
+        if (queue == null || queue.isDisposed() || queue.isEmpty() || additions.isEmpty()) {
+            return false;
+        }
+        queue.append(additions.getStreams());
+        if (audio != null && active == queue) {
+            audio.savePlayModeSession();
+        } else {
+            PlayModeSessionStore.save(context, queue, PlayQueueItem.RECOVERY_UNSET);
+        }
+        return true;
     }
 }

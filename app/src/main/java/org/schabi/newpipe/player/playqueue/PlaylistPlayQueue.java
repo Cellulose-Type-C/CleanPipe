@@ -28,6 +28,15 @@ public final class PlaylistPlayQueue extends AbstractInfoPlayQueue<PlaylistInfo>
         super(serviceId, url, nextPage, streams, index);
     }
 
+    public PlaylistPlayQueue(final int serviceId,
+                             final String url,
+                             final Page nextPage,
+                             final List<StreamInfoItem> streams,
+                             final int index,
+                             final String name) {
+        super(serviceId, url, nextPage, streams, index, name);
+    }
+
     @Override
     protected String getTag() {
         return "PlaylistPlayQueue@" + Integer.toHexString(hashCode());

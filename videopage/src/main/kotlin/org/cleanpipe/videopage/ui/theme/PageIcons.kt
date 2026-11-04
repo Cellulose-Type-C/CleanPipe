@@ -28,6 +28,12 @@ internal object PageIcons {
     val ThumbDown by lazy {
         stroke("M17 14V4h3v10z", "M17 14l-4 7c-1.5 0-2.6-1.2-2.2-2.7L11.4 15H5a2 2 0 0 1-2-2.3l1.2-6.9a2 2 0 0 1 2-1.8H17")
     }
+    val ThumbUpFilled by lazy {
+        fill("M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z")
+    }
+    val ThumbDownFilled by lazy {
+        fill("M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z")
+    }
     val Share by lazy { stroke("M14 4l6 6-6 6", "M20 10h-7a8 8 0 0 0-8 8v1") }
     val Headphones by lazy {
         stroke(
@@ -65,6 +71,7 @@ internal object PageIcons {
     }
     val Check by lazy { stroke("M5 12.5l4.5 4.5L19 7.5", width = 2.2f) }
     val PlusCircle by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 8v8M8 12h8", width = 2f) }
+    val MinusCircle by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M8 12h8", width = 2f) }
     val Elbow by lazy { stroke("M6 4v8a4 4 0 0 0 4 4h8", "M14 12l4 4-4 4", width = 2f) }
     val Heart by lazy { fill("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z") }
     val Pin by lazy { stroke("M9 4h6l-1 6 3 3H7l3-3z", "M12 13v7") }

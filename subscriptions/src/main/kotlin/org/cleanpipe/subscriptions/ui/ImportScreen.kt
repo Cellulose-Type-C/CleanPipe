@@ -41,6 +41,7 @@ import org.cleanpipe.ui.components.Divider
 import org.cleanpipe.ui.components.ProgressLine
 import org.cleanpipe.ui.components.ScreenTopBar
 import org.cleanpipe.ui.components.TextPromptDialog
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.ui.theme.UiTheme
@@ -183,7 +184,7 @@ private fun ImportRow(icon: ImageVector, title: String, message: String, enabled
         }
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(title, color = if (enabled) colors.textPrimary else colors.textTertiary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(message, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 1.dp))
+            Text(message, fontFamily = LibronFontFamily, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 1.dp))
         }
     }
 }

@@ -45,6 +45,13 @@ public abstract class PlayQueue implements Serializable {
     private List<PlayQueueItem> backup;
     private List<PlayQueueItem> streams;
 
+    /**
+     * The playlist or collection this queue was started from, when one is known. It is only a
+     * display name for Play mode; queues without one fall back to the current item's title.
+     */
+    @Nullable
+    private String name;
+
     private transient PublishSubject<PlayQueueEvent> eventBroadcast;
     private transient Flowable<PlayQueueEvent> broadcastReceiver;
     private transient boolean disposed = false;
@@ -115,6 +122,23 @@ public abstract class PlayQueue implements Serializable {
      */
     public int getIndex() {
         return queueIndex.get();
+    }
+
+    /**
+     * @return the playlist or collection name this queue was started from, or null if unknown
+     */
+    @Nullable
+    public String getName() {
+        return name;
+    }
+
+    /**
+     * Sets the playlist or collection name shown in Play mode.
+     *
+     * @param name the name, or null to fall back to the current item's title
+     */
+    public void setName(@Nullable final String name) {
+        this.name = name;
     }
 
     /**

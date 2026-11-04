@@ -233,7 +233,14 @@ class AppChannelHost(
         val progress = database.streamStateDAO().getStates(streamIds.values.toList()).associate { it.streamUid to it.progressMillis }
         return videos.map { video ->
             val millis = streamIds[video.url]?.let(progress::get)
-            if (millis == null) video else video.copy(progress = watchedFraction(millis, video.durationSeconds))
+            if (millis == null) {
+                video
+            } else {
+                video.copy(
+                    progress = watchedFraction(millis, video.durationSeconds),
+                    playbackPositionSeconds = if (millis > 0) maxOf(1L, millis / 1000L) else 0L
+                )
+            }
         }
     }
 }

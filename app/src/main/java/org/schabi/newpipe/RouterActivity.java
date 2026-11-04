@@ -3,7 +3,6 @@ package org.schabi.newpipe;
 import static org.schabi.newpipe.extractor.StreamingService.ServiceInfo.MediaCapability.AUDIO;
 import static org.schabi.newpipe.extractor.StreamingService.ServiceInfo.MediaCapability.VIDEO;
 
-import android.annotation.SuppressLint;
 import android.app.IntentService;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -47,8 +46,7 @@ import com.livefront.bridge.Bridge;
 import org.schabi.newpipe.database.stream.model.StreamEntity;
 import org.schabi.newpipe.databinding.ListRadioIconItemBinding;
 import org.schabi.newpipe.databinding.SingleChoiceDialogViewBinding;
-import org.schabi.newpipe.download.DownloadDialog;
-import org.schabi.newpipe.download.LoadingDialog;
+import org.schabi.newpipe.download.DownloadDialogLauncher;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.ReCaptchaActivity;
@@ -797,27 +795,9 @@ public class RouterActivity extends AppCompatActivity {
             }))));
         }
 
-        @SuppressLint("CheckResult")
         private void openDownloadDialog(final int currentServiceId, final String currentUrl) {
             inFlight(true);
-            final LoadingDialog loadingDialog = new LoadingDialog(R.string.loading_metadata_title);
-            loadingDialog.show(getParentFragmentManager(), "loadingDialog");
-            disposables.add(ExtractorHelper.getStreamInfo(currentServiceId, currentUrl, true)
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .compose(this::pleaseWait)
-                    .subscribe(result ->
-                        runOnVisible(ctx -> {
-                            loadingDialog.dismiss();
-                            final FragmentManager fm = ctx.getSupportFragmentManager();
-                            final DownloadDialog downloadDialog = new DownloadDialog(ctx, result);
-                            // dismiss listener to be handled by FragmentManager
-                            downloadDialog.show(fm, "downloadDialog");
-                        }
-                        ), throwable -> runOnVisible(ctx -> {
-                        loadingDialog.dismiss();
-                        ((RouterActivity) ctx).showUnsupportedUrlDialog(currentUrl);
-                    })));
+            runOnVisible(ctx -> DownloadDialogLauncher.show(ctx, currentServiceId, currentUrl));
         }
 
         private void openAddToPlaylistDialog(final int currentServiceId, final String currentUrl) {

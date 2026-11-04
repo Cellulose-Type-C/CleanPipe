@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.videopage.R
 import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.ui.CommentsUi
@@ -83,6 +84,7 @@ internal fun CommentsTeaser(state: CommentsUi, onOpen: () -> Unit, onRetry: () -
                         Text(
                             plainText(top.text, top.isHtml),
                             color = colors.textBody,
+                            fontFamily = LibronFontFamily,
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
                             maxLines = 2,

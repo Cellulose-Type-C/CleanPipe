@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import kotlinx.coroutines.launch
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.videopage.R
 import org.cleanpipe.videopage.VideoPage
 import org.cleanpipe.videopage.data.Images
@@ -79,6 +80,8 @@ internal fun PageBody(
     actions: InfoCardActions,
     playerState: PlayerUiState,
     activePlayer: Player?,
+    /** A video waits for the play button instead of starting, as while Play mode plays. */
+    waitsForPlay: Boolean,
     title: String,
     onPlayPause: () -> Unit,
     onSeekTo: (Long) -> Unit,
@@ -92,7 +95,9 @@ internal fun PageBody(
     val details by viewModel.details.collectAsStateWithLifecycle()
     val comments by viewModel.comments.collectAsStateWithLifecycle()
     val subscription by viewModel.subscription.collectAsStateWithLifecycle()
+    val reaction by viewModel.reaction.collectAsStateWithLifecycle()
     val autoplayNext by viewModel.autoplayNext.collectAsStateWithLifecycle()
+    val playModeActive by viewModel.playModeActive.collectAsStateWithLifecycle()
     val info = (details as? DetailsState.Loaded)?.info
 
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
@@ -110,6 +115,7 @@ internal fun PageBody(
             state = playerState,
             enabled = activePlayer != null,
             seekStepMs = preferences.seekStepMs,
+            playEnabled = activePlayer != null || waitsForPlay,
             onPlayPause = onPlayPause,
             onSeekBy = { direction ->
                 activePlayer?.let { p ->
@@ -130,10 +136,10 @@ internal fun PageBody(
             ) {
                 item(key = "info") {
                     val failed = details as? DetailsState.Failed
-                    if (failed != null) {
-                        LoadError(failed.error, viewModel::retry)
-                    } else {
-                        InfoCard(
+                    when {
+                        failed != null -> LoadError(failed.error, viewModel::retry)
+                        details is DetailsState.AgeRestricted -> AgeRestrictedNotice()
+                        else -> InfoCard(
                             model = InfoCardModel(
                                 title = title,
                                 channelName = info?.channelName ?: request?.uploaderName.orEmpty(),
@@ -141,8 +147,10 @@ internal fun PageBody(
                                 subscriberCount = info?.uploaderSubscriberCount,
                                 likeCount = info?.likeCount ?: -1,
                                 dislikeCount = info?.dislikeCount ?: -1,
+                                reaction = reaction,
                                 loaded = info != null,
-                                hasChannel = !(info?.channelUrl ?: request?.uploaderUrl).isNullOrEmpty()
+                                hasChannel = !(info?.channelUrl ?: request?.uploaderUrl).isNullOrEmpty(),
+                                playModeActive = playModeActive
                             ),
                             subscription = subscription,
                             // The ⌄ opens the description, whose panel state lives here.
@@ -211,8 +219,10 @@ private fun SheetLayer(
             videoUrl = videoUrl,
             onClose = onClose,
             onLoadMore = viewModel::loadMoreComments,
-            onLoadReplies = viewModel::loadReplies,
             onToggleCollapsed = viewModel::toggleCollapsed,
+            onToggleChildren = viewModel::toggleChildren,
+            onToggleReplies = viewModel::toggleReplies,
+            onLoadMoreReplies = viewModel::loadReplies,
             onSeekTo = onSeekTo
         )
     }
@@ -222,6 +232,35 @@ private fun SheetLayer(
         exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160))
     ) {
         info?.let { DescriptionSheet(it, onClose = onClose, onSeekTo = onSeekTo) }
+    }
+}
+
+/** The video has an age limit and the app hides age-restricted content. */
+@Composable
+private fun AgeRestrictedNotice() {
+    val colors = LocalPageColors.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+            .background(colors.card)
+            .padding(24.dp)
+    ) {
+        Text(
+            stringResource(R.string.vp_age_restricted_title),
+            color = colors.textPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.vp_age_restricted_message),
+            fontFamily = LibronFontFamily,
+            color = colors.textSecondary,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -240,7 +279,7 @@ private fun LoadError(error: Throwable, onRetry: () -> Unit) {
         val reason = error.message?.takeIf { it.isNotBlank() }
         if (reason != null) {
             Spacer(Modifier.height(6.dp))
-            Text(reason, color = colors.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 4)
+            Text(reason, fontFamily = LibronFontFamily, color = colors.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 4)
         }
         Spacer(Modifier.height(14.dp))
         Text(

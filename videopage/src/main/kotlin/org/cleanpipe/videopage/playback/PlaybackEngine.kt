@@ -35,6 +35,9 @@ import org.cleanpipe.videopage.VideoRequest
 import org.cleanpipe.videopage.data.Images
 import org.cleanpipe.videopage.data.StreamRepository
 import org.schabi.newpipe.extractor.MediaFormat
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.services.youtube.YoutubePlaybackRecovery
+import org.schabi.newpipe.extractor.services.youtube.YoutubeSafariHls
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.SubtitlesStream
@@ -86,6 +89,13 @@ internal object PlaybackEngine {
     private var retriedExpiredLinks = false
 
     private val listener = object : Player.Listener {
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Resuming a prepared video from the page or notification also hands over playback.
+            if (playWhenReady && VideoPage.host.isBackgroundPlaybackActive()) {
+                appContext?.let { VideoPage.host.onPlaybackStarting(it) }
+            }
+        }
+
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
                 markViewedOnce()
@@ -167,6 +177,10 @@ internal object PlaybackEngine {
     /** The player if it exists, without creating one. */
     fun existingPlayer(): ExoPlayer? = exoPlayer
 
+    /** Whether a video is loading, playing or paused, as opposed to a player only warmed up. */
+    val isInUse: Boolean
+        get() = _nowPlaying.value != null || loadJob?.isActive == true
+
     /**
      * Plays [info]. A negative [startPositionMs] resumes from the saved position (if any).
      */
@@ -221,7 +235,8 @@ internal object PlaybackEngine {
                 _failure.value = PlaybackFailure(request, requireNotNull(prepared.error))
                 return@launch
             }
-            host.onPlaybackStarting(context)
+            // Preparing a paused video must not shut down the background player.
+            if (playWhenReady) host.onPlaybackStarting(context)
             setSource(player, request, prepared, playWhenReady)
         }
     }
@@ -342,23 +357,78 @@ internal object PlaybackEngine {
             return
         }
         // Stream links expire after a few hours; fetch fresh ones once and continue.
-        val httpCode = (error.cause as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+        val httpCode = generateSequence<Throwable>(error) { it.cause }
+            .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+            .firstOrNull()?.responseCode
+        val safariRejected = httpCode in setOf(401, 403, 404, 410) || error.errorCode in setOf(
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+        )
+        val info = current.plan.info
+        if (safariRejected && info.serviceId == ServiceList.YouTube.serviceId &&
+            info.videoStreams.any(YoutubeSafariHls::isStream) &&
+            YoutubeSafariHls.reportPlaybackFailure(info.id)
+        ) {
+            val position = player.currentPosition
+            val playWhenReady = player.playWhenReady
+            retriedExpiredLinks = true
+            player.stop()
+            scope.launch {
+                runCatching {
+                    StreamRepository.load(info.serviceId, current.request.url, forceRefresh = true)
+                }.onSuccess { fresh ->
+                    // Navigation or a quality change must not be undone by this earlier request.
+                    if (_nowPlaying.value !== current || exoPlayer !== player) return@onSuccess
+                    play(
+                        context, current.request, fresh, position, playWhenReady,
+                        requestedQuality = null, refreshingExpiredLinks = true
+                    )
+                }.onFailure {
+                    if (_nowPlaying.value === current && exoPlayer === player) {
+                        _failure.value = PlaybackFailure(current.request, it)
+                    }
+                }
+            }
+            return
+        }
         if ((httpCode == 403 || httpCode == 410) && !retriedExpiredLinks) {
             val position = player.currentPosition
+            val playWhenReady = player.playWhenReady
+            // Reserve the single retry before launching; multiple errors can arrive together.
+            retriedExpiredLinks = true
+            if (info.serviceId == ServiceList.YouTube.serviceId) {
+                val refusal = generateSequence<Throwable>(error) { it.cause }
+                    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+                    .firstOrNull()
+                if (refusal != null) {
+                    YoutubePlaybackRecovery.reportFailure(info.id, refusal.dataSpec.uri.toString())
+                }
+            }
+            player.stop()
             scope.launch {
                 runCatching {
                     StreamRepository.load(current.plan.info.serviceId, current.plan.info.url, forceRefresh = true)
                 }.onSuccess { fresh ->
+                    if (_nowPlaying.value !== current || exoPlayer !== player) return@onSuccess
                     play(
                         context,
                         current.request,
                         fresh,
                         position,
-                        playWhenReady = true,
-                        requestedQuality = current.plan.selectedQuality.takeIf { current.plan.qualityChosenByUser },
+                        playWhenReady = playWhenReady,
+                        requestedQuality = current.plan.selectedQuality.takeIf {
+                            current.plan.qualityChosenByUser &&
+                                info.serviceId != ServiceList.YouTube.serviceId
+                        },
                         refreshingExpiredLinks = true
                     )
-                }.onFailure { _failure.value = PlaybackFailure(current.request, it) }
+                }.onFailure {
+                    if (_nowPlaying.value === current && exoPlayer === player) {
+                        _failure.value = PlaybackFailure(current.request, it)
+                    }
+                }
             }
             return
         }

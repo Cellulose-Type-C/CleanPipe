@@ -50,7 +50,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import us.shandian.giga.get.DownloadMission;
 import us.shandian.giga.get.MissionRecoveryInfo;
@@ -258,6 +257,11 @@ public class DownloadManagerService extends Service {
 
         DownloadMission mission = (DownloadMission) msg.obj;
 
+        if (mission.deleted) {
+            updateForegroundState(mManager.runMissions());
+            return true;
+        }
+
         switch (msg.what) {
             case MESSAGE_FINISHED:
                 notifyMediaScanner(mission.storage.getUri());
@@ -393,13 +397,22 @@ public class DownloadManagerService extends Service {
         StreamInfo streamInfo = (StreamInfo)intent.getSerializableExtra(EXTRA_STREAM_INFO);
         final var recovery = IntentCompat.getParcelableArrayListExtra(intent, EXTRA_RECOVERY_INFO,
                 MissionRecoveryInfo.class);
-        Objects.requireNonNull(recovery);
+        if (urls == null || urls.length == 0 || path == null || streamInfo == null
+                || recovery == null || recovery.size() != urls.length) {
+            Toast.makeText(this, org.cleanpipe.ui.R.string.dl_start_error, Toast.LENGTH_LONG).show();
+            return;
+        }
 
         StoredFileHelper storage;
         try {
             storage = new StoredFileHelper(this, parentPath, path, tag);
-        } catch (IOException e) {
-            throw new RuntimeException(e);// this never should happen
+            if (storage.isInvalid() || !storage.canWrite()) {
+                throw new IOException("Download destination is not writable");
+            }
+        } catch (IOException | SecurityException e) {
+            Log.e(TAG, "Could not open the download destination", e);
+            Toast.makeText(this, org.cleanpipe.ui.R.string.dl_start_error, Toast.LENGTH_LONG).show();
+            return;
         }
 
         Postprocessing ps;

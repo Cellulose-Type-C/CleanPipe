@@ -7,9 +7,11 @@
     <string name="current_service_key">service</string>
     <string name="default_service_value">@string/youtube</string>
 
-    <string name="saved_tabs_key">saved_tabs_key</string>
     <string name="show_subscriptions_on_home_key">show_subscriptions_on_home</string>
-    <string name="show_playlists_on_home_key">show_playlists_on_home</string>
+    <string name="homeplays_enabled_key">homeplays_enabled</string>
+    <string name="homeplays_selections_key">homeplays_selections</string>
+    <string name="homeplays_cache_key">homeplays_cache</string>
+    <string name="homeplays_legacy_notice_dismissed_key">homeplays_legacy_notice_dismissed</string>
 
     <!-- Key values -->
     <string name="kao_last_checked_key">kao_last_checked</string>
@@ -21,10 +23,12 @@
     <string name="use_external_video_player_key">use_external_video_player</string>
     <string name="use_external_audio_player_key">use_external_audio_player</string>
 
-    <string name="resume_on_audio_focus_gain_key">resume_on_audio_focus_gain</string>
     <string name="popup_remember_size_pos_key">popup_remember_size_pos_key</string>
     <string name="use_inexact_seek_key">use_inexact_seek_key</string>
     <string name="auto_queue_key">auto_queue_key</string>
+    <!-- The watch page's "Autoplay" switch; separate from auto_queue_key, which auto-enqueues
+         related streams in the audio player's queue. -->
+    <string name="autoplay_next_video_key">autoplay_next_video</string>
     <string name="screen_brightness_key">screen_brightness_key</string>
     <string name="screen_brightness_timestamp_key">screen_brightness_timestamp_key</string>
     <string name="clear_queue_confirmation_key">clear_queue_confirmation_key</string>
@@ -304,11 +308,9 @@
     </string-array>
 
     <!-- Caption Size -->
-    <string name="caption_settings_key">caption_settings_key</string>
     <string name="caption_user_set_key">caption_user_set_key</string>
 
     <!-- Main-Tabs Position -->
-    <string name="main_tabs_position_key">main_tabs_position</string>
 
     <!-- Content & History -->
     <string name="show_channel_tabs_key">channel_tabs</string>
@@ -364,16 +366,11 @@
     <string name="show_play_with_kodi_key">show_play_with_kodi</string>
     <string name="show_comments_key">show_comments</string>
     <string name="show_next_video_key">show_next_video</string>
-    <string name="show_description_key">show_description</string>
     <string name="show_meta_info_key">show_meta_info</string>
     <string name="enable_channel_hide_gesture_key">enable_channel_hide_gesture</string>
-    <string name="stream_info_selected_tab_key">stream_info_selected_tab</string>
     <string name="show_hold_to_append_key">show_hold_to_append</string>
     <string name="content_language_key">content_language</string>
-    <string name="peertube_instance_setup_key">peertube_instance_setup</string>
     <string name="advanced_options_branch_key">advanced_options_branch</string>
-    <string name="peertube_selected_instance_key">peertube_selected_instance</string>
-    <string name="peertube_instance_list_key">peertube_instance_list</string>
     <string name="content_country_key">content_country</string>
     <string name="show_age_restricted_content">show_age_restricted_content</string>
     <string name="youtube_restricted_mode_enabled">youtube_restricted_mode_enabled</string>
@@ -451,8 +448,6 @@
     <string name="import_export_data_path">import_export_data_path</string>
     <string name="import_data">import_data</string>
     <string name="export_data">export_data</string>
-    <string name="import_subscriptions_key">import_subscriptions_key</string>
-    <string name="export_subscriptions_key">export_subscriptions_key</string>
 
     <string name="clear_cookie_key">clear_cookie</string>
 
@@ -461,10 +456,6 @@
     <string name="clear_playback_states_key">clear_playback_states</string>
     <string name="clear_search_history_key">clear_search_history</string>
 
-    <string name="last_used_download_type">@string/last_download_type_video_key</string>
-    <string name="last_download_type_video_key">last_dl_type_video</string>
-    <string name="last_download_type_audio_key">last_dl_type_audio</string>
-    <string name="last_download_type_subtitle_key">last_dl_type_subtitle</string>
 
     <string name="downloads_storage_ask">downloads_storage_ask</string>
     <string name="storage_use_saf">storage_use_saf</string>
@@ -507,7 +498,6 @@
     <string name="downloads_cross_network">cross_network_downloads</string>
     <string name="downloads_queue_limit">downloads_queue_limit</string>
 
-    <string name="default_download_threads">default_download_threads</string>
 
     <!-- Preferred action on open (open from external app) -->
     <string name="preferred_open_action_key">preferred_open_action_key</string>
@@ -545,11 +535,6 @@
     </string-array>
 
     <!-- Updates -->
-    <string name="update_check_consent_key">update_check_consent_key</string>
-    <string name="update_app_key">update_app_key</string>
-    <string name="manual_update_key">manual_update_key</string>
-    <string name="update_pref_screen_key">update_pref_screen_key</string>
-    <string name="update_expiry_key">update_expiry_key</string>
 
     <!-- Localizations   -->
     <string name="default_localization_key">system</string>
@@ -1522,8 +1507,6 @@
     </string-array>
     <string name="streams_notifications_channels_key">streams_notifications_channels</string>
     <string name="player_notification_screen_key">player_notification_screen</string>
-    <string name="play_mode_key">play_mode</string>
-    <string name="play_mode_library_only_key">play_mode_library_only</string>
 
     <!-- ExoPlayer settings -->
     <string name="exoplayer_settings_key">exoplayer_settings_key</string>

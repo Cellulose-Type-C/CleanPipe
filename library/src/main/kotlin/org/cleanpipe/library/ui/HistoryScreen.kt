@@ -45,7 +45,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle as DateTextStyle
 import java.util.Locale
-import kotlin.math.roundToInt
 import org.cleanpipe.library.HistoryEntry
 import org.cleanpipe.library.Library
 import org.cleanpipe.library.R
@@ -188,16 +187,42 @@ private fun HistoryList(state: HistoryState, query: String, actions: VideoRowAct
     }
 }
 
-/** "Watched 62% · 9:41 AM", or "Watched · 9:02 PM" once it was seen to the end. */
+/** "Watched 5 min 30 sec · 9:41 AM", or "Watched · 9:02 PM" if watch time is unknown or zero. */
 @Composable
 private fun watchedText(entry: HistoryEntry): String {
     val time = Formats.clockTime(LocalContext.current, entry.watchedAt)
     val video: VideoItem = entry.video
-    val percent = (video.progress * 100).roundToInt()
-    return if (video.isWatched || percent <= 0) {
-        stringResource(R.string.lb_watched_at, time)
-    } else {
-        stringResource(R.string.lb_watched_percent_at, percent, time)
+    val seconds = video.watchedSeconds
+    if (seconds <= 0) {
+        return stringResource(R.string.lb_watched_at, time)
+    }
+    val formattedDuration = formatWatchedDuration(seconds)
+    return stringResource(R.string.lb_watched_duration_at, formattedDuration, time)
+}
+
+@Composable
+private fun formatWatchedDuration(totalSeconds: Long): String {
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return when {
+        hours > 0 -> {
+            if (minutes > 0) {
+                stringResource(R.string.lb_hours_minutes_short, hours, minutes)
+            } else {
+                stringResource(R.string.lb_hours_short, hours)
+            }
+        }
+        minutes > 0 -> {
+            if (seconds > 0) {
+                stringResource(R.string.lb_minutes_seconds_short, minutes, seconds)
+            } else {
+                stringResource(R.string.lb_minutes_short, minutes)
+            }
+        }
+        else -> {
+            stringResource(R.string.lb_seconds_short, seconds)
+        }
     }
 }
 

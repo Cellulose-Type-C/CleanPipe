@@ -824,7 +824,7 @@
                 android:layout_width="48dp"
                 android:layout_height="match_parent"
                 android:background="?attr/selectableItemBackground"
-                android:contentDescription="@string/title_activity_play_queue"
+                android:contentDescription="@string/play_mode"
                 android:scaleType="center"
                 android:src="@drawable/ic_list"
                 tools:ignore="RtlHardcoded" />

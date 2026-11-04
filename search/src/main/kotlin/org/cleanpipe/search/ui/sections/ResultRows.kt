@@ -62,7 +62,7 @@ private val THUMB_SHAPE = RoundedCornerShape(8.dp)
 internal class ResultActions(
     val openVideo: (StreamInfoItem) -> Unit,
     val pressVideo: (StreamInfoItem) -> Unit,
-    val videoMenu: (StreamInfoItem) -> Unit,
+    val videoMenu: (StreamInfoItem) -> Unit = {},
     val openChannel: (ChannelInfoItem) -> Unit,
     val openPlaylist: (PlaylistInfoItem) -> Unit,
     val subscribed: (ChannelInfoItem) -> StateFlow<Boolean?>,

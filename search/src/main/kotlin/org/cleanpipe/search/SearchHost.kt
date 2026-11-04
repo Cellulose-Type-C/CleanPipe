@@ -3,8 +3,8 @@ package org.cleanpipe.search
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import androidx.fragment.app.Fragment
 import kotlinx.coroutines.flow.Flow
+import org.cleanpipe.ui.VideoActions
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
@@ -19,6 +19,9 @@ interface SearchHost {
     val history: SearchHistoryGateway
     val subscriptions: ChannelSubscriptions
 
+    /** The app's video actions, used by the result menu. */
+    val videoActions: VideoActions
+
     /** Opens a video from the results. */
     fun openVideo(context: Context, item: StreamInfoItem)
 
@@ -28,9 +31,6 @@ interface SearchHost {
     fun openChannel(activity: Activity, serviceId: Int, url: String, name: String)
 
     fun openPlaylist(activity: Activity, serviceId: Int, url: String, name: String)
-
-    /** Shows the app's menu for a video (queue, background, download, share…). */
-    fun showVideoMenu(fragment: Fragment, item: StreamInfoItem)
 
     /**
      * When [text] is a link the app can open itself (a video, channel or playlist URL), returns

@@ -1,16 +1,22 @@
 package org.cleanpipe.videopage.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.cleanpipe.videopage.ChannelSubscription
 import org.cleanpipe.videopage.VideoPage
+import org.cleanpipe.videopage.VideoReaction
 import org.cleanpipe.videopage.VideoRequest
 import org.cleanpipe.videopage.data.Comment
 import org.cleanpipe.videopage.data.CommentNode
@@ -22,6 +28,7 @@ import org.cleanpipe.videopage.playback.PlaybackEngine
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.StreamingService
+import org.schabi.newpipe.extractor.stream.StreamExtractor
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
@@ -29,6 +36,9 @@ internal sealed interface DetailsState {
     data object Loading : DetailsState
     data class Loaded(val info: StreamInfo) : DetailsState
     data class Failed(val error: Throwable) : DetailsState
+
+    /** The video has an age limit and the app is set to hide age-restricted content. */
+    data object AgeRestricted : DetailsState
 }
 
 internal data class SubscriptionUi(
@@ -54,9 +64,52 @@ internal data class CommentsUi(
     val loadingMore: Boolean = false,
     val totalCount: Int = -1,
     val replies: Map<String, RepliesUi> = emptyMap(),
-    val collapsed: Set<String> = emptySet()
+    /** Replies (depth ≥ 1) folded to one header line, together with everything under them. */
+    val collapsed: Set<String> = emptySet(),
+    /** Top-level comments whose loaded replies are hidden completely. The comment stays visible. */
+    val hiddenThreads: Set<String> = emptySet()
 ) {
     enum class Status { HIDDEN, LOADING, LOADED, DISABLED, FAILED }
+}
+
+/**
+ * Ids of the direct replies of [parentId], whether it is a top-level comment or a reply.
+ * Pure so the fold behaviour can be unit-tested without the ViewModel.
+ */
+internal fun directChildIds(state: CommentsUi, parentId: String): List<String> {
+    if (state.comments.any { it.id == parentId }) {
+        return state.replies[parentId]?.threads.orEmpty().map { it.comment.id }
+    }
+
+    fun find(nodes: List<CommentNode>): CommentNode? {
+        for (node in nodes) {
+            if (node.comment.id == parentId) return node
+            find(node.children)?.let { return it }
+        }
+        return null
+    }
+
+    for (replies in state.replies.values) {
+        find(replies.threads)?.let { node -> return node.children.map { it.comment.id } }
+    }
+    return emptyList()
+}
+
+/** Folds or unfolds one reply. Top-level comments are never folded. */
+internal fun toggledCollapsed(state: CommentsUi, commentId: String): Set<String> {
+    if (state.comments.any { it.id == commentId }) return state.collapsed
+    return if (commentId in state.collapsed) state.collapsed - commentId else state.collapsed + commentId
+}
+
+/**
+ * Folds every direct reply of [parentId], or unfolds them all when none is open.
+ * [parentId] can be a top-level comment or a reply.
+ */
+internal fun toggledChildren(state: CommentsUi, parentId: String): Set<String> {
+    val children = directChildIds(state, parentId)
+    if (children.isEmpty()) return state.collapsed
+    val anyOpen = children.any { it !in state.collapsed }
+    return if (anyOpen) state.collapsed + children else state.collapsed - children.toSet()
 }
 
 internal class VideoPageViewModel(application: Application) : AndroidViewModel(application) {
@@ -71,11 +124,34 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
     private val _subscription = MutableStateFlow(SubscriptionUi())
     val subscription: StateFlow<SubscriptionUi> = _subscription.asStateFlow()
 
+    private val _reaction = MutableStateFlow(VideoReaction.NONE)
+    val reaction: StateFlow<VideoReaction> = _reaction.asStateFlow()
+
     private val _comments = MutableStateFlow(CommentsUi())
     val comments: StateFlow<CommentsUi> = _comments.asStateFlow()
 
     private val _autoplayNext = MutableStateFlow(host.preferences.autoplayNext)
     val autoplayNext: StateFlow<Boolean> = _autoplayNext.asStateFlow()
+
+    private val _playbackHeld = MutableStateFlow(false)
+
+    /**
+     * Whether this video is shown but not started, because Play mode or the popup has the sound.
+     * The page then shows the picture with a play button, and playing it takes the sound over.
+     */
+    val playbackHeld: StateFlow<Boolean> = _playbackHeld.asStateFlow()
+
+    /**
+     * Whether Play mode is playing its own queue, so the page offers to add the video to it. The
+     * app answers with a cheap lookup, so the page re-asks while it is shown and the pill follows
+     * Play mode starting and stopping.
+     */
+    val playModeActive: StateFlow<Boolean> = flow {
+        while (true) {
+            emit(host.isPlayModeActive())
+            delay(1000)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), host.isPlayModeActive())
 
     val player = PlaybackEngine.player
     val nowPlaying = PlaybackEngine.nowPlaying
@@ -85,6 +161,7 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
     private var detailsJob: Job? = null
     private var commentsJob: Job? = null
     private var subscriptionJob: Job? = null
+    private var reactionJob: Job? = null
 
     init {
         // When the engine moves on by itself (autoplay), the page follows it.
@@ -95,31 +172,41 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
                 if (now != null && shown != null && previousUrl == shown.url && now.request.url != shown.url) {
                     open(now.request, startPlayback = false)
                 }
+                if (now != null && shown?.url == now.request.url &&
+                    (_details.value as? DetailsState.Loaded)?.info !== now.plan.info
+                ) {
+                    // A fallback refresh changes the available qualities for the same video.
+                    _details.value = DetailsState.Loaded(now.plan.info)
+                }
                 previousUrl = now?.request?.url
             }
         }
     }
 
     /**
-     * Shows [request]. Playback starts once the stream info is in, unless the engine is already
-     * playing this very video (for example when coming back from the notification).
+     * Shows [request]. The page prepares playback once the stream info is in, unless this video
+     * is already playing or a background queue is active. Browsing leaves that queue alone.
      */
     fun open(request: VideoRequest, startPlayback: Boolean = true) {
         if (_request.value?.url == request.url && _details.value !is DetailsState.Failed) return
         _request.value = request
         _details.value = StreamRepository.cached(request.serviceId, request.url)
-            ?.let { DetailsState.Loaded(it) }
+            ?.let { detailsStateFor(it) }
             ?: DetailsState.Loading
 
         val alreadyPlaying = PlaybackEngine.nowPlaying.value?.request?.url == request.url
-        if (startPlayback && !alreadyPlaying) {
+        val held = startPlayback && !alreadyPlaying && host.isBackgroundPlaybackActive()
+        _playbackHeld.value = held
+        val preparePlayback = startPlayback && !alreadyPlaying && !held
+        if (preparePlayback) {
             // Don't let the previous video keep talking while the new one loads.
             PlaybackEngine.existingPlayer()?.stop()
         }
 
-        loadDetails(request, startPlayback && !alreadyPlaying)
+        loadDetails(request, preparePlayback)
         loadComments(request)
         observeSubscription(request.serviceId, request.uploaderUrl)
+        observeReaction(request.serviceId, request.url)
     }
 
     /** Forgets the current video (the mini player was closed). */
@@ -127,10 +214,13 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
         detailsJob?.cancel()
         commentsJob?.cancel()
         subscriptionJob?.cancel()
+        reactionJob?.cancel()
         _request.value = null
+        _playbackHeld.value = false
         _details.value = DetailsState.Loading
         _comments.value = CommentsUi()
         _subscription.value = SubscriptionUi()
+        _reaction.value = VideoReaction.NONE
     }
 
     fun openRelated(item: StreamInfoItem) {
@@ -141,7 +231,8 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
     fun retry() {
         val request = _request.value ?: return
         _details.value = DetailsState.Loading
-        loadDetails(request, startPlayback = true)
+        _playbackHeld.value = false
+        loadDetails(request, startPlayback = true, forceRefresh = true)
         if (_comments.value.status == CommentsUi.Status.FAILED) loadComments(request)
     }
 
@@ -149,6 +240,7 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
         val request = _request.value ?: return
         val info = (_details.value as? DetailsState.Loaded)?.info ?: return
         val position = PlaybackEngine.existingPlayer()?.currentPosition ?: request.startPositionMs
+        _playbackHeld.value = false
         PlaybackEngine.play(getApplication(), request, info, position, playWhenReady = true)
     }
 
@@ -156,21 +248,40 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
         val request = _request.value ?: return
         val info = (_details.value as? DetailsState.Loaded)?.info ?: return
         if (PlaybackEngine.nowPlaying.value?.request?.url != request.url) {
+            _playbackHeld.value = false
             PlaybackEngine.play(getApplication(), request, info, request.startPositionMs, playWhenReady = true)
         }
     }
 
-    private fun loadDetails(request: VideoRequest, startPlayback: Boolean) {
+    /**
+     * Wraps freshly loaded details, refusing videos with an age limit while age-restricted content
+     * is switched off in the app's settings.
+     */
+    private fun detailsStateFor(info: StreamInfo): DetailsState =
+        if (info.ageLimit != StreamExtractor.NO_AGE_LIMIT && !host.preferences.showAgeRestrictedContent) {
+            DetailsState.AgeRestricted
+        } else {
+            DetailsState.Loaded(info)
+        }
+
+    private fun loadDetails(request: VideoRequest, startPlayback: Boolean, forceRefresh: Boolean = false) {
         detailsJob?.cancel()
         detailsJob = viewModelScope.launch {
-            runCatching { StreamRepository.load(request.serviceId, request.url) }
+            runCatching { StreamRepository.load(request.serviceId, request.url, forceRefresh) }
                 .onSuccess { info ->
                     if (_request.value?.url != request.url) return@onSuccess
-                    _details.value = DetailsState.Loaded(info)
+                    val state = detailsStateFor(info)
+                    _details.value = state
                     if (request.uploaderUrl != info.channelUrl) {
                         observeSubscription(info.serviceId, info.channelUrl)
                     }
-                    if (startPlayback) {
+                    if (state !is DetailsState.Loaded) {
+                        return@onSuccess
+                    }
+                    // Play Mode may have started while the details were loading.
+                    if (startPlayback && host.isBackgroundPlaybackActive()) {
+                        _playbackHeld.value = true
+                    } else if (startPlayback) {
                         PlaybackEngine.play(
                             getApplication(),
                             request,
@@ -240,6 +351,34 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
 
     // endregion
 
+    // region Reactions
+
+    private fun observeReaction(serviceId: Int, url: String) {
+        reactionJob?.cancel()
+        _reaction.value = VideoReaction.NONE
+        reactionJob = viewModelScope.launch {
+            host.reactions.observe(serviceId, url).collect { _reaction.value = it }
+        }
+    }
+
+    fun toggleLike() = toggleReaction(VideoReaction.LIKE)
+
+    fun toggleDislike() = toggleReaction(VideoReaction.DISLIKE)
+
+    private fun toggleReaction(reaction: VideoReaction) {
+        val request = _request.value ?: return
+        val previous = _reaction.value
+        val next = if (previous == reaction) VideoReaction.NONE else reaction
+        _reaction.value = next
+        runCatching { host.reactions.set(request.serviceId, request.url, next) }
+            .onFailure {
+                Log.w(TAG, "Could not save the reaction for ${request.url}", it)
+                _reaction.value = previous
+            }
+    }
+
+    // endregion
+
     // region Comments
 
     private fun loadComments(request: VideoRequest) {
@@ -295,6 +434,8 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
         val existing = _comments.value.replies[comment.id]
         val page = existing?.nextPage ?: comment.repliesPage ?: return
         if (existing?.loading == true) return
+        // Anything loaded from here on is shown, even when the thread was hidden before.
+        _comments.update { it.copy(hiddenThreads = it.hiddenThreads - comment.id) }
         updateReplies(comment.id) { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
             runCatching { CommentsRepository.more(request.serviceId, request.url, page) }
@@ -313,9 +454,31 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
         }
     }
 
+    /** Folds or unfolds one reply. A thread-line tap never folds a top-level comment. */
     fun toggleCollapsed(commentId: String) {
         _comments.update {
-            it.copy(collapsed = if (commentId in it.collapsed) it.collapsed - commentId else it.collapsed + commentId)
+            it.copy(collapsed = toggledCollapsed(it, commentId))
+        }
+    }
+
+    /** Thread-line tap: folds or unfolds every direct reply of [parentId]. */
+    fun toggleChildren(parentId: String) {
+        _comments.update { state ->
+            val collapsed = toggledChildren(state, parentId)
+            if (collapsed == state.collapsed) state else state.copy(collapsed = collapsed)
+        }
+    }
+
+    /** "View N replies" / "Show N replies" / "Hide replies" of a top-level comment. */
+    fun toggleReplies(comment: Comment) {
+        val state = _comments.value
+        val replies = state.replies[comment.id]
+        when {
+            replies == null || (replies.items.isEmpty() && !replies.loading) -> loadReplies(comment)
+            comment.id in state.hiddenThreads ->
+                _comments.update { it.copy(hiddenThreads = it.hiddenThreads - comment.id) }
+            else ->
+                _comments.update { it.copy(hiddenThreads = it.hiddenThreads + comment.id) }
         }
     }
 
@@ -330,5 +493,9 @@ internal class VideoPageViewModel(application: Application) : AndroidViewModel(a
     fun setAutoplayNext(enabled: Boolean) {
         host.preferences.autoplayNext = enabled
         _autoplayNext.value = enabled
+    }
+
+    private companion object {
+        const val TAG = "VideoPageViewModel"
     }
 }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.cleanpipe.library.HistoryEntry
 import org.cleanpipe.library.Library
 import org.cleanpipe.library.PlaylistSummary
 import org.cleanpipe.ui.VideoItem
@@ -23,8 +24,9 @@ import org.cleanpipe.ui.VideoItem
 /** The Library tab: a shelf of each list, then the playlists. Null parts are still loading. */
 internal data class LibraryState(
     val historyEnabled: Boolean,
-    val history: List<VideoItem>?,
+    val history: List<HistoryEntry>?,
     val watchLater: List<VideoItem>?,
+    val loved: List<VideoItem>?,
     val playlists: List<PlaylistSummary>?
 )
 
@@ -37,17 +39,30 @@ internal class LibraryViewModel : ViewModel() {
         .loadingAsNull("Watch later")
 
     private val history = host.history.entries()
-        .map { entries -> entries.take(SHELF_SIZE).map { it.video } }
+        .map { entries -> entries.take(SHELF_SIZE) }
         .loadingAsNull("history")
+
+    private val loved = host.loved.entries().loadingAsNull("loved videos")
 
     private val playlists = host.playlists.all().loadingAsNull("playlists")
 
-    val state: StateFlow<LibraryState> = combine(history, watchLater, playlists) { history, watchLater, playlists ->
-        LibraryState(host.history.isEnabled, history, watchLater, playlists)
+    val state: StateFlow<LibraryState> = combine(
+        history,
+        watchLater,
+        loved,
+        playlists
+    ) { history, watchLater, loved, playlists ->
+        LibraryState(host.history.isEnabled, history, watchLater, loved, playlists)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        LibraryState(historyEnabled = true, history = null, watchLater = null, playlists = null)
+        LibraryState(
+            historyEnabled = true,
+            history = null,
+            watchLater = null,
+            loved = null,
+            playlists = null
+        )
     )
 
     fun createPlaylist(name: String) = act("create a playlist") { host.playlists.create(name) }
@@ -57,6 +72,10 @@ internal class LibraryViewModel : ViewModel() {
     fun deletePlaylist(playlistId: Long) = act("delete a playlist") { host.playlists.delete(playlistId) }
 
     fun removeBookmark(bookmarkId: Long) = act("remove a bookmark") { host.playlists.removeBookmark(bookmarkId) }
+
+    fun removeFromHistory(entry: HistoryEntry) = act("remove a video from the history") { host.history.remove(entry) }
+
+    fun removeFromLoved(video: VideoItem) = act("remove a loved video") { host.loved.remove(video) }
 
     private fun act(what: String, block: suspend () -> Unit) {
         viewModelScope.launch {

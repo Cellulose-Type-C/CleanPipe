@@ -53,6 +53,7 @@ import org.cleanpipe.search.ui.components.Pill
 import org.cleanpipe.search.ui.components.filterText
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
+import org.cleanpipe.ui.theme.LibronFontFamily
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
@@ -276,7 +277,7 @@ private fun CenteredMessage(
         Text(title, color = colors.textPrimary, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         if (body != null) {
             Spacer(Modifier.height(8.dp))
-            Text(body, color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, maxLines = 4)
+            Text(body, fontFamily = LibronFontFamily, color = colors.textSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center, maxLines = 4)
         }
         actions()
     }

@@ -2,15 +2,11 @@ package org.schabi.newpipe.homepage
 
 import android.app.Activity
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import androidx.fragment.app.FragmentActivity
-import androidx.preference.PreferenceManager
-import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import org.cleanpipe.home.HomeHost
+import org.cleanpipe.home.HomeplaysCache
+import org.cleanpipe.home.HomeplaysSettings
 import org.cleanpipe.subscriptions.Subscriptions
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.feed.SubscriptionFeed
@@ -31,24 +27,29 @@ class AppHomeHost(
     override val feed: SubscriptionFeed
 ) : HomeHost {
     private val app = context.applicationContext
+    private val homeplaysStore = HomeplaysStore(app)
     override val explore = AppExploreSource(app)
-    private val prefs = PreferenceManager.getDefaultSharedPreferences(app)
-    private val feedOnHomeKey = app.getString(R.string.show_subscriptions_on_home_key)
+    override val homeplays = AppHomeplaysSource()
 
     override val theme: UiTheme
         get() = uiTheme(app)
 
-    override fun feedOnHome(): Flow<Boolean> = callbackFlow {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { preferences, key ->
-            if (key == feedOnHomeKey) trySend(preferences.getBoolean(feedOnHomeKey, false))
-        }
-        trySend(prefs.getBoolean(feedOnHomeKey, false))
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    override fun homeplaysSettings(): Flow<HomeplaysSettings> = homeplaysStore.settingsFlow()
 
-    override fun setFeedOnHome(enabled: Boolean) {
-        prefs.edit { putBoolean(feedOnHomeKey, enabled) }
+    override fun saveHomeplays(settings: HomeplaysSettings) = homeplaysStore.save(settings)
+
+    override fun setHomeplaysEnabled(enabled: Boolean) = homeplaysStore.setEnabled(enabled)
+
+    override fun resetHomeplays() = homeplaysStore.reset()
+
+    override fun homeplaysCache(): HomeplaysCache? = homeplaysStore.cache()
+
+    override fun saveHomeplaysCache(cache: HomeplaysCache) = homeplaysStore.saveCache(cache)
+
+    override fun dismissLegacyHomeplaysNotice() = homeplaysStore.dismissLegacyNotice()
+
+    override fun openSubscriptions(activity: Activity) {
+        (activity as? MainActivity)?.selectBottomTab(R.id.bottom_nav_subscriptions)
     }
 
     override fun openSearch(activity: Activity) {

@@ -19,7 +19,7 @@
 
     <PreferenceCategory
         android:layout="@layout/settings_category_header_layout"
-        android:title="@string/homepage"
+        android:title="@string/content"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false">
 
@@ -27,6 +27,18 @@
             android:fragment="org.schabi.newpipe.settings.ContentSettingsFragment"
             android:icon="@drawable/ic_home"
             android:title="@string/homepage_content"
+            app:iconSpaceReserved="false" />
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.settings.AppearanceSettingsFragment"
+            android:icon="@drawable/ic_palette"
+            android:title="@string/settings_category_appearance_title"
+            app:iconSpaceReserved="false" />
+
+        <PreferenceScreen
+            android:fragment="org.schabi.newpipe.settings.NotificationsSettingsFragment"
+            android:icon="@drawable/ic_notifications"
+            android:title="@string/notifications"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
@@ -41,30 +53,18 @@
             android:icon="@drawable/ic_headset"
             android:title="@string/settings_category_video_audio_title"
             app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/settings_category_storage_data_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false">
 
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.settings.DownloadSettingsFragment"
             android:icon="@drawable/ic_file_download"
             android:title="@string/settings_category_downloads_title"
-            app:iconSpaceReserved="false" />
-
-        <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.NotificationsSettingsFragment"
-            android:icon="@drawable/ic_notifications"
-            android:title="@string/notifications"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:layout="@layout/settings_category_header_layout"
-        android:title="@string/look_and_other_changes"
-        app:iconSpaceReserved="false"
-        app:singleLineTitle="false">
-
-        <PreferenceScreen
-            android:fragment="org.schabi.newpipe.settings.AppearanceSettingsFragment"
-            android:icon="@drawable/ic_palette"
-            android:title="@string/settings_category_appearance_title"
             app:iconSpaceReserved="false" />
 
         <PreferenceScreen
@@ -78,11 +78,18 @@
             android:icon="@drawable/ic_settings_backup_restore"
             android:title="@string/settings_category_backup_restore_title"
             app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/settings_category_header_layout"
+        android:title="@string/advanced_settings"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false">
 
         <PreferenceScreen
             android:fragment="org.schabi.newpipe.settings.AdvancedOptionsFragment"
             android:icon="@drawable/ic_settings"
-            android:summary="@string/advanced_settings_summary"
+            android:summary="@string/settings_advanced_summary_clean"
             android:title="@string/advanced_settings"
             app:iconSpaceReserved="false" />
 

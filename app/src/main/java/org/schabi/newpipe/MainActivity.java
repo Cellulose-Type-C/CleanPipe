@@ -35,7 +35,6 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.FrameLayout;
 
@@ -45,6 +44,7 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.IntentCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -64,6 +64,8 @@ import org.cleanpipe.subscriptions.Subscriptions;
 import org.cleanpipe.upnext.UpNext;
 import org.cleanpipe.videopage.PageLayer;
 import org.cleanpipe.videopage.VideoPage;
+import org.cleanpipe.videopage.VideoPagePlayback;
+import org.schabi.newpipe.core.playback.Media3Playback;
 import org.schabi.newpipe.databinding.ActivityMainBinding;
 import org.schabi.newpipe.databinding.ToolbarLayoutBinding;
 import org.schabi.newpipe.download.DownloadFooterHost;
@@ -79,6 +81,7 @@ import org.schabi.newpipe.player.NowPlayingCardController;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.PlayerType;
 import org.schabi.newpipe.player.event.OnKeyDownListener;
+import org.schabi.newpipe.player.helper.PlayModeSessionStore;
 import org.schabi.newpipe.player.helper.PlayerHolder;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.settings.migration.MigrationManager;
@@ -92,6 +95,7 @@ import org.schabi.newpipe.util.ServiceHelper;
 import org.schabi.newpipe.util.StateSaver;
 import org.schabi.newpipe.util.ThemeHelper;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
+import org.schabi.newpipe.util.image.CoilHelper;
 import org.schabi.newpipe.views.FocusAwareCoordinator;
 import org.schabi.newpipe.views.FocusOverlayView;
 
@@ -155,18 +159,7 @@ public class MainActivity extends AppCompatActivity {
         ThemeHelper.setDayNightMode(this);
         ThemeHelper.setTheme(this, ServiceHelper.getSelectedServiceId(this));
 
-        // Fixes text color turning black in dark/black mode:
-        // https://github.com/TeamNewPipe/NewPipe/issues/12016
-        // For further reference see: https://issuetracker.google.com/issues/37124582
-        if (DeviceUtils.supportsWebView()) {
-            try {
-                new WebView(this);
-            } catch (final Throwable e) {
-                if (DEBUG) {
-                    Log.e(TAG, "Failed to create WebView", e);
-                }
-            }
-        }
+        // WebViews are created only by the account, ReCaptcha and PoToken flows that need them.
 
         super.onCreate(savedInstanceState);
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this);
@@ -234,7 +227,9 @@ public class MainActivity extends AppCompatActivity {
                         }
                     }
                 }, false);
-        VideoPage.INSTANCE.handleIntent(getIntent());
+        if (!handlePlaybackScreenIntent(getIntent())) {
+            VideoPage.INSTANCE.handleIntent(getIntent());
+        }
 
         if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
             initFragments();
@@ -315,7 +310,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onNewIntent(final Intent intent) {
-        if (DEBUG) {
+        // BuildConfig.DEBUG, not DEBUG: intents carry urls and queries, and this class is also
+        // built into release-optimized variants, such as the continuous ones, where DEBUG is on.
+        if (BuildConfig.DEBUG) {
             Log.d(TAG, "onNewIntent() called with: intent = [" + intent + "]");
         }
         if (intent != null) {
@@ -330,10 +327,25 @@ public class MainActivity extends AppCompatActivity {
 
         super.onNewIntent(intent);
         setIntent(intent);
-        if (VideoPage.INSTANCE.handleIntent(intent)) {
+        if (handlePlaybackScreenIntent(intent) || VideoPage.INSTANCE.handleIntent(intent)) {
             return;
         }
         handleIntent(intent);
+    }
+
+    /**
+     * Sends a media-session tap for audio to Play mode instead of an empty video page.
+     *
+     * @param intent the intent that opened or resumed the activity
+     * @return whether this intent was the media session's
+     */
+    private boolean handlePlaybackScreenIntent(@Nullable final Intent intent) {
+        if (intent == null || !VideoPage.INSTANCE.getACTION_SHOW_PAGE().equals(intent.getAction())
+                || !Media3Playback.INSTANCE.isAudioActive()) {
+            return false;
+        }
+        NavigationHelper.openPlayMode(this);
+        return true;
     }
 
     /**
@@ -403,8 +415,8 @@ public class MainActivity extends AppCompatActivity {
         final float density = getResources().getDisplayMetrics().density;
         final boolean toolbarShown = toolbar.getVisibility() == View.VISIBLE;
         final int toolbarHeight = toolbarShown ? toolbarRoom : 0;
-        // The mini player's card floats 8dp above where the footer's 64dp end.
-        final int miniRoom = miniPlayerRoomApplied ? Math.round((64 + 72) * density) : 0;
+        // The video mini player is a corner-floating card rather than a full-width bar, so the
+        // page extends to the navigation bar beside it instead of leaving a blank bottom band.
         final int footerHeight = navigation.getHeight();
         final boolean allShown = footerHide == 0 && toolbarHide == 0;
         final boolean allHidden = footerHeight > 0 && footerHide >= footerHeight
@@ -413,17 +425,17 @@ public class MainActivity extends AppCompatActivity {
         final int bottom;
         if (allShown) {
             top = toolbarHeight;
-            bottom = Math.max(Math.round(64 * density), miniRoom);
+            bottom = Math.round(64 * density);
             holder.setTranslationY(0);
         } else if (allHidden) {
             top = 0;
-            bottom = miniRoom;
+            bottom = 0;
             holder.setTranslationY(0);
         } else {
             // Sliding: the page follows the toolbar up and reaches under the footer, so no gap
             // opens at either end.
             top = toolbarHeight;
-            bottom = miniRoom - toolbarHeight;
+            bottom = -toolbarHeight;
             holder.setTranslationY(-toolbarHide);
         }
         final ViewGroup.MarginLayoutParams params =
@@ -440,20 +452,32 @@ public class MainActivity extends AppCompatActivity {
     /**
      * Keeps the download box 8dp above whatever is at the bottom: the part of the footer that
      * shows, and the mini player's card while it floats over the footer.
+     *
+     * <p>
+     * The margin only holds the resting position; the continuous part (the bars sliding away
+     * on scroll, the mini player's room while the watch page opens or minimizes) is applied as
+     * a translation. Writing the margin on every frame of those animations would relayout the
+     * whole view tree per frame, which is felt as jank in exactly those animations.
+     * </p>
+     *
      * @param navigation the bottom navigation view
      * @param density the display density used to size the gap
      */
     private void layoutDownloadFooter(@NonNull final View navigation, final float density) {
-        final float shownNavigation =
-                Math.max(0, navigation.getHeight() - navigation.getTranslationY());
-        final float miniShown = miniPlayerRoomApplied ? 1 - pageExpandFraction : 0;
-        final int margin = Math.round(shownNavigation + 72 * density * miniShown + 8 * density);
-        final ViewGroup.MarginLayoutParams footer = (ViewGroup.MarginLayoutParams)
-                mainBinding.downloadFooterContainer.getLayoutParams();
-        if (footer.bottomMargin != margin) {
-            footer.bottomMargin = margin;
-            mainBinding.downloadFooterContainer.setLayoutParams(footer);
+        final int navHeight = navigation.getHeight();
+        final int miniRoom = miniPlayerRoomApplied ? Math.round(164 * density) : 0;
+        final int baseMargin = navHeight + miniRoom + Math.round(8 * density);
+        final View footer = mainBinding.downloadFooterContainer;
+        final ViewGroup.MarginLayoutParams params =
+                (ViewGroup.MarginLayoutParams) footer.getLayoutParams();
+        if (params.bottomMargin != baseMargin) {
+            params.bottomMargin = baseMargin;
+            footer.setLayoutParams(params);
         }
+        final float shownNavigation = Math.max(0, navHeight - navigation.getTranslationY());
+        final float miniShown = miniPlayerRoomApplied ? 1 - pageExpandFraction : 0;
+        footer.setTranslationY(
+                shownNavigation - navHeight - miniRoom * (1 - miniShown));
     }
 
     /**
@@ -477,7 +501,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         final int cardHeight = card.getHeight() > 0
-                ? card.getHeight() : Math.round(48 * density);
+                ? card.getHeight() : Math.round(67 * density);
         final float gap = 8 * density;
         final View toolbar = toolbarLayoutBinding.getRoot();
         final float topLimit = (toolbar.getVisibility() == View.VISIBLE
@@ -485,14 +509,16 @@ public class MainActivity extends AppCompatActivity {
         final View footer = mainBinding.downloadFooterContainer;
         final float bottom;
         if (footer.getVisibility() == View.VISIBLE && footer.getHeight() > 0) {
-            bottom = rootHeight - footer.getTop() + gap;
+            // The footer moves by translation while bars slide (see layoutDownloadFooter), so
+            // its laid-out top alone is not where it is drawn.
+            bottom = rootHeight - footer.getTop() - footer.getTranslationY() + gap;
         } else {
             final float shownNavigation =
                     Math.max(0, navigation.getHeight() - navigation.getTranslationY());
-            // While the watch page is minimized its mini player floats above the footer;
-            // the card stacks above it (interpolated with the page's expand fraction).
+            // Dock flush above the bottom navigation; when the video mini player is shown,
+            // stack above it (interpolated with the page's expand fraction).
             final float miniShown = miniPlayerRoomApplied ? 1 - pageExpandFraction : 0;
-            bottom = shownNavigation + 72 * density * miniShown + 16 * density + cardBottomInset;
+            bottom = Math.max(shownNavigation, cardBottomInset) + 164 * density * miniShown;
         }
         if (rootHeight - bottom - cardHeight < topLimit) {
             card.setVisibility(View.GONE);
@@ -563,9 +589,9 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean openTab(final int itemId) {
         final FragmentManager fm = getSupportFragmentManager();
-        if (itemId == R.id.bottom_nav_up_next) {
+        if (itemId == R.id.bottom_nav_play_mode) {
             NavigationHelper.openTab(fm, UpNext.INSTANCE.newScreen(),
-                    NavigationHelper.UP_NEXT_TAB_TAG);
+                    NavigationHelper.PLAY_MODE_TAB_TAG);
         } else if (itemId == R.id.bottom_nav_home) {
             NavigationHelper.gotoMainFragment(fm);
         } else if (itemId == R.id.bottom_nav_explore) {
@@ -591,8 +617,8 @@ public class MainActivity extends AppCompatActivity {
             return NavigationHelper.EXPLORE_TAB_TAG;
         } else if (itemId == R.id.bottom_nav_subscriptions) {
             return NavigationHelper.SUBSCRIPTIONS_TAB_TAG;
-        } else if (itemId == R.id.bottom_nav_up_next) {
-            return NavigationHelper.UP_NEXT_TAB_TAG;
+        } else if (itemId == R.id.bottom_nav_play_mode) {
+            return NavigationHelper.PLAY_MODE_TAB_TAG;
         } else if (itemId == R.id.bottom_nav_library) {
             return NavigationHelper.LIBRARY_TAB_TAG;
         }
@@ -611,7 +637,7 @@ public class MainActivity extends AppCompatActivity {
             final String name = fm.getBackStackEntryAt(i).getName();
             if (NavigationHelper.EXPLORE_TAB_TAG.equals(name)
                     || NavigationHelper.SUBSCRIPTIONS_TAB_TAG.equals(name)
-                    || NavigationHelper.UP_NEXT_TAB_TAG.equals(name)
+                    || NavigationHelper.PLAY_MODE_TAB_TAG.equals(name)
                     || NavigationHelper.LIBRARY_TAB_TAG.equals(name)) {
                 return name;
             }
@@ -627,8 +653,8 @@ public class MainActivity extends AppCompatActivity {
             itemId = R.id.bottom_nav_explore;
         } else if (NavigationHelper.SUBSCRIPTIONS_TAB_TAG.equals(tag)) {
             itemId = R.id.bottom_nav_subscriptions;
-        } else if (NavigationHelper.UP_NEXT_TAB_TAG.equals(tag)) {
-            itemId = R.id.bottom_nav_up_next;
+        } else if (NavigationHelper.PLAY_MODE_TAB_TAG.equals(tag)) {
+            itemId = R.id.bottom_nav_play_mode;
         } else if (NavigationHelper.LIBRARY_TAB_TAG.equals(tag)) {
             itemId = R.id.bottom_nav_library;
         } else {
@@ -848,7 +874,7 @@ public class MainActivity extends AppCompatActivity {
                 || NavigationHelper.MAIN_FRAGMENT_TAG.equals(top)
                 || NavigationHelper.EXPLORE_TAB_TAG.equals(top)
                 || NavigationHelper.SUBSCRIPTIONS_TAB_TAG.equals(top)
-                || NavigationHelper.UP_NEXT_TAB_TAG.equals(top)
+                || NavigationHelper.PLAY_MODE_TAB_TAG.equals(top)
                 || NavigationHelper.LIBRARY_TAB_TAG.equals(top);
         actionBar.setDisplayHomeAsUpEnabled(!tabRoot);
         toolbarLayoutBinding.toolbar.setNavigationOnClickListener(v -> onHomeButtonPressed());
@@ -856,7 +882,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void handleIntent(final Intent intent) {
         try {
-            if (DEBUG) {
+            // BuildConfig.DEBUG, not DEBUG: intents carry urls and queries, and this class is
+            // also built into release-optimized variants, such as the continuous ones.
+            if (BuildConfig.DEBUG) {
                 Log.d(TAG, "handleIntent() called with: intent = [" + intent + "]");
             }
 
@@ -868,8 +896,8 @@ public class MainActivity extends AppCompatActivity {
                     title = "";
                 }
 
-                final StreamingService.LinkType linkType = ((StreamingService.LinkType) intent
-                        .getSerializableExtra(Constants.KEY_LINK_TYPE));
+                final StreamingService.LinkType linkType = IntentCompat.getSerializableExtra(
+                        intent, Constants.KEY_LINK_TYPE, StreamingService.LinkType.class);
                 assert linkType != null;
                 switch (linkType) {
                     case STREAM:
@@ -970,8 +998,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openMiniPlayerUponPlayerStarted() {
-        if (getIntent().getSerializableExtra(Constants.KEY_LINK_TYPE)
-                == StreamingService.LinkType.STREAM) {
+        if (IntentCompat.getSerializableExtra(getIntent(), Constants.KEY_LINK_TYPE,
+                StreamingService.LinkType.class) == StreamingService.LinkType.STREAM) {
             // handleIntent() already takes care of opening video detail fragment
             // due to an intent containing a STREAM link
             return;
@@ -990,8 +1018,9 @@ public class MainActivity extends AppCompatActivity {
         };
         final IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(VideoDetailFragment.ACTION_PLAYER_STARTED);
+        // An in-app broadcast: no other app is to wake the mini player of this one.
         ContextCompat.registerReceiver(this, broadcastReceiver, intentFilter,
-                ContextCompat.RECEIVER_EXPORTED);
+                ContextCompat.RECEIVER_NOT_EXPORTED);
 
         if (PlayerHolder.getInstance().isPlayerOpen()) {
             updateMiniPlayer();
@@ -1005,6 +1034,11 @@ public class MainActivity extends AppCompatActivity {
     private void setupNowPlayingCard() {
         nowPlayingCardController = new NowPlayingCardController(this::onNowPlayingChanged);
         mainBinding.nowPlayingCard.setOnClickListener(v -> openPlayModeFromCard());
+        mainBinding.nowPlayingPlayPause.setOnClickListener(v -> {
+            Media3Playback.INSTANCE.togglePlayPause();
+            nowPlayingCardController.refresh();
+        });
+        mainBinding.nowPlayingClose.setOnClickListener(v -> closePlayModeFromCard());
         ViewCompat.setAccessibilityDelegate(mainBinding.nowPlayingCard,
                 new AccessibilityDelegateCompat() {
                     @Override
@@ -1061,15 +1095,18 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onNowPlayingChanged(@NonNull final NowPlayingCardController.Snapshot snapshot) {
+        final boolean visibilityChanged = nowPlayingSnapshot.visible != snapshot.visible;
         nowPlayingSnapshot = snapshot;
         bindNowPlayingCard(snapshot);
-        layoutBars();
+        if (visibilityChanged) {
+            layoutBars();
+        }
     }
 
     /**
-     * Fills the card's visible title and its TalkBack label.
+     * Fills the docked bar without relayout work on progress-only updates.
      *
-     * @param snapshot the state to display
+     * @param snapshot the current playback state to display
      */
     private void bindNowPlayingCard(@NonNull final NowPlayingCardController.Snapshot snapshot) {
         final String title;
@@ -1081,10 +1118,36 @@ public class MainActivity extends AppCompatActivity {
             title = getString(R.string.play_mode_now_playing_untitled);
         }
         mainBinding.nowPlayingTitle.setText(title);
+        mainBinding.nowPlayingChannel.setText(snapshot.uploader);
+        mainBinding.nowPlayingChannel.setVisibility(snapshot.uploader.isEmpty()
+                ? View.GONE : View.VISIBLE);
         mainBinding.nowPlayingCard.setContentDescription(getString(
                 R.string.play_mode_now_playing_open,
                 title,
                 getString(stateLabel(snapshot.playbackState))));
+
+        final String artworkKey = snapshot.itemKey + ":" + snapshot.thumbnailUrl;
+        if (!Objects.equals(mainBinding.nowPlayingArtwork.getTag(), artworkKey)) {
+            mainBinding.nowPlayingArtwork.setTag(artworkKey);
+            CoilHelper.INSTANCE.loadArtwork(mainBinding.nowPlayingArtwork, snapshot.thumbnailUrl);
+        }
+
+        final boolean playing = snapshot.playbackState == Player.STATE_PLAYING;
+        mainBinding.nowPlayingPlayPause.setImageResource(
+                playing ? R.drawable.ic_pause : R.drawable.ic_play_arrow);
+        mainBinding.nowPlayingPlayPause.setContentDescription(
+                getString(playing ? R.string.pause : R.string.play));
+        final int progress = snapshot.durationMs <= 0 ? 0
+                : (int) Math.min(1000L, Math.max(0L,
+                        snapshot.positionMs * 1000L / snapshot.durationMs));
+        mainBinding.nowPlayingProgress.setProgress(progress);
+    }
+
+    private void closePlayModeFromCard() {
+        VideoPagePlayback.INSTANCE.release();
+        Media3Playback.INSTANCE.clearSession(this);
+        PlayModeSessionStore.INSTANCE.clear(this);
+        nowPlayingCardController.refresh();
     }
 
     private static boolean isPreparing(final int playbackState) {

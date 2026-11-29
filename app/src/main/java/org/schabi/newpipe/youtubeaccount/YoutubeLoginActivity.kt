@@ -2,6 +2,8 @@ package org.schabi.newpipe.youtubeaccount
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.os.CountDownTimer
+import android.text.method.LinkMovementMethod
 import android.view.MenuItem
 import android.view.View
 import android.webkit.CookieManager
@@ -9,6 +11,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -34,6 +37,8 @@ class YoutubeLoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityYoutubeLoginBinding
     private val background = Executors.newSingleThreadExecutor()
     private var checking = false
+    private var warningTimer: CountDownTimer? = null
+    private var warningDialog: AlertDialog? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,14 +70,49 @@ class YoutubeLoginActivity : AppCompatActivity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(binding.webView, true)
 
         if (savedInstanceState == null) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.youtube_account_warning_title)
-                .setMessage(R.string.youtube_account_warning_message)
-                .setPositiveButton(R.string.youtube_account_continue) { _, _ -> startLogin() }
-                .setNegativeButton(R.string.youtube_account_not_now) { _, _ -> finish() }
-                .setOnCancelListener { finish() }
-                .show()
+            showWarningDialog()
         }
+    }
+
+    private fun showWarningDialog() {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.youtube_account_warning_title)
+            .setMessage(getText(R.string.youtube_account_warning_message))
+            .setPositiveButton(R.string.youtube_account_continue) { _, _ -> startLogin() }
+            .setNegativeButton(R.string.youtube_account_not_now) { _, _ -> finish() }
+            .setOnCancelListener { finish() }
+            .show()
+        warningDialog = dialog
+        dialog.findViewById<TextView>(android.R.id.message)?.movementMethod =
+            LinkMovementMethod.getInstance()
+
+        val continueButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        continueButton.isEnabled = false
+        continueButton.text =
+            getString(R.string.youtube_account_continue_countdown, WARNING_COUNTDOWN_SECONDS)
+
+        warningTimer?.cancel()
+        val timer = object : CountDownTimer(WARNING_COUNTDOWN_SECONDS * 1000L, 1000L) {
+            override fun onTick(millisUntilFinished: Long) {
+                val secondsLeft = ((millisUntilFinished + 999L) / 1000L).toInt().coerceAtLeast(1)
+                continueButton.text =
+                    getString(R.string.youtube_account_continue_countdown, secondsLeft)
+            }
+
+            override fun onFinish() {
+                continueButton.setText(R.string.youtube_account_continue)
+                continueButton.isEnabled = true
+            }
+        }
+        warningTimer = timer
+        dialog.setOnDismissListener {
+            warningTimer?.cancel()
+            warningTimer = null
+            if (warningDialog === dialog) {
+                warningDialog = null
+            }
+        }
+        timer.start()
     }
 
     /** Starts from nothing, so that no session which was in the web view is taken for the user's. */
@@ -172,6 +212,10 @@ class YoutubeLoginActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        warningTimer?.cancel()
+        warningTimer = null
+        warningDialog?.dismiss()
+        warningDialog = null
         // Leave nothing of the session in the web view: it is kept in the encrypted store only
         YoutubeAccounts.clearWebSession()
         binding.webView.apply {
@@ -186,6 +230,7 @@ class YoutubeLoginActivity : AppCompatActivity() {
 
     companion object {
         private const val YOUTUBE_URL = "https://www.youtube.com"
+        private const val WARNING_COUNTDOWN_SECONDS = 5
 
         /** The sign in of Google, which goes on to YouTube and signs in there too. */
         private const val LOGIN_URL = "https://accounts.google.com/ServiceLogin?service=youtube&continue=" +

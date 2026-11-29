@@ -69,6 +69,15 @@
     <color name="black_detail_strip_color">#0A0A0A</color>
     <color name="black_border_color">#26FFFFFF</color>
 
+    <!-- Docked Play mode mini bar -->
+    <color name="now_playing_mini_bar_background">#F5F1E8</color>
+    <color name="now_playing_mini_bar_divider">#14111111</color>
+    <color name="now_playing_mini_bar_text_primary">#111111</color>
+    <color name="now_playing_mini_bar_text_secondary">#6B665C</color>
+    <color name="now_playing_mini_bar_accent">#E8392B</color>
+    <color name="now_playing_mini_bar_track">#1F111111</color>
+    <color name="now_playing_mini_bar_artwork">#E0DACB</color>
+
     <!-- Miscellaneous -->
     <color name="queue_background_color">@color/dark_queue_background_color</color>
     <color name="drawer_header_font_color">#F2FFFFFF</color>

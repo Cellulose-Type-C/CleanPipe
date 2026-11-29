@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_back">Back</string>
+    <string name="ui_more">More</string>
+    <string name="ui_more_options">More options</string>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_live">LIVE</string>
+    <string name="ui_shorts">SHORTS</string>
+
+    <!-- Play mode -->
+    <string name="ui_playing_from_queue">Playing from queue</string>
+    <string name="ui_exit_play_mode">Exit Play mode</string>
+    <string name="ui_previous">Previous</string>
+    <string name="ui_next">Next</string>
+    <string name="ui_play">Play</string>
+    <string name="ui_pause">Pause</string>
+    <string name="ui_replay">Replay</string>
+    <string name="ui_shuffle">Shuffle</string>
+    <string name="ui_repeat">Repeat</string>
+    <string name="ui_repeat_one">Repeat one</string>
+    <string name="ui_queue">Queue</string>
+    <string name="ui_open_playlist">Open playlist</string>
+    <string name="ui_settings">Settings</string>
+    <string name="ui_audio_output">Audio output</string>
+    <string name="ui_empty_play_mode">Open a playlist or start Play Mode from a video. Your queue is saved automatically.</string>
+    <string name="ui_playback_options">Playback options</string>
+    <string name="ui_make_listen_yours">Make this listen yours.</string>
+    <string name="ui_background_listening">Background listening</string>
+    <string name="ui_play_as_overlay">Play as Overlay</string>
+    <string name="ui_always_on">Always on</string>
+    <string name="ui_playback_speed">Playback speed</string>
+    <string name="ui_choose_speed">Choose how fast this track plays.</string>
+    <string name="ui_video_details">Video details</string>
+    <string name="ui_new_playlist">New playlist</string>
+    <string name="ui_create_playlist">Create playlist</string>
+    <string name="ui_playlist_name">Playlist name</string>
+    <string name="ui_create">Create</string>
+    <string name="ui_no_playlists">No playlists yet</string>
+    <string name="ui_choose_playlist">Choose a playlist</string>
+    <string name="ui_choose_playlist_to_save">Choose where to save this track.</string>
+    <string name="ui_playlists_load_failed">Could not load playlists. Try again.</string>
+    <string name="ui_saved_to_playlist">Added to playlist</string>
+    <string name="ui_save_to_playlist_failed">Could not add to playlist. Try again.</string>
+    <string name="ui_playlist_created">Playlist created</string>
+    <string name="ui_playlist_create_failed">Could not create playlist. Try again.</string>
+    <string name="ui_playlist_name_required">Enter a playlist name</string>
+    <string name="ui_queue_empty">The queue is empty</string>
+    <string name="ui_lyrics">Lyrics</string>
+    <string name="ui_lyrics_instrumental">Instrumental track</string>
+    <string name="ui_lyrics_not_found">No lyrics found for this track</string>
+    <string name="ui_lyrics_error">Couldn\'t load lyrics. Check your connection and try again.</string>
+    <string name="ui_lyrics_idle">Lyrics will load when a track is playing</string>
+    <string name="ui_lyrics_loading">Loading lyrics</string>
+    <string name="ui_retry">Retry</string>
+    <string name="ui_up_next">Up next</string>
+    <string name="ui_view_queue">View queue</string>
+    <string name="ui_end_of_queue">End of queue</string>
+    <string name="ui_remove_from_queue">Remove from queue</string>
+    <string name="ui_now_playing">Playing now</string>
+    <string name="ui_playback_position">Playback position</string>
+    <string name="ui_play_as_video">Play as video</string>
+    <string name="ui_close_and_stop">Close and stop</string>
+    <string name="ui_about_channel">About the channel</string>
+    <string name="ui_view_channel">View channel</string>
+    <string name="ui_more_like_this">More like this</string>
+    <string name="ui_related_to_current_track">Related to the current track</string>
+    <string name="ui_loading_suggestions">Finding similar tracks…</string>
+    <plurals name="ui_subscribers">
+        <item quantity="one">%1$s subscriber</item>
+        <item quantity="other">%1$s subscribers</item>
+    </plurals>
+    <string name="ui_add_to_queue">Add to Queue</string>
+    <string name="ui_go_to_queue">Go to Queue</string>
+    <string name="ui_go_to_artist">Go to artist</string>
+    <string name="ui_added_to_queue">Added to queue</string>
+    <string name="ui_queue_add_failed">Could not add to queue</string>
+    <string name="ui_added_to_loved">Added to Loved videos</string>
+    <string name="ui_removed_from_loved">Removed from Loved videos</string>
+    <string name="ui_loved_update_failed">Could not update Loved videos</string>
+
+    <!-- The video menu -->
+    <string name="ui_play_in_play_mode">Play in Play Mode</string>
+    <string name="ui_play_in_popup">Play in popup</string>
+    <string name="ui_play_in_a_popup">Play in a pop-up</string>
+    <string name="ui_add_to_play_mode_queue">Add to Play Mode queue</string>
+    <string name="ui_save_to_playlist">Save to playlist</string>
+    <string name="ui_add_to_playlist">Add to playlist</string>
+    <string name="ui_add_to_loved">Add to Loved videos</string>
+    <string name="ui_remove_from_loved">Remove from Loved videos</string>
+    <string name="ui_download">Download</string>
+    <string name="ui_share">Share</string>
+    <string name="ui_open_in_browser">Open in browser</string>
+    <string name="ui_mark_as_watched">Mark as watched</string>
+    <string name="ui_go_to_channel">Go to channel</string>
+    <string name="ui_show_channel_details">Show channel details</string>
+    <string name="ui_video_actions">Video actions</string>
+    <string name="ui_like">Like</string>
+    <string name="ui_dislike">Dislike</string>
+    <string name="ui_subscribe">Subscribe</string>
+    <string name="ui_subscribed">Subscribed</string>
+    <string name="ui_listen_with_screen_off">Listen with your screen off</string>
+    <string name="ui_close">Close</string>
+
+    <!-- Lengths: "3 h 41 min" -->
+    <string name="ui_minutes_short">%1$d min</string>
+    <string name="ui_hours_short">%1$d h</string>
+    <string name="ui_hours_minutes_short">%1$d h %2$d min</string>
+
+    <!-- Upload times -->
+    <string name="ui_just_now">Just now</string>
+    <string name="ui_scheduled">Scheduled for %1$s</string>
+    <plurals name="ui_minutes_ago">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="ui_hours_ago">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="ui_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="ui_weeks_ago">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="other">%1$d weeks ago</item>
+    </plurals>
+    <plurals name="ui_months_ago">
+        <item quantity="one">%1$d month ago</item>
+        <item quantity="other">%1$d months ago</item>
+    </plurals>
+    <plurals name="ui_years_ago">
+        <item quantity="one">%1$d year ago</item>
+        <item quantity="other">%1$d years ago</item>
+    </plurals>
+
+    <!-- %1$s is a short count such as "1.2K" -->
+    <plurals name="ui_views">
+        <item quantity="one">%1$s view</item>
+        <item quantity="other">%1$s views</item>
+    </plurals>
+    <plurals name="ui_watching">
+        <item quantity="one">%1$s watching</item>
+        <item quantity="other">%1$s watching</item>
+    </plurals>
+    <plurals name="ui_videos">
+        <item quantity="one">%1$s video</item>
+        <item quantity="other">%1$s videos</item>
+    </plurals>
+    <plurals name="ui_tracks">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+
+    <!-- Country and location picker -->
+    <string name="ui_country_picker_title">Content country</string>
+    <string name="ui_country_search_hint">Search country or code</string>
+    <string name="ui_country_system_default">System default (%1$s)</string>
+    <string name="ui_country_no_matches">No matching countries</string>
+    <string name="ui_country_mode_label">Location accuracy</string>
+    <string name="ui_country_mode_standard">Standard</string>
+    <string name="ui_country_mode_prefer">Prefer local</string>
+    <string name="ui_country_mode_strict">Strict local</string>
+    <string name="ui_country_mode_strict_short">SM</string>
+    <string name="ui_country_mode_standard_desc">Uses YouTube\'s region parameter only (fastest).</string>
+    <string name="ui_country_mode_prefer_desc">Moves channels from the chosen country to the top.</string>
+    <string name="ui_country_mode_strict_desc">Filters to videos from channels based in the chosen country.</string>
+    <string name="ui_country_match_language">Match language &amp; timezone signals</string>
+    <string name="ui_country_match_language_desc">Sends local timezone and localized search suggestions for the chosen country.</string>
+    <string name="ui_country_anonymous_search">Neutral country search</string>
+    <string name="ui_country_anonymous_search_desc">Prevents Google account history from overriding country results.</string>
+</resources>

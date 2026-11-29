@@ -35,6 +35,7 @@ import org.cleanpipe.subscriptions.ImportSource
 import org.cleanpipe.subscriptions.SubscriptionsHost
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.feed.SubscriptionFeed
+import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.theme.UiTheme
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.NewPipeDatabase
@@ -63,6 +64,7 @@ class AppSubscriptionsHost(
     override val feed: SubscriptionFeed
 ) : SubscriptionsHost {
     private val app = context.applicationContext
+    override val context: PlatformContext get() = app
     private val database by lazy { NewPipeDatabase.getInstance(app) }
     private val subscriptions by lazy { SubscriptionManager(app) }
     private val feedDatabase by lazy { FeedDatabaseManager(app) }

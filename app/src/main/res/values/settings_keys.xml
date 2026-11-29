@@ -9,6 +9,7 @@
 
     <string name="show_subscriptions_on_home_key">show_subscriptions_on_home</string>
     <string name="homeplays_enabled_key">homeplays_enabled</string>
+    <string name="home_feed_adaptive_key">home_feed_adaptive</string>
     <string name="homeplays_selections_key">homeplays_selections</string>
     <string name="homeplays_cache_key">homeplays_cache</string>
     <string name="homeplays_legacy_notice_dismissed_key">homeplays_legacy_notice_dismissed</string>
@@ -1535,4 +1536,24 @@
         <item>@string/image_quality_medium_key</item>
         <item>@string/image_quality_high_key</item>
     </string-array>
+
+    <!-- Location and country accuracy -->
+    <string name="country_picker_enabled_key">country_picker_enabled</string>
+    <string name="country_filter_mode_key">country_filter_mode</string>
+    <string name="country_filter_mode_standard_key">standard</string>
+    <string name="country_filter_mode_prefer_key">prefer</string>
+    <string name="country_filter_mode_strict_key">strict</string>
+    <string name="country_filter_mode_default">@string/country_filter_mode_strict_key</string>
+    <string-array name="country_filter_mode_names">
+        <item>@string/country_filter_mode_standard_title</item>
+        <item>@string/country_filter_mode_prefer_title</item>
+        <item>@string/country_filter_mode_strict_title</item>
+    </string-array>
+    <string-array name="country_filter_mode_values">
+        <item>@string/country_filter_mode_standard_key</item>
+        <item>@string/country_filter_mode_prefer_key</item>
+        <item>@string/country_filter_mode_strict_key</item>
+    </string-array>
+    <string name="country_match_language_key">country_match_language</string>
+    <string name="country_anonymous_search_key">country_anonymous_search</string>
 </resources>

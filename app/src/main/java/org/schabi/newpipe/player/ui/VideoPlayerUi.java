@@ -745,10 +745,21 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     public void showHideShadow(final boolean show, final long duration) {
         animate(binding.playbackControlsShadow, show, duration, AnimationType.ALPHA, 0, null);
         animate(binding.playerTopShadow, show, duration, AnimationType.ALPHA, 0, null);
-        animate(binding.playerBottomShadow, show, duration, AnimationType.ALPHA, 0, null);
+        if (!isMinimalControlsMode()) {
+            animate(binding.playerBottomShadow, show, duration, AnimationType.ALPHA, 0, null);
+        }
+    }
+
+    protected boolean isMinimalControlsMode() {
+        return false;
     }
 
     protected void showOrHideButtons() {
+        if (isMinimalControlsMode()) {
+            binding.playPreviousButton.setVisibility(View.GONE);
+            binding.playNextButton.setVisibility(View.GONE);
+            return;
+        }
         @Nullable final PlayQueue playQueue = player.getPlayQueue();
         if (playQueue == null) {
             return;
@@ -942,6 +953,12 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private void animatePlayButtons(final boolean show, final long duration) {
         animate(binding.playPauseButton, show, duration, AnimationType.SCALE_AND_ALPHA);
 
+        if (isMinimalControlsMode()) {
+            binding.playPreviousButton.setVisibility(View.GONE);
+            binding.playNextButton.setVisibility(View.GONE);
+            return;
+        }
+
         @Nullable final PlayQueue playQueue = player.getPlayQueue();
         if (playQueue == null) {
             return;
@@ -1113,7 +1130,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                     buildQualityMenu();
                     buildAudioTrackMenu();
 
-                    binding.qualityTextView.setVisibility(View.VISIBLE);
+                    if (!isMinimalControlsMode()) {
+                        binding.qualityTextView.setVisibility(View.VISIBLE);
+                    }
                     binding.surfaceView.setVisibility(View.VISIBLE);
                     // fallthrough
                 default:
@@ -1123,7 +1142,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             }
 
             buildPlaybackSpeedMenu();
-            binding.playbackSpeed.setVisibility(View.VISIBLE);
+            if (!isMinimalControlsMode()) {
+                binding.playbackSpeed.setVisibility(View.VISIBLE);
+            }
         });
     }
     //endregion
@@ -1183,7 +1204,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         player.getSelectedAudioStream()
                 .ifPresent(s -> binding.audioTrackTextView.setText(
                         Localization.audioTrackName(context, s)));
-        binding.audioTrackTextView.setVisibility(View.VISIBLE);
+        if (!isMinimalControlsMode()) {
+            binding.audioTrackTextView.setVisibility(View.VISIBLE);
+        }
         audioTrackPopupMenu.setOnMenuItemClickListener(this);
         audioTrackPopupMenu.setOnDismissListener(this);
     }
@@ -1447,7 +1470,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             binding.captionTextView.setText(selectedTracks.get().language);
         }
         binding.captionTextView.setVisibility(
-                availableLanguages.isEmpty() ? View.GONE : View.VISIBLE);
+                isMinimalControlsMode() || availableLanguages.isEmpty()
+                        ? View.GONE : View.VISIBLE);
     }
 
     @Override

@@ -37,11 +37,20 @@ interface StreamStateDAO : BasicDAO<StreamStateEntity> {
     )
     fun getStates(streamIds: List<Long>): List<StreamStateEntity>
 
+    @Query("SELECT * FROM " + StreamStateEntity.STREAM_STATE_TABLE + " WHERE " + StreamStateEntity.JOIN_STREAM_ID + " = :streamId LIMIT 1")
+    suspend fun findState(streamId: Long): StreamStateEntity?
+
+    @Query("UPDATE " + StreamStateEntity.STREAM_STATE_TABLE + " SET progress_time = :progressMillis WHERE " + StreamStateEntity.JOIN_STREAM_ID + " = :streamId")
+    suspend fun updateProgress(streamId: Long, progressMillis: Long): Int
+
     @Query("DELETE FROM " + StreamStateEntity.STREAM_STATE_TABLE + " WHERE " + StreamStateEntity.JOIN_STREAM_ID + " = :streamId")
     fun deleteState(streamId: Long): Int
 
     @Insert(onConflict = OnConflictStrategy.Companion.IGNORE)
     fun silentInsertInternal(streamState: StreamStateEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOrReplace(streamState: StreamStateEntity)
 
     @Transaction
     fun upsert(stream: StreamStateEntity): Long {

@@ -28,7 +28,6 @@ import android.content.pm.PackageManager
 import android.os.Process
 import android.support.v4.media.session.MediaSessionCompat
 import android.util.Log
-import androidx.core.app.NotificationManagerCompat
 import androidx.media.MediaBrowserServiceCompat
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
@@ -108,17 +107,6 @@ internal class PackageValidator(context: Context) {
              * such as Android TV and the Google Assistant.
              */
             callerPackageInfo.permissions.contains(MEDIA_CONTENT_CONTROL) -> true
-
-            /*
-             * If the calling app has a notification listener it is able to retrieve notifications
-             * and can connect to an active [MediaSessionCompat].
-             *
-             * It's not required to allow apps with a notification listener to
-             * connect to your [MediaBrowserServiceCompat], but it does allow easy compatibility
-             * with apps such as Wear OS.
-             */
-            NotificationManagerCompat.getEnabledListenerPackages(this.context)
-                .contains(callerPackageInfo.packageName) -> true
 
             // If none of the previous checks succeeded, then the caller is unrecognized.
             else -> false

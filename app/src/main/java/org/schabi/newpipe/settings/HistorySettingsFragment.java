@@ -1,6 +1,7 @@
 package org.schabi.newpipe.settings;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Toast;
 
@@ -42,18 +43,22 @@ public class HistorySettingsFragment extends BasePreferenceFragment {
 
         final Preference clearCookiePref = findPreference(getString(R.string.clear_cookie_key));
         if (clearCookiePref != null) {
+            // The cookies live in their own file (see ReCaptchaActivity), out of the default
+            // preferences which get backed up and exported.
+            final SharedPreferences cookiePrefs = requireContext().getSharedPreferences(
+                    ReCaptchaActivity.RECAPTCHA_COOKIES_FILE, Context.MODE_PRIVATE);
+            final String cookieKey = getString(R.string.recaptcha_cookies_key);
             clearCookiePref.setOnPreferenceClickListener(preference -> {
-                defaultPreferences.edit()
-                        .putString(getString(R.string.recaptcha_cookies_key), "").apply();
-                DownloaderImpl.getInstance().setCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY, "");
+                cookiePrefs.edit().remove(cookieKey).apply();
+                DownloaderImpl.getInstance()
+                        .setCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY, null);
                 Toast.makeText(getActivity(), R.string.recaptcha_cookies_cleared,
                         Toast.LENGTH_SHORT).show();
                 clearCookiePref.setEnabled(false);
                 return true;
             });
 
-            if (defaultPreferences.getString(getString(R.string.recaptcha_cookies_key), "")
-                    .isEmpty()) {
+            if (cookiePrefs.getString(cookieKey, "").isEmpty()) {
                 clearCookiePref.setEnabled(false);
             }
         }

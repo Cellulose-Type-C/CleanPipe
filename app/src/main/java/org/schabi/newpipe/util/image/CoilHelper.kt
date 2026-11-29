@@ -3,6 +3,7 @@ package org.schabi.newpipe.util.image
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
+import android.view.View
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import coil3.executeBlocking
@@ -63,6 +64,40 @@ object CoilHelper {
         url: String?
     ) {
         loadImageDefault(target, url, R.drawable.placeholder_thumbnail_video)
+    }
+
+    /** Loads [url] into [target] without a placeholder, hiding [target] until an image is ready. */
+    fun loadArtwork(
+        target: ImageView,
+        url: String?
+    ) {
+        val takenUrl = url?.takeIf { it.isNotEmpty() && ImageStrategy.shouldLoadImages() }
+        target.visibility = View.GONE
+        target.setImageDrawable(null)
+        if (takenUrl == null) {
+            val clearRequest = ImageRequest.Builder(target.context)
+                .data(null)
+                .target(target)
+                .build()
+            target.context.imageLoader.enqueue(clearRequest)
+            return
+        }
+        val request = ImageRequest.Builder(target.context)
+            .data(takenUrl)
+            .memoryCacheKey(takenUrl)
+            .diskCacheKey(takenUrl)
+            .target(target)
+            .listener(
+                onError = { _, _ ->
+                    target.visibility = View.GONE
+                    target.setImageDrawable(null)
+                },
+                onSuccess = { _, _ ->
+                    target.visibility = View.VISIBLE
+                }
+            )
+            .build()
+        target.context.imageLoader.enqueue(request)
     }
 
     fun loadScaledDownThumbnail(

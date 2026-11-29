@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The session of the YouTube account is encrypted with a key which stays on the device, so a
-     copy of it is of no use anywhere else, and it is not to leave the device in a backup. -->
+     copy of it is of no use anywhere else, and it is not to leave the device in a backup. The
+     reCAPTCHA cookies and the history database are credentials and sensitive data of the same
+     kind, so they do not go into backups either. -->
 <full-backup-content>
     <exclude
         domain="sharedpref"
         path="youtube_account.xml" />
+    <exclude
+        domain="sharedpref"
+        path="recaptcha_cookies.xml" />
+    <exclude
+        domain="database"
+        path="newpipe.db" />
+    <exclude
+        domain="database"
+        path="newpipe.db-wal" />
+    <exclude
+        domain="database"
+        path="newpipe.db-shm" />
 </full-backup-content>

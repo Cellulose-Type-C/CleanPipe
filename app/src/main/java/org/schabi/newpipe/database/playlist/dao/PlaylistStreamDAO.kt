@@ -6,6 +6,7 @@
 
 package org.schabi.newpipe.database.playlist.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
@@ -17,6 +18,11 @@ import org.schabi.newpipe.database.playlist.PlaylistMetadataEntry
 import org.schabi.newpipe.database.playlist.PlaylistStreamEntry
 import org.schabi.newpipe.database.playlist.model.PlaylistEntity.Companion.DEFAULT_THUMBNAIL_ID
 import org.schabi.newpipe.database.playlist.model.PlaylistStreamEntity
+
+data class PlaylistDurationEntry(
+    @ColumnInfo(name = "playlist_id") val playlistId: Long,
+    @ColumnInfo(name = "totalDuration") val totalDuration: Long
+)
 
 @Dao
 interface PlaylistStreamDAO : BasicDAO<PlaylistStreamEntity> {
@@ -105,6 +111,16 @@ interface PlaylistStreamDAO : BasicDAO<PlaylistStreamEntity> {
         """
     )
     fun getPlaylistMetadata(): Flowable<MutableList<PlaylistMetadataEntry>>
+
+    @Query(
+        """
+        SELECT playlist_id, COALESCE(SUM(MAX(streams.duration, 0)), 0) AS totalDuration
+        FROM playlist_stream_join
+        INNER JOIN streams ON streams.uid = stream_id
+        GROUP BY playlist_id
+        """
+    )
+    fun getPlaylistDurations(): Flowable<List<PlaylistDurationEntry>>
 
     @RewriteQueriesToDropUnusedColumns
     @Transaction

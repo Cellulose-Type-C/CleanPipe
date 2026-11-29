@@ -138,6 +138,18 @@ public class HistoryRecordManager {
     }
 
     public Maybe<Long> onViewed(final StreamInfo info) {
+        return onViewed(info, false);
+    }
+
+    /**
+     * Records a view in watch history, and records Play Mode listening timestamp when opened
+     * through Play Mode.
+     *
+     * @param info       the viewed stream
+     * @param inPlayMode whether the stream was opened in Play Mode
+     * @return a Maybe containing the inserted row id, if recorded
+     */
+    public Maybe<Long> onViewed(final StreamInfo info, final boolean inPlayMode) {
         if (!isStreamHistoryEnabled()) {
             return Maybe.empty();
         }
@@ -151,10 +163,14 @@ public class HistoryRecordManager {
                 streamHistoryTable.delete(latestEntry);
                 latestEntry.setAccessDate(currentTime);
                 latestEntry.setRepeatCount(latestEntry.getRepeatCount() + 1);
+                if (inPlayMode) {
+                    latestEntry.setPlayModeAccessDate(currentTime);
+                }
                 return streamHistoryTable.insert(latestEntry);
             } else {
                 // just viewed for the first time: set 1 view
-                return streamHistoryTable.insert(new StreamHistoryEntity(streamId, currentTime, 1));
+                return streamHistoryTable.insert(new StreamHistoryEntity(
+                        streamId, currentTime, 1, inPlayMode ? currentTime : null));
             }
         })).subscribeOn(Schedulers.io());
     }
@@ -183,6 +199,10 @@ public class HistoryRecordManager {
 
     public Flowable<List<StreamStatisticsEntry>> getStreamStatistics() {
         return streamHistoryTable.getStatistics().subscribeOn(Schedulers.io());
+    }
+
+    public Flowable<List<StreamStatisticsEntry>> getPlayModeStreamStatistics() {
+        return streamHistoryTable.getPlayModeStatistics().subscribeOn(Schedulers.io());
     }
 
     private boolean isStreamHistoryEnabled() {
@@ -259,7 +279,14 @@ public class HistoryRecordManager {
 
     public Completable saveStreamState(@NonNull final StreamInfo info, final long progressMillis) {
         return Completable.fromAction(() -> database.runInTransaction(() -> {
-            final long streamId = streamTable.upsert(new StreamEntity(info));
+            // The stream row was already written when the video was marked viewed: rewriting it
+            // on every progress save would only re-fire every observer of the streams table,
+            // several times a minute during playback.
+            final List<StreamEntity> existing = streamTable
+                    .getStream(info.getServiceId(), info.getUrl()).blockingFirst();
+            final long streamId = existing.isEmpty()
+                    ? streamTable.upsert(new StreamEntity(info))
+                    : existing.get(0).getUid();
             final StreamStateEntity state = new StreamStateEntity(streamId, progressMillis);
             if (state.isValid(info.getDuration())) {
                 streamStateTable.upsert(state);

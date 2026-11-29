@@ -7,10 +7,14 @@ import android.util.Log
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.annotation.MainThread
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import com.grack.nanojson.JsonWriter
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.core.SingleEmitter
@@ -40,6 +44,15 @@ class PoTokenWebView private constructor(
         }
         webViewSettings.userAgentString = USER_AGENT
         webViewSettings.blockNetworkLoads = true // the WebView does not need internet access
+        webViewSettings.allowFileAccess = false
+        webViewSettings.allowContentAccess = false
+        webViewSettings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        webViewSettings.setSupportMultipleWindows(false)
+
+        // Block any scripted/clicked navigation inside the isolated BotGuard WebView.
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+        }
 
         // so that we can run async functions and get back the result
         webView.addJavascriptInterface(this, JS_INTERFACE)
@@ -156,7 +169,7 @@ class PoTokenWebView private constructor(
         }
         makeBotguardServiceRequest(
             "https://www.youtube.com/api/jnn/v1/GenerateIT",
-            "[ \"$REQUEST_KEY\", \"$botguardResponse\" ]"
+            JsonWriter.string(listOf(REQUEST_KEY, botguardResponse))
         ) { responseBody ->
             if (BuildConfig.DEBUG) {
                 Log.d(TAG, "Integrity response received")
@@ -186,9 +199,10 @@ class PoTokenWebView private constructor(
         runOnMainThread(emitter) {
             addPoTokenEmitter(identifier, emitter)
             val u8Identifier = stringToU8(identifier)
+            val quotedIdentifier = JsonWriter.string(identifier)
             webView.evaluateJavascript(
                 """try {
-                        identifier = "$identifier"
+                        identifier = $quotedIdentifier
                         u8Identifier = $u8Identifier
                         poTokenU8 = obtainPoToken(webPoSignalOutput, integrityToken, u8Identifier)
                         poTokenU8String = ""

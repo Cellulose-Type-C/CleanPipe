@@ -8,12 +8,15 @@ import org.cleanpipe.home.HomeHost
 import org.cleanpipe.home.HomeplaysCache
 import org.cleanpipe.home.HomeplaysSettings
 import org.cleanpipe.subscriptions.Subscriptions
+import org.cleanpipe.ui.CountryLocationController
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.feed.SubscriptionFeed
+import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.theme.UiTheme
 import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.R
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.localization.CountryLocationManager
 import org.schabi.newpipe.newui.uiTheme
 import org.schabi.newpipe.util.NavigationHelper
 
@@ -27,9 +30,12 @@ class AppHomeHost(
     override val feed: SubscriptionFeed
 ) : HomeHost {
     private val app = context.applicationContext
+    override val context: PlatformContext get() = app
     private val homeplaysStore = HomeplaysStore(app)
     override val explore = AppExploreSource(app)
-    override val homeplays = AppHomeplaysSource()
+    override val homeplays = AppHomeplaysSource(app)
+    override val adaptive = AppHomeAdaptiveSource(app)
+    override val country: CountryLocationController = CountryLocationManager.getInstance(app)
 
     override val theme: UiTheme
         get() = uiTheme(app)

@@ -1,6 +1,5 @@
 package org.schabi.newpipe.util.external_communication;
 
-import static org.schabi.newpipe.MainActivity.DEBUG;
 import static coil3.Image_androidKt.toBitmap;
 
 import android.content.ActivityNotFoundException;
@@ -40,6 +39,22 @@ public final class ShareUtils {
     private static final String TAG = ShareUtils.class.getSimpleName();
 
     private ShareUtils() {
+    }
+
+    /**
+     * Whether the url is an ordinary web one. Urls which come from the server, such as ones in
+     * descriptions and comments, can carry any scheme, so only http and https urls are opened:
+     * anything planted in a page — another app's deep link, tel:, sms:, market:// — stays closed.
+     *
+     * @param url the url to check
+     * @return whether the url may be handed to {@link Intent#ACTION_VIEW}
+     */
+    private static boolean isWebUrl(@Nullable final String url) {
+        if (url == null) {
+            return false;
+        }
+        final String scheme = Uri.parse(url).getScheme();
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
     }
 
     /**
@@ -83,6 +98,12 @@ public final class ShareUtils {
      * @param url     the url to browse
      **/
     public static void openUrlInBrowser(@NonNull final Context context, final String url) {
+        if (!isWebUrl(url)) {
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Not opening a non-web url: " + url);
+            }
+            return;
+        }
         // Target a generic http://, so we are sure to get a browser and not e.g. the yt app.
         // Note that this requires the `http` schema to be added to `<queries>` in the manifest.
         final Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("http://"));
@@ -114,6 +135,12 @@ public final class ShareUtils {
      * @param url     the url to open
      */
     public static void openUrlInApp(@NonNull final Context context, final String url) {
+        if (!isWebUrl(url)) {
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Not opening a non-web url: " + url);
+            }
+            return;
+        }
         openIntentInApp(context, new Intent(Intent.ACTION_VIEW, Uri.parse(url))
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
@@ -406,7 +433,7 @@ public final class ShareUtils {
                             BuildConfig.APPLICATION_ID + ".provider",
                             path.toFile()));
 
-            if (DEBUG) {
+            if (BuildConfig.DEBUG) {
                 Log.d(TAG, "ClipData successfully generated for Android share sheet: " + clipData);
             }
             return clipData;

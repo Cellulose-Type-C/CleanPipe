@@ -1,8 +1,6 @@
 package org.schabi.newpipe
 
 import androidx.preference.PreferenceManager
-import com.facebook.stetho.Stetho
-import com.facebook.stetho.okhttp3.StethoInterceptor
 import leakcanary.LeakCanary
 import okhttp3.OkHttpClient
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -10,7 +8,9 @@ import org.schabi.newpipe.extractor.downloader.Downloader
 class DebugApp : App() {
     override fun onCreate() {
         super.onCreate()
-        initStetho()
+        // Stetho was dropped from the debug build: its inspector plumbing ran on the main
+        // thread at every launch and inflated the frame times this build type is used to
+        // judge. LeakCanary stays for leak reports.
 
         LeakCanary.config = LeakCanary.config.copy(
             dumpHeap = PreferenceManager
@@ -26,29 +26,10 @@ class DebugApp : App() {
     override fun getDownloader(): Downloader {
         val downloader = DownloaderImpl.init(
             OkHttpClient.Builder()
-                .addNetworkInterceptor(StethoInterceptor())
+                .cache(DownloaderImpl.createCache(cacheDir))
         )
         setCookiesToDownloader(downloader)
         return downloader
-    }
-
-    private fun initStetho() {
-        // Create an InitializerBuilder
-        val initializerBuilder = Stetho.newInitializerBuilder(this)
-
-        // Enable Chrome DevTools
-        initializerBuilder.enableWebKitInspector(Stetho.defaultInspectorModulesProvider(this))
-
-        // Enable command line interface
-        initializerBuilder.enableDumpapp(
-            Stetho.defaultDumperPluginsProvider(applicationContext)
-        )
-
-        // Use the InitializerBuilder to generate an Initializer
-        val initializer = initializerBuilder.build()
-
-        // Initialize Stetho with the Initializer
-        Stetho.initialize(initializer)
     }
 
     override fun isDisposedRxExceptionsReported(): Boolean {

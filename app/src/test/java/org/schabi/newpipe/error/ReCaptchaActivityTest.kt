@@ -1,6 +1,8 @@
 package org.schabi.newpipe.error
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReCaptchaActivityTest {
@@ -22,5 +24,17 @@ class ReCaptchaActivityTest {
         assertSanitized("pbj://pbj.pbj.pbj/pbj", "pbj://pbj.pbj.pbj/pbj?pbj=1")
         assertSanitized("http://www.host.com/b?p1=7&p2=9", "http://www.host.com/b?p1=7&pbj=1&p2=9")
         assertSanitized("http://www.host.com/a?pbj=0", "http://www.host.com/a?pbj=0")
+    }
+
+    @Test fun `WebView allows only https urls with a host`() {
+        assertTrue(ReCaptchaActivity.isAllowedWebViewUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        assertTrue(ReCaptchaActivity.isAllowedWebViewUrl("https://accounts.google.com/v3/signin"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("http://www.youtube.com/"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("javascript:alert(1)"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("file:///data/local/tmp/test.html"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("intent://scan/#Intent;end"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("https:///missing-host"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl(""))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl(null))
     }
 }

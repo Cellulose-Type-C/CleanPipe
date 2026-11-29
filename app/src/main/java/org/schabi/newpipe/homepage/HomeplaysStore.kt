@@ -27,17 +27,34 @@ import org.schabi.newpipe.extractor.stream.StreamType
 class HomeplaysStore(context: Context) {
     private val app = context.applicationContext
     private val prefs = PreferenceManager.getDefaultSharedPreferences(app)
+
+    // The feed cache lives in its own file: SharedPreferences rewrite the whole file on every
+    // commit, and a ~100 KB JSON inside the default prefs inflated every unrelated write there.
+    private val cachePrefs = app.getSharedPreferences("homeplays_cache", Context.MODE_PRIVATE)
     private val enabledKey = app.getString(R.string.homeplays_enabled_key)
+    private val adaptiveKey = app.getString(R.string.home_feed_adaptive_key)
     private val selectionsKey = app.getString(R.string.homeplays_selections_key)
     private val cacheKey = app.getString(R.string.homeplays_cache_key)
     private val legacyNoticeKey = app.getString(R.string.homeplays_legacy_notice_dismissed_key)
     private val legacySettingKey = app.getString(R.string.show_subscriptions_on_home_key)
 
+    init {
+        // One-time move out of the default prefs file.
+        val legacy = prefs.getString(cacheKey, null)
+        if (legacy != null) {
+            if (cachePrefs.getString(cacheKey, null) == null) {
+                cachePrefs.edit { putString(cacheKey, legacy) }
+            }
+            prefs.edit { remove(cacheKey) }
+        }
+    }
+
     /** The preferences whose changes the Home screen listens to. */
-    private val watched = setOf(enabledKey, selectionsKey, legacyNoticeKey, legacySettingKey)
+    private val watched = setOf(enabledKey, adaptiveKey, selectionsKey, legacyNoticeKey, legacySettingKey)
 
     fun settings(): HomeplaysSettings = HomeplaysSettings(
         enabled = prefs.getBoolean(enabledKey, false),
+        adaptive = prefs.getBoolean(adaptiveKey, true),
         selections = selectionsFromJson(prefs.getString(selectionsKey, null)),
         legacySubscriptionsOnHome = prefs.getBoolean(legacySettingKey, false),
         legacyNoticeDismissed = prefs.getBoolean(legacyNoticeKey, false)
@@ -57,10 +74,13 @@ class HomeplaysStore(context: Context) {
         val selections = selectionsToJson(settings.selections)
         prefs.edit {
             putBoolean(enabledKey, settings.enabled)
+            putBoolean(adaptiveKey, settings.adaptive)
             putString(selectionsKey, selections)
             putBoolean(legacyNoticeKey, true)
-            // A saved feed only belongs to the choices which produced it.
-            if (prefs.getString(selectionsKey, null) != selections) remove(cacheKey)
+        }
+        // A saved feed only belongs to the choices which produced it.
+        if (prefs.getString(selectionsKey, null) != selections) {
+            cachePrefs.edit { remove(cacheKey) }
         }
     }
 
@@ -74,10 +94,11 @@ class HomeplaysStore(context: Context) {
     fun reset() {
         prefs.edit {
             remove(enabledKey)
+            remove(adaptiveKey)
             remove(selectionsKey)
-            remove(cacheKey)
             putBoolean(legacyNoticeKey, true)
         }
+        cachePrefs.edit { remove(cacheKey) }
     }
 
     fun dismissLegacyNotice() {
@@ -85,7 +106,7 @@ class HomeplaysStore(context: Context) {
     }
 
     fun cache(): HomeplaysCache? {
-        val text = prefs.getString(cacheKey, null) ?: return null
+        val text = cachePrefs.getString(cacheKey, null) ?: return null
         return runCatching {
             val json = JSONObject(text)
             val videos = json.optJSONArray("videos") ?: return null
@@ -115,7 +136,7 @@ class HomeplaysStore(context: Context) {
                 }
             )
         }
-        prefs.edit { putString(cacheKey, json.toString()) }
+        cachePrefs.edit { putString(cacheKey, json.toString()) }
     }
 
     private fun selectionsToJson(selections: List<HomeplaysSelection>): String = JSONArray().apply {

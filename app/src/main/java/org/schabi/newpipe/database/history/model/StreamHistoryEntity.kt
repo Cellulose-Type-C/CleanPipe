@@ -37,7 +37,7 @@ import org.schabi.newpipe.database.stream.model.StreamEntity.Companion.STREAM_ID
         )
     ]
 )
-data class StreamHistoryEntity(
+data class StreamHistoryEntity @JvmOverloads constructor(
     @ColumnInfo(name = JOIN_STREAM_ID)
     val streamUid: Long,
 
@@ -45,12 +45,16 @@ data class StreamHistoryEntity(
     var accessDate: OffsetDateTime,
 
     @ColumnInfo(name = STREAM_REPEAT_COUNT)
-    var repeatCount: Long
+    var repeatCount: Long,
+
+    @ColumnInfo(name = STREAM_PLAY_MODE_ACCESS_DATE)
+    var playModeAccessDate: OffsetDateTime? = null
 ) {
     companion object {
         const val STREAM_HISTORY_TABLE: String = "stream_history"
         const val STREAM_ACCESS_DATE: String = "access_date"
         const val JOIN_STREAM_ID: String = "stream_id"
         const val STREAM_REPEAT_COUNT: String = "repeat_count"
+        const val STREAM_PLAY_MODE_ACCESS_DATE: String = "play_mode_access_date"
     }
 }

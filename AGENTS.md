@@ -1,9 +1,10 @@
-# WEB_SAFARI experiment
+# CleanPipe development notes
 
-Work only in these independent experiment copies:
-- Extractor: /home/shid/CleanPipeExtractor-WEB-SAFARI
-- App: /home/shid/CleanPipe-WEB-SAFARI
+Keep the working signed-in Studio fallback intact when updating YouTube `WEB_SAFARI` support.
+Configure a sibling `CleanPipeExtractor` checkout (or set `newpipe.extractor.dir` in
+`local.properties`) when developing extractor changes alongside the app.
 
-Do not modify /home/shid/CleanPipeExtractor or /home/shid/Projects/CleanPipe-dev/NewPipe-dev-fork.
-Keep the working signed-in Studio fallback while developing WEB_SAFARI support.
-Do not build or run tests unless the user asks.
+Project planning documents:
+- `LEGACY_REPLACEMENT_PLAN.md`: phased replacement of legacy playback, XML screens, RxJava,
+  downloads, routing, feed workers, and supporting infrastructure. Keep this plan aligned
+  with the current source as its phases are implemented.

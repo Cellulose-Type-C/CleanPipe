@@ -180,7 +180,9 @@ public class MediaSourceManager {
      */
     public void dispose() {
         if (DEBUG) {
-            Log.d(TAG, "close() called.");
+            if (DEBUG) {
+                Log.d(TAG, "close() called.");
+            }
         }
 
         debouncedSignal.onComplete();
@@ -304,7 +306,9 @@ public class MediaSourceManager {
 
     private void maybeBlock() {
         if (DEBUG) {
-            Log.d(TAG, "maybeBlock() called.");
+            if (DEBUG) {
+                Log.d(TAG, "maybeBlock() called.");
+            }
         }
 
         if (isBlocked.get()) {
@@ -319,7 +323,9 @@ public class MediaSourceManager {
 
     private boolean maybeUnblock() {
         if (DEBUG) {
-            Log.d(TAG, "maybeUnblock() called.");
+            if (DEBUG) {
+                Log.d(TAG, "maybeUnblock() called.");
+            }
         }
 
         if (isBlocked.get()) {
@@ -337,7 +343,9 @@ public class MediaSourceManager {
 
     private void maybeSync(final boolean wasBlocked) {
         if (DEBUG) {
-            Log.d(TAG, "maybeSync() called.");
+            if (DEBUG) {
+                Log.d(TAG, "maybeSync() called.");
+            }
         }
 
         final PlayQueueItem currentItem = playQueue.getItem();
@@ -380,7 +388,9 @@ public class MediaSourceManager {
 
     private void loadImmediate() {
         if (DEBUG) {
-            Log.d(TAG, "MediaSource - loadImmediate() called");
+            if (DEBUG) {
+                Log.d(TAG, "MediaSource - loadImmediate() called");
+            }
         }
         final ItemsToLoad itemsToLoad = getItemsToLoad(playQueue);
         if (itemsToLoad == null) {
@@ -398,7 +408,9 @@ public class MediaSourceManager {
 
     private void maybeLoadItem(@NonNull final PlayQueueItem item) {
         if (DEBUG) {
-            Log.d(TAG, "maybeLoadItem() called.");
+            if (DEBUG) {
+                Log.d(TAG, "maybeLoadItem() called.");
+            }
         }
         if (playQueue.indexOf(item) >= playlist.size()) {
             return;
@@ -531,7 +543,9 @@ public class MediaSourceManager {
 
     private void maybeClearLoaders() {
         if (DEBUG) {
-            Log.d(TAG, "MediaSource - maybeClearLoaders() called.");
+            if (DEBUG) {
+                Log.d(TAG, "MediaSource - maybeClearLoaders() called.");
+            }
         }
         if (!loadingItems.contains(playQueue.getItem())
                 && loaderReactor.size() > MAXIMUM_LOADER_SIZE) {
@@ -546,14 +560,18 @@ public class MediaSourceManager {
 
     private void resetSources() {
         if (DEBUG) {
-            Log.d(TAG, "resetSources() called.");
+            if (DEBUG) {
+                Log.d(TAG, "resetSources() called.");
+            }
         }
         playlist = new ManagedMediaSourcePlaylist();
     }
 
     private void populateSources() {
         if (DEBUG) {
-            Log.d(TAG, "populateSources() called.");
+            if (DEBUG) {
+                Log.d(TAG, "populateSources() called.");
+            }
         }
         while (playlist.size() < playQueue.size()) {
             playlist.expand();

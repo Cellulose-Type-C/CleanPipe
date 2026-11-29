@@ -35,6 +35,7 @@ import androidx.media.MediaBrowserServiceCompat;
 
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 
+import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.ktx.BundleKt;
 import org.schabi.newpipe.player.helper.PlayModeSessionStore;
 import org.schabi.newpipe.player.mediabrowser.MediaBrowserImpl;
@@ -145,7 +146,9 @@ public final class PlayerService extends MediaBrowserServiceCompat {
                 && player != null && player.getPlayQueue() != null) {
             return START_NOT_STICKY;
         }
-        if (DEBUG) {
+        // BuildConfig.DEBUG, not DEBUG: intents carry urls and queues, and this class is also
+        // built into release-optimized variants, such as the continuous ones, where DEBUG is on.
+        if (BuildConfig.DEBUG) {
             Log.d(TAG, "onStartCommand() called with: intent = [" + intent
                     + "], extras = [" + BundleKt.toDebugString(intent.getExtras())
                     + "], flags = [" + flags + "], startId = [" + startId + "]");
@@ -295,7 +298,8 @@ public final class PlayerService extends MediaBrowserServiceCompat {
     //region Bind
     @Override
     public IBinder onBind(final Intent intent) {
-        if (DEBUG) {
+        // BuildConfig.DEBUG, not DEBUG: see onStartCommand.
+        if (BuildConfig.DEBUG) {
             Log.d(TAG, "onBind() called with: intent = [" + intent
                     + "], extras = [" + BundleKt.toDebugString(intent.getExtras()) + "]");
         }

@@ -1,47 +1,52 @@
 package org.schabi.newpipe.player;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.player.playqueue.PlayQueue;
-import org.schabi.newpipe.player.playqueue.PlayQueueItem;
+import org.schabi.newpipe.core.playback.Media3Playback;
+import org.schabi.newpipe.core.playback.PlaybackStateObserver;
 
 import java.util.Objects;
-import java.util.Optional;
-import java.util.function.Consumer;
 
-/**
- * Keeps the in-app now-playing card in step with the live audio session.
- *
- * <p>It observes the running service and its current player without binding to the service or
- * starting a player, and publishes immutable snapshots on the main thread. The host adds its own
- * placement conditions, such as the legacy player covering the bottom of the screen, before
- * showing the card; the card floats above the watch page as well.</p>
- */
+/** Keeps the docked now-playing bar in step with the shared Media3 audio session. */
 public final class NowPlayingCardController {
-    /** What the card should display for one main-thread state of the live session. */
+    private static final long PROGRESS_REFRESH_MS = 500L;
+
+    /** What the bar should display for one main-thread state of the live session. */
     public static final class Snapshot {
-        /** The card is hidden while there is no live audio item to return to. */
-        public static final Snapshot HIDDEN = new Snapshot(false, "", null, 0);
+        public static final Snapshot HIDDEN = new Snapshot(
+                false, "", "", null, null, 0, 0L, 0L);
 
         public final boolean visible;
-        /** The current item's title, or an empty string while it is still unknown. */
         @NonNull
         public final String title;
+        @NonNull
+        public final String uploader;
+        @Nullable
+        public final String thumbnailUrl;
         /** Service and URL of the current item, so late metadata cannot change another item. */
         @Nullable
         public final String itemKey;
         /** One of the {@code Player.STATE_*} constants, meaningful only while visible. */
         public final int playbackState;
+        public final long positionMs;
+        public final long durationMs;
 
-        Snapshot(final boolean visible, @NonNull final String title,
-                 @Nullable final String itemKey, final int playbackState) {
+        Snapshot(final boolean visible, @NonNull final String title, @NonNull final String uploader,
+                 @Nullable final String thumbnailUrl, @Nullable final String itemKey,
+                 final int playbackState, final long positionMs, final long durationMs) {
             this.visible = visible;
             this.title = title;
+            this.uploader = uploader;
+            this.thumbnailUrl = thumbnailUrl;
             this.itemKey = itemKey;
             this.playbackState = playbackState;
+            this.positionMs = positionMs;
+            this.durationMs = durationMs;
         }
 
         @Override
@@ -55,175 +60,113 @@ public final class NowPlayingCardController {
             final Snapshot that = (Snapshot) other;
             return visible == that.visible
                     && playbackState == that.playbackState
+                    && positionMs == that.positionMs
+                    && durationMs == that.durationMs
                     && title.equals(that.title)
+                    && uploader.equals(that.uploader)
+                    && Objects.equals(thumbnailUrl, that.thumbnailUrl)
                     && Objects.equals(itemKey, that.itemKey);
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(visible, title, itemKey, playbackState);
+            return Objects.hash(visible, title, uploader, thumbnailUrl, itemKey, playbackState,
+                    positionMs, durationMs);
         }
     }
 
-    /** Told on the main thread whenever the live session or the item it plays changes. */
+    /** Told on the main thread whenever the live session or displayed progress changes. */
     public interface Listener {
-        /**
-         * Shows or updates the card from a new snapshot.
-         *
-         * @param snapshot the current state
-         */
         void onSnapshotChanged(@NonNull Snapshot snapshot);
     }
 
     @NonNull
     private final Listener listener;
     @NonNull
-    private final Consumer<Player> servicePlayerListener = this::onServicePlayerChanged;
+    private final PlaybackStateObserver observer;
     @NonNull
-    private final Runnable playerStateListener = this::refresh;
-
-    @Nullable
-    private PlayerService service;
-    @Nullable
-    private Player player;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean started;
     @NonNull
     private Snapshot lastSnapshot = Snapshot.HIDDEN;
 
+    private final Runnable progressRefresh = new Runnable() {
+        @Override
+        public void run() {
+            if (!started) {
+                return;
+            }
+            refresh();
+            handler.postDelayed(this, PROGRESS_REFRESH_MS);
+        }
+    };
+
     public NowPlayingCardController(@NonNull final Listener listener) {
         this.listener = listener;
+        this.observer = new PlaybackStateObserver(this::onPlaybackState);
     }
 
     /** Starts observing, or refreshes an observation that is already running. */
     @MainThread
     public void start() {
+        if (started) {
+            refresh();
+            return;
+        }
         started = true;
-        refresh();
+        observer.start();
+        handler.removeCallbacks(progressRefresh);
+        handler.postDelayed(progressRefresh, PROGRESS_REFRESH_MS);
     }
 
-    /** Stops observing and reports the card as hidden. */
+    /** Stops observing and reports the bar as hidden. */
     @MainThread
     public void stop() {
         started = false;
-        detachPlayer();
-        detachService();
+        handler.removeCallbacks(progressRefresh);
+        observer.stop();
         publish(Snapshot.HIDDEN);
     }
 
-    /** Reconciles with the live service, for example after a player-started broadcast. */
+    /** Reconciles with the live session, for example after a player-started broadcast. */
     @MainThread
     public void refresh() {
-        if (!started) {
-            return;
+        if (started) {
+            onPlaybackState(Media3Playback.INSTANCE.getState().getValue());
         }
-        final PlayerService runningService = PlayerService.getRunningInstance();
-        if (runningService == null) {
-            detachPlayer();
-            detachService();
+    }
+
+    private void onPlaybackState(@NonNull final Media3Playback.State state) {
+        if (!started || !state.getAudioMode() || state.getItems().isEmpty()) {
             publish(Snapshot.HIDDEN);
             return;
         }
-        if (runningService != service) {
-            detachPlayer();
-            detachService();
-            attachService(runningService);
-        } else {
-            final Player runningPlayer = runningService.getPlayer();
-            if (runningPlayer != player) {
-                detachPlayer();
-                if (runningPlayer != null) {
-                    attachPlayer(runningPlayer);
-                }
-            }
-        }
-        publish(snapshot());
-    }
-
-    private void attachService(@NonNull final PlayerService newService) {
-        service = newService;
-        // Reports the current player immediately, so no state can slip between read and listener.
-        newService.addPlayerListener(servicePlayerListener);
-    }
-
-    private void detachService() {
-        if (service != null) {
-            service.removePlayerListener(servicePlayerListener);
-            service = null;
-        }
-    }
-
-    private void onServicePlayerChanged(@Nullable final Player newPlayer) {
-        if (!started) {
-            return;
-        }
-        if (newPlayer == null) {
-            detachPlayer();
-            if (PlayerService.getRunningInstance() != service) {
-                // The service is being destroyed, so do not keep a reference to it.
-                detachService();
-            }
+        final int index = state.getIndex();
+        if (index < 0 || index >= state.getItems().size()) {
             publish(Snapshot.HIDDEN);
             return;
         }
-        if (newPlayer != player) {
-            detachPlayer();
-            attachPlayer(newPlayer);
-        }
-        publish(snapshot());
+        final Media3Playback.QueueItem item = state.getItems().get(index);
+        publish(new Snapshot(
+                true,
+                item.getTitle(),
+                item.getUploader(),
+                item.getThumbnailUrl(),
+                item.getServiceId() + ":" + item.getUrl(),
+                legacyStateOf(state),
+                Math.max(0L, Media3Playback.INSTANCE.currentPosition()),
+                Math.max(0L, Media3Playback.INSTANCE.currentDuration())));
     }
 
-    private void attachPlayer(@NonNull final Player newPlayer) {
-        player = newPlayer;
-        newPlayer.addStateListener(playerStateListener);
-    }
-
-    private void detachPlayer() {
-        if (player != null) {
-            player.removeStateListener(playerStateListener);
-            player = null;
+    private static int legacyStateOf(@NonNull final Media3Playback.State state) {
+        if (state.getStarting()
+                || state.getPlaybackState() == androidx.media3.common.Player.STATE_BUFFERING) {
+            return Player.STATE_BUFFERING;
         }
-    }
-
-    @NonNull
-    private Snapshot snapshot() {
-        if (!started || player == null || player.getPlayerType() != PlayerType.AUDIO) {
-            return Snapshot.HIDDEN;
+        if (state.getPlaybackState() == androidx.media3.common.Player.STATE_ENDED) {
+            return Player.STATE_COMPLETED;
         }
-        final PlayQueue queue = player.getPlayQueue();
-        final PlayQueueItem item = queue == null ? null : queue.getItem();
-        if (item == null) {
-            return Snapshot.HIDDEN;
-        }
-        return new Snapshot(true, titleOf(item), item.getServiceId() + ":" + item.getUrl(),
-                player.getCurrentState());
-    }
-
-    /**
-     * Prefers the queue title and only trusts richer metadata which describes this same item.
-     *
-     * @param item the current queue item
-     * @return the item title, or an empty string while no title is known
-     */
-    @NonNull
-    private String titleOf(@NonNull final PlayQueueItem item) {
-        final String queueTitle = item.getTitle();
-        if (!queueTitle.trim().isEmpty()) {
-            return queueTitle;
-        }
-        if (player == null) {
-            return "";
-        }
-        final Optional<StreamInfo> maybeInfo = player.getCurrentStreamInfo();
-        if (maybeInfo.isPresent()) {
-            final StreamInfo info = maybeInfo.get();
-            final String name = info.getName();
-            if (info.getServiceId() == item.getServiceId()
-                    && item.getUrl().equals(info.getUrl())
-                    && name != null && !name.trim().isEmpty()) {
-                return name;
-            }
-        }
-        return "";
+        return state.getPlaying() ? Player.STATE_PLAYING : Player.STATE_PAUSED;
     }
 
     private void publish(@NonNull final Snapshot newSnapshot) {

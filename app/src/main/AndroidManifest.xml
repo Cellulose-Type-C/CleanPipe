@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -37,6 +36,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:logo="@mipmap/ic_launcher"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:resizeableActivity="true"
         android:theme="@style/OpeningTheme"
         tools:ignore="AllowBackup">
@@ -98,11 +98,6 @@
             android:name=".settings.SettingsActivity"
             android:exported="false"
             android:label="@string/settings" />
-
-        <activity
-            android:name=".about.AboutActivity"
-            android:exported="false"
-            android:label="@string/title_activity_about" />
 
         <service
             android:name=".local.feed.service.FeedLoadService"
@@ -269,7 +264,7 @@
                 <data android:host="yewtu.be" />
                 <data android:host="piped.kavin.rocks" />
                 <data android:host="piped.video" />
-                <data android:host="inv.nadeko.net/" />
+                <data android:host="inv.nadeko.net" />
                 <data android:host="invidious.nerdvpn.de" />
                 <data android:host="yt.chocolatemoo53.com" />
                 <data android:host="invidious.tiekoetter.com" />

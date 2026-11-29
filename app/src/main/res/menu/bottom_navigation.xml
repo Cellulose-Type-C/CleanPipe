@@ -13,9 +13,9 @@
         android:icon="@drawable/ic_nav_subscriptions"
         android:title="@string/tab_subscriptions" />
     <item
-        android:id="@+id/bottom_nav_up_next"
-        android:icon="@drawable/ic_list"
-        android:title="@string/bottom_nav_up_next" />
+        android:id="@+id/bottom_nav_play_mode"
+        android:icon="@drawable/ic_nav_play_mode"
+        android:title="@string/bottom_nav_play_mode" />
     <item
         android:id="@+id/bottom_nav_library"
         android:icon="@drawable/ic_nav_library"

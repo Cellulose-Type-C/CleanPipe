@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="un_empty_title">Nothing is queued</string>
-    <string name="un_empty_message">Play a video or playlist as music and the songs coming up next are listed here.</string>
-    <string name="un_open_play_mode">Open Play mode</string>
-    <string name="un_shuffle">Shuffle the queue</string>
-    <string name="un_repeat">Change how the queue repeats</string>
-</resources>

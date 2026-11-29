@@ -70,8 +70,8 @@
     <dimen name="player_queue_control_pane_width">240dp</dimen>
 
     <!-- Miscellaneous -->
-    <dimen name="popup_default_width">180dp</dimen>
-    <dimen name="popup_minimum_width">150dp</dimen>
+    <dimen name="popup_default_width">240dp</dimen>
+    <dimen name="popup_minimum_width">180dp</dimen>
     <dimen name="comment_item_avatar_right_margin">9dp</dimen>
 
     <!-- Video Item Detail View Dimensions-->

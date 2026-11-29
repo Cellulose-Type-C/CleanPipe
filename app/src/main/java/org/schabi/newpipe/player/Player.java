@@ -84,6 +84,7 @@ import com.google.android.exoplayer2.upstream.HttpDataSource;
 import com.google.android.exoplayer2.video.VideoSize;
 
 import org.cleanpipe.videopage.VideoPage;
+import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.MainActivity;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -831,7 +832,9 @@ public final class Player implements PlaybackListener, Listener {
             return;
         }
 
-        if (DEBUG) {
+        // BuildConfig.DEBUG, not DEBUG: intents carry urls and queues, and this class is also
+        // built into release-optimized variants, such as the continuous ones, where DEBUG is on.
+        if (BuildConfig.DEBUG) {
             Log.d(TAG, "onBroadcastReceived() called with: intent = [" + intent + "]");
         }
 
@@ -1994,7 +1997,9 @@ public final class Player implements PlaybackListener, Listener {
 
     private void registerStreamViewed() {
         getCurrentStreamInfo().ifPresent(info -> databaseUpdateDisposable
-                .add(recordManager.onViewed(info).onErrorComplete().subscribe()));
+                .add(recordManager.onViewed(info, audioPlayerSelected())
+                        .onErrorComplete()
+                        .subscribe()));
     }
 
     private void saveStreamProgressState(final long progressMillis) {
@@ -2147,6 +2152,9 @@ public final class Player implements PlaybackListener, Listener {
     @Override
     public void onPlayQueueEdited() {
         savePlayModeSession();
+        // Appends, removes, moves and shuffle-reorders all pass here; without this the Up next
+        // tab and Play mode's queue sheet keep the old rows and act on stale indexes.
+        notifyQueueUpdateToListeners();
         notifyPlaybackUpdateToListeners();
         UIs.call(PlayerUi::onPlayQueueEdited);
         notifyStateListeners();

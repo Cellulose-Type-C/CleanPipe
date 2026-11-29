@@ -1,6 +1,7 @@
 package org.schabi.newpipe.error;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -18,7 +19,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.NavUtils;
-import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.DownloaderImpl;
 import org.schabi.newpipe.MainActivity;
@@ -26,6 +26,11 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.ActivityRecaptchaBinding;
 import org.schabi.newpipe.extractor.utils.Utils;
 import org.schabi.newpipe.util.ThemeHelper;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 /*
  * Created by beneth <bmauduit@beneth.fr> on 06.12.16.
@@ -52,6 +57,11 @@ public class ReCaptchaActivity extends AppCompatActivity {
     public static final String TAG = ReCaptchaActivity.class.toString();
     public static final String YT_URL = "https://www.youtube.com";
     public static final String RECAPTCHA_COOKIES_KEY = "recaptcha_cookies";
+    /**
+     * The cookies are stored in their own file, out of the default preferences: those go into
+     * cloud backups, device transfers and manual exports, from which the cookies are to stay out.
+     */
+    public static final String RECAPTCHA_COOKIES_FILE = "recaptcha_cookies";
 
     public static String sanitizeRecaptchaUrl(@Nullable final String url) {
         if (url == null || url.trim().isEmpty()) {
@@ -59,6 +69,20 @@ public class ReCaptchaActivity extends AppCompatActivity {
         } else {
             // remove "pbj=1" parameter from YouYube urls, as it makes the page JSON and not HTML
             return url.replace("&pbj=1", "").replace("pbj=1&", "").replace("?pbj=1", "");
+        }
+    }
+
+    public static boolean isAllowedWebViewUrl(@Nullable final String url) {
+        if (url == null || url.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            final URI parsed = new URI(url);
+            return "https".equalsIgnoreCase(parsed.getScheme())
+                    && parsed.getHost() != null
+                    && !parsed.getHost().isEmpty();
+        } catch (final URISyntaxException e) {
+            return false;
         }
     }
 
@@ -75,24 +99,34 @@ public class ReCaptchaActivity extends AppCompatActivity {
         setContentView(recaptchaBinding.getRoot());
         setSupportActionBar(recaptchaBinding.toolbar);
 
-        final String url = sanitizeRecaptchaUrl(getIntent().getStringExtra(RECAPTCHA_URL_EXTRA));
+        final String sanitized = sanitizeRecaptchaUrl(
+                getIntent().getStringExtra(RECAPTCHA_URL_EXTRA));
+        final String url = isAllowedWebViewUrl(sanitized) ? sanitized : YT_URL;
         // set return to Cancel by default
         setResult(RESULT_CANCELED);
 
         // enable Javascript
         final WebSettings webSettings = recaptchaBinding.reCaptchaWebView.getSettings();
         webSettings.setJavaScriptEnabled(true);
+        webSettings.setAllowFileAccess(false);
+        webSettings.setAllowContentAccess(false);
+        webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        webSettings.setSupportMultipleWindows(false);
         webSettings.setUserAgentString(DownloaderImpl.USER_AGENT);
 
         recaptchaBinding.reCaptchaWebView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(final WebView view,
                                                     final WebResourceRequest request) {
+                final String targetUrl = request.getUrl().toString();
+                if (!isAllowedWebViewUrl(targetUrl)) {
+                    return true;
+                }
                 if (MainActivity.DEBUG) {
-                    Log.d(TAG, "shouldOverrideUrlLoading: url=" + request.getUrl().toString());
+                    Log.d(TAG, "shouldOverrideUrlLoading: url=" + redactUrl(targetUrl));
                 }
 
-                handleCookiesFromUrl(request.getUrl().toString());
+                handleCookiesFromUrl(targetUrl);
                 return false;
             }
 
@@ -144,13 +178,13 @@ public class ReCaptchaActivity extends AppCompatActivity {
         // try to get cookies of unclosed page
         handleCookiesFromUrl(recaptchaBinding.reCaptchaWebView.getUrl());
         if (MainActivity.DEBUG) {
-            Log.d(TAG, "saveCookiesAndFinish: foundCookies=" + foundCookies);
+            Log.d(TAG, "saveCookiesAndFinish: foundCookies=" + cookieNames(foundCookies));
         }
 
         if (!foundCookies.isEmpty()) {
-            // save cookies to preferences
-            final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(
-                    getApplicationContext());
+            // save cookies to their dedicated, unbacked-up preferences file
+            final SharedPreferences prefs = getApplicationContext().getSharedPreferences(
+                    RECAPTCHA_COOKIES_FILE, Context.MODE_PRIVATE);
             final String key = getApplicationContext().getString(R.string.recaptcha_cookies_key);
             prefs.edit().putString(key, foundCookies).apply();
 
@@ -170,10 +204,18 @@ public class ReCaptchaActivity extends AppCompatActivity {
 
     private void handleCookiesFromUrl(@Nullable final String url) {
         if (MainActivity.DEBUG) {
-            Log.d(TAG, "handleCookiesFromUrl: url=" + (url == null ? "null" : url));
+            Log.d(TAG, "handleCookiesFromUrl: url=" + (url == null ? "null" : redactUrl(url)));
         }
 
         if (url == null) {
+            return;
+        }
+
+        // No cookie of a page outside the domains the challenges happen on is to be harvested
+        if (!DownloaderImpl.isCookieUrl(url)) {
+            if (MainActivity.DEBUG) {
+                Log.d(TAG, "handleCookiesFromUrl: skipping the cookies of a foreign host");
+            }
             return;
         }
 
@@ -183,14 +225,15 @@ public class ReCaptchaActivity extends AppCompatActivity {
         // sometimes cookies are inside the url
         final int abuseStart = url.indexOf("google_abuse=");
         if (abuseStart != -1) {
-            final int abuseEnd = url.indexOf("+path");
-
-            try {
-                handleCookies(Utils.decodeUrlUtf8(url.substring(abuseStart + 13, abuseEnd)));
-            } catch (final StringIndexOutOfBoundsException e) {
-                if (MainActivity.DEBUG) {
-                    Log.e(TAG, "handleCookiesFromUrl: invalid google abuse starting at "
-                            + abuseStart + " and ending at " + abuseEnd + " for url " + url, e);
+            final int abuseEnd = url.indexOf("+path", abuseStart);
+            if (abuseEnd > abuseStart + 13) {
+                try {
+                    handleCookies(Utils.decodeUrlUtf8(url.substring(abuseStart + 13, abuseEnd)));
+                } catch (final StringIndexOutOfBoundsException e) {
+                    if (MainActivity.DEBUG) {
+                        Log.e(TAG, "handleCookiesFromUrl: invalid google abuse starting at "
+                                + abuseStart + " and ending at " + abuseEnd, e);
+                    }
                 }
             }
         }
@@ -198,7 +241,7 @@ public class ReCaptchaActivity extends AppCompatActivity {
 
     private void handleCookies(@Nullable final String cookies) {
         if (MainActivity.DEBUG) {
-            Log.d(TAG, "handleCookies: cookies=" + (cookies == null ? "null" : cookies));
+            Log.d(TAG, "handleCookies: cookies=" + cookieNames(cookies));
         }
 
         if (cookies == null) {
@@ -207,6 +250,41 @@ public class ReCaptchaActivity extends AppCompatActivity {
 
         addYoutubeCookies(cookies);
         // add here methods to extract cookies for other services
+    }
+
+    /**
+     * The cookie names only, so that their values, which are credentials, do not end up in the
+     * debug logs.
+     *
+     * @param cookies a {@code Cookie} header value, or {@code null}
+     * @return the names of the cookies, or {@code null} if there was none
+     */
+    @Nullable
+    private static String cookieNames(@Nullable final String cookies) {
+        if (cookies == null) {
+            return null;
+        }
+        return Arrays.stream(cookies.split("; *"))
+                .map(cookie -> {
+                    final int separator = cookie.indexOf('=');
+                    return separator < 0 ? cookie : cookie.substring(0, separator);
+                })
+                .collect(Collectors.joining("; "));
+    }
+
+    /**
+     * The URL without the value of its {@code google_abuse} parameter, which is made of cookies.
+     *
+     * @param url the url to log
+     * @return the url with the {@code google_abuse} value replaced
+     */
+    @NonNull
+    private static String redactUrl(@NonNull final String url) {
+        final int abuseStart = url.indexOf("google_abuse=");
+        if (abuseStart == -1) {
+            return url;
+        }
+        return url.substring(0, abuseStart + "google_abuse=".length()) + "<redacted>";
     }
 
     private void addYoutubeCookies(@NonNull final String cookies) {

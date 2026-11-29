@@ -6,48 +6,63 @@
 // The building blocks the new screens share: colors, icons, video rows, the video menu sheet and
 // small helpers. Like the screen modules, it must not depend on :app.
 plugins {
-    alias(libs.plugins.android.module)
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.jetbrains.kotlin.multiplatform)
     alias(libs.plugins.jetbrains.kotlin.compose)
+    alias(libs.plugins.jetbrains.compose.multiplatform)
 }
 
 kotlin {
     jvmToolchain(21)
-}
 
-android {
-    namespace = "org.cleanpipe.ui"
-    compileSdk {
-        version = release(NEWPIPE_VERSION_SDK_COMPILE_MAJOR) {
-            minorApiLevel = NEWPIPE_VERSION_SDK_COMPILE_MINOR
-        }
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.foundation.ExperimentalFoundationApi"
+        )
     }
-    defaultConfig {
+
+    android {
+        namespace = "org.cleanpipe.ui"
+        compileSdk {
+            version = release(NEWPIPE_VERSION_SDK_COMPILE_MAJOR) {
+                minorApiLevel = NEWPIPE_VERSION_SDK_COMPILE_MINOR
+            }
+        }
         minSdk {
             version = release(NEWPIPE_VERSION_SDK_MIN)
         }
+        androidResources {
+            enable = true
+        }
     }
-    buildFeatures {
-        compose = true
-    }
-    compileOptions {
-        isCoreLibraryDesugaringEnabled = true
+
+    jvm()
+
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.newpipe.extractor)
+
+            implementation(libs.jetbrains.compose.runtime)
+            implementation(libs.jetbrains.compose.foundation)
+            implementation(libs.jetbrains.compose.material3)
+            implementation(libs.jetbrains.compose.ui)
+            api(libs.jetbrains.compose.resources)
+            implementation(libs.jetbrains.lifecycle.runtime.compose)
+            implementation(libs.coil.compose)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity)
+            implementation(libs.androidx.appcompat)
+            implementation(libs.androidx.core)
+            implementation(libs.androidx.fragment)
+            implementation(libs.kotlinx.coroutines.android)
+        }
     }
 }
 
-dependencies {
-    coreLibraryDesugaring(libs.android.desugar)
-
-    implementation(libs.newpipe.extractor)
-
-    implementation(libs.androidx.appcompat)
-    implementation(libs.androidx.core)
-    implementation(libs.androidx.fragment)
-    implementation(libs.jetbrains.compose.foundation)
-    implementation(libs.jetbrains.compose.material3)
-    implementation(libs.jetbrains.compose.runtime)
-    implementation(libs.jetbrains.compose.ui)
-    implementation(libs.jetbrains.lifecycle.runtime.compose)
-    implementation(libs.kotlinx.coroutines.android)
-
-    implementation(libs.coil.compose)
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "org.cleanpipe.ui.resources"
 }

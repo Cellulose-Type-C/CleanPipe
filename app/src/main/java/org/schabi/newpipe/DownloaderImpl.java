@@ -13,10 +13,12 @@ import org.schabi.newpipe.extractor.downloader.Response;
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
 import org.schabi.newpipe.util.InfoCache;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,8 +26,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import okhttp3.Cache;
 import okhttp3.CompressionInterceptor;
 import okhttp3.Gzip;
+import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
@@ -38,6 +42,7 @@ public final class DownloaderImpl extends Downloader {
             "youtube_restricted_mode_key";
     public static final String YOUTUBE_RESTRICTED_MODE_COOKIE = "PREF=f2=8000000";
     public static final String YOUTUBE_DOMAIN = "youtube.com";
+    public static final String GOOGLE_DOMAIN = "google.com";
 
     private static DownloaderImpl instance;
     private final Map<String, String> mCookies;
@@ -46,8 +51,27 @@ public final class DownloaderImpl extends Downloader {
     private DownloaderImpl(final OkHttpClient.Builder builder) {
         this.client = builder
                 .readTimeout(30, TimeUnit.SECONDS)
-//                .cache(new Cache(new File(context.getExternalCacheDir(), "okhttp"),
-//                        16 * 1024 * 1024))
+                // A wall-clock limit per request: without it a request on a connection that
+                // stalls (common right after a VPN or network change) can hang for the full
+                // read timeout per retry, several times over, while the user watches a
+                // spinner. Thirty seconds still fits the largest fetch (a ~2 MB player file
+                // on a slow connection).
+                .callTimeout(30, TimeUnit.SECONDS)
+                .addNetworkInterceptor(chain -> {
+                    // Strip account/session credentials if an HTTP redirect ever leaves
+                    // YouTube/Google HTTPS origins.
+                    final okhttp3.Request wireRequest = chain.request();
+                    if (isCookieUrl(wireRequest.url().toString())) {
+                        return chain.proceed(wireRequest);
+                    }
+                    final okhttp3.Request stripped = wireRequest.newBuilder()
+                            .removeHeader("Cookie")
+                            .removeHeader("Authorization")
+                            .removeHeader("X-Goog-AuthUser")
+                            .removeHeader("X-Goog-PageId")
+                            .build();
+                    return chain.proceed(stripped);
+                })
                 .addInterceptor(new CompressionInterceptor(
                         Brotli.INSTANCE,
                         Gzip.INSTANCE))
@@ -77,16 +101,74 @@ public final class DownloaderImpl extends Downloader {
         return instance;
     }
 
+    /**
+     * Creates the disk cache of extraction responses, such as the JavaScript player files, the
+     * pages and the feeds. The requests of the InnerTube API are POSTs, which no HTTP cache
+     * stores, and every stored response obeys the cache headers the server sent.
+     *
+     * @param cacheDir the cache directory of the application, the cache goes into a subfolder of it
+     * @return a cache to install on a client builder with {@code .cache(...)}
+     */
+    @NonNull
+    public static Cache createCache(@NonNull final File cacheDir) {
+        return new Cache(new File(cacheDir, "okhttp"), 32 * 1024 * 1024);
+    }
+
     public String getCookies(final String url) {
-        final String youtubeCookie = url.contains(YOUTUBE_DOMAIN)
+        // The app-managed cookies are for the hosts the reCAPTCHA challenges happen on only;
+        // every other host, such as the ones of the other services, is sent none of them.
+        if (!isCookieUrl(url)) {
+            return "";
+        }
+
+        final HttpUrl parsed = HttpUrl.parse(url);
+        final String host = parsed != null ? parsed.host() : null;
+        final String youtubeCookie = isYoutubeHost(host)
                 ? getCookie(YOUTUBE_RESTRICTED_MODE_COOKIE_KEY) : null;
 
         // Recaptcha cookie is always added TODO: not sure if this is necessary
         return Stream.of(youtubeCookie, getCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY))
                 .filter(Objects::nonNull)
                 .flatMap(cookies -> Arrays.stream(cookies.split("; *")))
+                .filter(cookie -> !cookie.trim().isEmpty())
                 .distinct()
                 .collect(Collectors.joining("; "));
+    }
+
+    /**
+     * Whether the host of the URL is youtube.com or google.com, with their subdomains: the only
+     * hosts whose cookies the app manages, because the reCAPTCHA challenges it solves happen on
+     * them.
+     *
+     * @param url the url to check
+     * @return whether the url points to one of the cookie hosts
+     */
+    public static boolean isCookieUrl(@Nullable final String url) {
+        if (url == null) {
+            return false;
+        }
+        final HttpUrl parsed = HttpUrl.parse(url);
+        if (parsed == null || !parsed.isHttps()) {
+            return false;
+        }
+        final String host = parsed.host();
+        return isYoutubeHost(host) || isGoogleHost(host);
+    }
+
+    private static boolean isYoutubeHost(@Nullable final String host) {
+        if (host == null) {
+            return false;
+        }
+        final String lower = host.toLowerCase(Locale.ROOT);
+        return lower.equals(YOUTUBE_DOMAIN) || lower.endsWith("." + YOUTUBE_DOMAIN);
+    }
+
+    private static boolean isGoogleHost(@Nullable final String host) {
+        if (host == null) {
+            return false;
+        }
+        final String lower = host.toLowerCase(Locale.ROOT);
+        return lower.equals(GOOGLE_DOMAIN) || lower.endsWith("." + GOOGLE_DOMAIN);
     }
 
     public String getCookie(final String key) {

@@ -1,0 +1,91 @@
+/*
+ * SPDX-FileCopyrightText: 2024 NewPipe contributors <https://newpipe.net>
+ * SPDX-FileCopyrightText: 2026 NewPipe e.V. <https://newpipe-ev.de>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package org.cleanpipe.shared.theme
+
+import androidx.compose.ui.graphics.Color
+
+val logoBackground = Color(0xFFFF0033)
+
+// Neutral, YouTube-like palette shared with the Android view themes (app/src/main/res/values/colors.xml).
+// The accent is red by default and swapped for the user's accent choice in Theme.kt.
+val accentRed = Color(0xFFFF0033)
+val accentBlue = Color(0xFF2167D8)
+val accentTeal = Color(0xFF00796B)
+val accentViolet = Color(0xFF5E35B1)
+val accentAmber = Color(0xFFA65E00)
+
+val primaryLight = accentRed
+val onPrimaryLight = Color(0xFFFFFFFF)
+val primaryContainerLight = Color(0xFFFFDADC)
+val onPrimaryContainerLight = Color(0xFF40000A)
+val secondaryLight = Color(0xFF606060)
+val onSecondaryLight = Color(0xFFFFFFFF)
+val secondaryContainerLight = Color(0xFFF2F2F2)
+val onSecondaryContainerLight = Color(0xFF0F0F0F)
+val tertiaryLight = Color(0xFF065FD4)
+val onTertiaryLight = Color(0xFFFFFFFF)
+val tertiaryContainerLight = Color(0xFFDEF1FF)
+val onTertiaryContainerLight = Color(0xFF001D35)
+val errorLight = Color(0xFFCC0000)
+val onErrorLight = Color(0xFFFFFFFF)
+val errorContainerLight = Color(0xFFFFDAD6)
+val onErrorContainerLight = Color(0xFF410002)
+val backgroundLight = Color(0xFFFFFFFF)
+val onBackgroundLight = Color(0xFF0F0F0F)
+val surfaceLight = Color(0xFFFFFFFF)
+val onSurfaceLight = Color(0xFF0F0F0F)
+val surfaceVariantLight = Color(0xFFF2F2F2)
+val onSurfaceVariantLight = Color(0xFF606060)
+val outlineLight = Color(0xFFCCCCCC)
+val outlineVariantLight = Color(0xFFE5E5E5)
+val scrimLight = Color(0xFF000000)
+val inverseSurfaceLight = Color(0xFF212121)
+val inverseOnSurfaceLight = Color(0xFFF1F1F1)
+val inversePrimaryLight = Color(0xFFFF4E6A)
+val surfaceDimLight = Color(0xFFE5E5E5)
+val surfaceBrightLight = Color(0xFFFFFFFF)
+val surfaceContainerLowestLight = Color(0xFFFFFFFF)
+val surfaceContainerLowLight = Color(0xFFFFFFFF)
+val surfaceContainerLight = Color(0xFFF2F2F2)
+val surfaceContainerHighLight = Color(0xFFF2F2F2)
+val surfaceContainerHighestLight = Color(0xFFE5E5E5)
+
+val primaryDark = accentRed
+val onPrimaryDark = Color(0xFFFFFFFF)
+val primaryContainerDark = Color(0xFF5C0012)
+val onPrimaryContainerDark = Color(0xFFFFDADC)
+val secondaryDark = Color(0xFFAAAAAA)
+val onSecondaryDark = Color(0xFF0F0F0F)
+val secondaryContainerDark = Color(0xFF272727)
+val onSecondaryContainerDark = Color(0xFFF1F1F1)
+val tertiaryDark = Color(0xFF3EA6FF)
+val onTertiaryDark = Color(0xFF0F0F0F)
+val tertiaryContainerDark = Color(0xFF263850)
+val onTertiaryContainerDark = Color(0xFFDEF1FF)
+val errorDark = Color(0xFFFF6E6E)
+val onErrorDark = Color(0xFF0F0F0F)
+val errorContainerDark = Color(0xFF93000A)
+val onErrorContainerDark = Color(0xFFFFDAD6)
+val backgroundDark = Color(0xFF0F0F0F)
+val onBackgroundDark = Color(0xFFF1F1F1)
+val surfaceDark = Color(0xFF0F0F0F)
+val onSurfaceDark = Color(0xFFF1F1F1)
+val surfaceVariantDark = Color(0xFF272727)
+val onSurfaceVariantDark = Color(0xFFAAAAAA)
+val outlineDark = Color(0xFF3F3F3F)
+val outlineVariantDark = Color(0xFF272727)
+val scrimDark = Color(0xFF000000)
+val inverseSurfaceDark = Color(0xFFF1F1F1)
+val inverseOnSurfaceDark = Color(0xFF0F0F0F)
+val inversePrimaryDark = Color(0xFFCC0029)
+val surfaceDimDark = Color(0xFF0F0F0F)
+val surfaceBrightDark = Color(0xFF3F3F3F)
+val surfaceContainerLowestDark = Color(0xFF0A0A0A)
+val surfaceContainerLowDark = Color(0xFF0F0F0F)
+val surfaceContainerDark = Color(0xFF1F1F1F)
+val surfaceContainerHighDark = Color(0xFF272727)
+val surfaceContainerHighestDark = Color(0xFF3F3F3F)

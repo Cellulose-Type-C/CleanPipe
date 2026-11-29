@@ -1,38 +1,48 @@
-name: "Build unsigned release APK on master"
+name: Build Release Artifacts
 
 on:
   workflow_dispatch:
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 'master'
+          path: CleanPipe
+
+      - name: Checkout CleanPipeExtractor (if sibling repo exists)
+        continue-on-error: true
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.repository_owner }}/CleanPipeExtractor
+          path: CleanPipeExtractor
 
       - uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'gradle'
+          distribution: temurin
+          java-version: 21
+          cache: gradle
 
-      - name: "Build release APK"
-        run: ./gradlew assembleRelease --stacktrace
+      - name: Build release APK and Linux .deb
+        working-directory: CleanPipe
+        run: ./gradlew :app:assembleRelease :desktopApp:packageDeb --stacktrace
 
-      - name: "Rename APK"
+      - name: Rename release APK
+        working-directory: CleanPipe
         run: |
-          VERSION_NAME="$(jq -r ".elements[0].versionName" "app/build/outputs/apk/release/output-metadata.json")"
+          VERSION_NAME="$(jq -r '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)"
           echo "Version name: $VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
-          echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          cat "app/build/outputs/apk/release/output-metadata.json" >> "$GITHUB_STEP_SUMMARY"
-          echo >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          # assume there is only one APK in that folder
-          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/NewPipe_v$VERSION_NAME.apk"
+          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/CleanPipe_v${VERSION_NAME}.apk"
 
-      - name: "Upload APK"
+      - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: app
-          path: app/build/outputs/apk/release/*.apk
+          name: cleanpipe-android-apk
+          path: CleanPipe/app/build/outputs/apk/release/*.apk
+
+      - name: Upload Linux .deb
+        uses: actions/upload-artifact@v7
+        with:
+          name: cleanpipe-linux-deb
+          path: CleanPipe/desktopApp/build/compose/binaries/main/deb/*.deb

@@ -5,6 +5,7 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.rx3.await
 import org.schabi.newpipe.NewPipeDatabase
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.database.stream.model.StreamEntity
@@ -122,11 +123,11 @@ class SubscriptionManager(context: Context) {
         subscriptionTable.delete(subscriptionEntity)
     }
 
-    /**
-     * Fetches the list of videos for the provided channel and saves them in the database, so that
-     * they will be considered as "old"/"already seen" streams and the user will never be notified
-     * about any one of them.
-     */
+    /** Compatibility for the coroutine repository until feed seen-state moves to its own API. */
+    suspend fun rememberAllStreamsForMigration(serviceId: Int, url: String) {
+        subscriptionTable.findOne(serviceId, url)?.let { rememberAllStreams(it).await() }
+    }
+
     private fun rememberAllStreams(subscription: SubscriptionEntity): Completable {
         return ExtractorHelper.getChannelInfo(subscription.serviceId, subscription.url, false)
             .flatMap { info ->

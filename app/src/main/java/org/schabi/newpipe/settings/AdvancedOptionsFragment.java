@@ -3,8 +3,8 @@ package org.schabi.newpipe.settings;
 import android.os.Bundle;
 
 /**
- * Less-used options: content toggles, the feed engine, and options of the external and
- * background/popup players.
+ * Power-user and low-level options: external player integration, link-open actions,
+ * hardware media button handling, and ExoPlayer settings.
  */
 public class AdvancedOptionsFragment extends BasePreferenceFragment {
     @Override

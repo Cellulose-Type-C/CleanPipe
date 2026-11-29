@@ -199,6 +199,45 @@ public final class SettingMigrations {
         }
     };
 
+    private static final Migration MIGRATION_10_11 = new Migration(10, 11) {
+        @Override
+        protected void migrate(@NonNull final Context context) {
+            // Strict local filtering is now the default so changing Default content country
+            // filters out foreign channels consistently.
+            final String modeKey = context.getString(R.string.country_filter_mode_key);
+            final String preferKey = context.getString(R.string.country_filter_mode_prefer_key);
+            if (preferKey.equals(sp.getString(modeKey, ""))) {
+                sp.edit()
+                        .putString(modeKey,
+                                context.getString(R.string.country_filter_mode_strict_key))
+                        .apply();
+            }
+        }
+    };
+
+    private static final Migration MIGRATION_11_12 = new Migration(11, 12) {
+        @Override
+        protected void migrate(@NonNull final Context context) {
+            // Ensure existing installs enable the quick country picker and default to strict
+            // local filtering if still on the legacy "prefer" default.
+            final String pickerKey = context.getString(R.string.country_picker_enabled_key);
+            final String modeKey = context.getString(R.string.country_filter_mode_key);
+            final String preferKey = context.getString(R.string.country_filter_mode_prefer_key);
+            final SharedPreferences.Editor editor = sp.edit()
+                    .putBoolean(pickerKey, true);
+            if (preferKey.equals(sp.getString(modeKey, ""))) {
+                editor.putString(modeKey,
+                        context.getString(R.string.country_filter_mode_strict_key));
+            }
+            editor.apply();
+            // Purge poisoned channel country cache entries stored on earlier lookup timeouts.
+            context.getSharedPreferences("channel_country_cache", Context.MODE_PRIVATE)
+                    .edit()
+                    .clear()
+                    .apply();
+        }
+    };
+
     /**
      * List of all implemented migrations.
      * <p>
@@ -216,12 +255,14 @@ public final class SettingMigrations {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
+            MIGRATION_10_11,
+            MIGRATION_11_12,
     };
 
     /**
      * Version number for preferences. Must be incremented every time a migration is necessary.
      */
-    private static final int VERSION = 10;
+    private static final int VERSION = 12;
 
 
     static void runMigrationsIfNeeded(@NonNull final Context context) {

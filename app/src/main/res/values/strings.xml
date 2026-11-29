@@ -52,6 +52,8 @@
     <string name="show_subscriptions_on_home_summary">Add subscriptions to the Home page</string>
     <string name="homeplays_setting_title">Homeplays</string>
     <string name="homeplays_setting_summary">A Home feed based on topics you choose</string>
+    <string name="home_feed_adaptive_title">Adapt to what you watch</string>
+    <string name="home_feed_adaptive_summary">Personalize the Home feed based on your watch history without using chosen topics</string>
     <string name="tab_choose">Choose Tab</string>
     <string name="controls_background_title">Background</string>
     <string name="controls_popup_title">Popup</string>
@@ -109,7 +111,7 @@
     <string name="accent_red_title">Red</string>
     <string name="bottom_nav_home">Home</string>
     <string name="bottom_nav_explore">Explore</string>
-    <string name="bottom_nav_up_next">Up next</string>
+    <string name="bottom_nav_play_mode">PM</string>
     <string name="bottom_nav_library">Library</string>
     <string name="detail_up_next">Up next</string>
     <string name="detail_comments_card_hint">See what people are saying</string>
@@ -895,6 +897,7 @@
     <string name="show_channel_tabs_summary">What tabs are shown on the channel pages</string>
     <string name="open_play_queue">Open play queue</string>
     <string name="play_mode">Play Mode</string>
+    <string name="play_mode_close">Close Play mode</string>
     <string name="play_mode_summary">Play videos in the background and keep your queue between sessions</string>
     <string name="play_mode_empty">Open a playlist or start Play Mode from a video. Your queue is saved automatically.</string>
     <string name="play_mode_open_playlist">Open Playlist</string>
@@ -973,4 +976,25 @@
     <string name="api23_requirement_dialog_title">CleanPipe is dropping support for Android 5</string>
     <string name="api23_requirement_dialog_message">Unfortunately CleanPipe depends on a few libraries that dropped support for Android 5.0 and 5.1. The next CleanPipe release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
     <string name="api23_requirement_dialog_blogpost">Blogpost</string>
+    <string name="country_system_default">System default (%1$s)</string>
+    <string name="country_accuracy_category_title">Location accuracy &amp; country changer</string>
+    <string name="country_picker_enabled_title">Show quick country changer</string>
+    <string name="country_picker_enabled_summary">Show a quick country selector button on Home, Explore, and Search</string>
+    <string name="country_filter_mode_title">Location accuracy mode</string>
+    <string name="country_filter_mode_standard_title">Standard (YouTube region only)</string>
+    <string name="country_filter_mode_prefer_title">Prefer local channels</string>
+    <string name="country_filter_mode_strict_title">Strict (selected country only)</string>
+    <string name="country_match_language_title">Match language &amp; timezone signals</string>
+    <string name="country_match_language_summary">Align search suggestions and timezone offset with the selected content country</string>
+    <string name="country_anonymous_search_title">Neutral country search</string>
+    <string name="country_anonymous_search_summary">Avoid sending personal Google account cookies during search so account history does not override country results</string>
+    <string name="settings_category_language_region_title">Language &amp; region</string>
+    <string name="settings_category_browsing_title">Watch page, channels &amp; search</string>
+    <string name="settings_category_autoplay_queue_title">Autoplay &amp; queue</string>
+    <string name="settings_category_storage_data_title">Downloads, history &amp; data</string>
+    <string name="settings_category_external_players_title">External players &amp; link opening</string>
+    <string name="settings_category_player_engine_title">Engine &amp; hardware</string>
+    <string name="settings_category_theme_title">Theme</string>
+    <string name="settings_category_thumbnails_layout_title">Thumbnails &amp; layout</string>
+    <string name="settings_advanced_summary_clean">External players, link actions, hardware media buttons, and ExoPlayer</string>
 </resources>

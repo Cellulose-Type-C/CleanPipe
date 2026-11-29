@@ -31,6 +31,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
+import androidx.core.content.IntentCompat;
 import androidx.core.math.MathUtils;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
@@ -921,11 +922,11 @@ public class RouterActivity extends AppCompatActivity {
                 return;
             }
 
-            final Serializable serializable = intent.getSerializableExtra(KEY_CHOICE);
-            if (!(serializable instanceof Choice)) {
+            final Choice playerChoice =
+                    IntentCompat.getSerializableExtra(intent, KEY_CHOICE, Choice.class);
+            if (playerChoice == null) {
                 return;
             }
-            final Choice playerChoice = (Choice) serializable;
             handleChoice(playerChoice);
         }
 

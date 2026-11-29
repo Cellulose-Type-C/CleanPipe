@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,19 +21,26 @@ import org.cleanpipe.search.SearchHistoryGateway
 import org.cleanpipe.search.SearchHost
 import org.cleanpipe.search.SearchPreferences
 import org.cleanpipe.search.SearchTheme
+import org.cleanpipe.ui.CountryFilterMode
+import org.cleanpipe.ui.CountryFilterResult
+import org.cleanpipe.ui.CountryLocationController
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.subscription.SubscriptionEntity
 import org.schabi.newpipe.error.ReCaptchaActivity
+import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.local.history.HistoryRecordManager
 import org.schabi.newpipe.local.subscription.SubscriptionManager
+import org.schabi.newpipe.localization.ChannelCountryResolver
+import org.schabi.newpipe.localization.CountryLocationManager
 import org.schabi.newpipe.newui.AppVideoActions
 import org.schabi.newpipe.settings.NewPipeSettings
 import org.schabi.newpipe.util.NavigationHelper
@@ -51,7 +59,61 @@ class AppSearchHost(context: Context) : SearchHost {
     override val preferences: SearchPreferences = Preferences(app)
     override val history: SearchHistoryGateway = History(app)
     override val subscriptions: ChannelSubscriptions = Subscriptions(app)
+    override val country: CountryLocationController = CountryLocationManager.getInstance(app)
     override val videoActions: VideoActions = AppVideoActions(app)
+
+    override suspend fun filterResultsForCountry(
+        serviceId: Int,
+        query: String,
+        contentFilter: String?,
+        items: List<InfoItem>
+    ): CountryFilterResult<InfoItem> = withContext(Dispatchers.IO) {
+        val state = country.countryState.value
+        if (state.mode == CountryFilterMode.STANDARD) {
+            return@withContext CountryFilterResult(items)
+        }
+        val resolver = ChannelCountryResolver.getInstance(app)
+        val initial = resolver.filterAndRankSearchItems(items, state.effectiveCode, state.mode)
+        val needsSupplement = initial.items.size < MIN_LOCAL_SEARCH_RESULTS ||
+            initial.verifiedCount < MIN_LOCAL_SEARCH_RESULTS
+        if (!needsSupplement) {
+            return@withContext initial
+        }
+
+        val qualifiers = ChannelCountryResolver.searchQualifiersFor(state.effectiveCode, state.displayName)
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isEmpty() || qualifiers.any { trimmedQuery.contains(it, ignoreCase = true) }) {
+            return@withContext initial
+        }
+
+        val service = runCatching { NewPipe.getService(serviceId) }.getOrNull() ?: return@withContext initial
+        var merged = items
+        for (qualifier in qualifiers.take(MAX_COUNTRY_SUPPLEMENTS)) {
+            val qualifiedQuery = "$trimmedQuery $qualifier"
+            val extra = try {
+                val qh = service.searchQHFactory.fromQuery(qualifiedQuery, listOfNotNull(contentFilter), "")
+                SearchInfo.getInfo(service, qh).relatedItems.orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (extra.isNotEmpty()) {
+                merged = (merged + extra).distinctBy { "${it.infoType}:${it.url}" }
+                val check = resolver.filterAndRankSearchItems(merged, state.effectiveCode, state.mode)
+                if (check.items.size >= MIN_LOCAL_SEARCH_RESULTS && check.verifiedCount >= MIN_LOCAL_SEARCH_RESULTS) {
+                    return@withContext check
+                }
+            }
+        }
+        if (merged === items) initial else resolver.filterAndRankSearchItems(merged, state.effectiveCode, state.mode)
+    }
+
+    override suspend fun filterResultsForCountry(items: List<InfoItem>): CountryFilterResult<InfoItem> {
+        val state = country.countryState.value
+        return ChannelCountryResolver.getInstance(app)
+            .filterAndRankSearchItems(items, state.effectiveCode, state.mode)
+    }
 
     override fun openVideo(context: Context, item: StreamInfoItem) {
         NavigationHelper.openVideoPage(context, item)
@@ -177,5 +239,10 @@ class AppSearchHost(context: Context) : SearchHost {
         override suspend fun unsubscribe(serviceId: Int, channelUrl: String) {
             withContext(Dispatchers.IO) { manager.subscriptionTable().deleteSubscription(serviceId, channelUrl) }
         }
+    }
+
+    private companion object {
+        const val MIN_LOCAL_SEARCH_RESULTS = 5
+        const val MAX_COUNTRY_SUPPLEMENTS = 2
     }
 }

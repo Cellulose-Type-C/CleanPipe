@@ -13,4 +13,5 @@ const val NEWPIPE_VERSION_CODE = 1015
 const val NEWPIPE_VERSION_NAME = "0.1.0"
 
 const val NEWPIPE_APPLICATION_ID_OLD = "org.schabi.newpipe"
-const val NEWPIPE_APPLICATION_ID_NEW = "net.newpipe.app"
+const val CLEANPIPE_SHARED_PACKAGE = "org.cleanpipe.shared"
+const val CLEANPIPE_APPLICATION_ID = "org.cleanpipe.app"

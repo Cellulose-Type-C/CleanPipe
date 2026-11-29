@@ -22,11 +22,6 @@ public class LocalPlaylistItemHolder extends PlaylistItemHolder {
         super(infoItemBuilder, parent);
     }
 
-    LocalPlaylistItemHolder(final LocalItemBuilder infoItemBuilder, final int layoutId,
-                            final ViewGroup parent) {
-        super(infoItemBuilder, layoutId, parent);
-    }
-
     @Override
     public void updateFromItem(final LocalItem localItem,
                                final HistoryRecordManager historyRecordManager,

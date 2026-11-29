@@ -82,8 +82,10 @@ class LovedVideosStore private constructor(context: Context) : LovedVideos {
     override suspend fun remove(video: VideoItem) = withContext(Dispatchers.IO) {
         val playlistId = findPlaylistId() ?: return@withContext
         val entries = local.getPlaylistStreams(playlistId).firstOrError().await()
-        if (entries.none { it.joinIndex.toLong() == video.localId }) return@withContext
-        updateEntries(playlistId, entries.filterNot { it.joinIndex.toLong() == video.localId }.map { it.streamId })
+        // Match by url, not by the row's position: a love toggle renumbers every row, so a
+        // position captured when the menu opened can point at the wrong video by now.
+        if (entries.none { it.streamEntity.url == video.url }) return@withContext
+        updateEntries(playlistId, entries.filterNot { it.streamEntity.url == video.url }.map { it.streamId })
     }
 
     override suspend fun clear() = withContext(Dispatchers.IO) {
@@ -104,13 +106,13 @@ class LovedVideosStore private constructor(context: Context) : LovedVideos {
         }
     }
 
-    /** Observes [url] for [PlayModeActivity], which is written in Java. */
+    /** Observes [url] for [org.schabi.newpipe.player.PlayModeActivity]. */
     fun observeIsLoved(url: String): Flowable<Boolean> = isLoved(url)
         .asFlowable()
         .onBackpressureLatest()
         .subscribeOn(Schedulers.io())
 
-    /** Toggles [item] for [PlayModeActivity]; the result is whether it is loved afterwards. */
+    /** Toggles [item] for [org.schabi.newpipe.player.PlayModeActivity]; returns the new state. */
     fun toggleRx(item: PlayQueueItem): Single<Boolean> = rxSingle(Dispatchers.IO) {
         toggle(StreamEntity(item))
     }

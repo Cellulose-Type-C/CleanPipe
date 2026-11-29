@@ -44,9 +44,15 @@ val localProperties = java.util.Properties().apply {
         file.inputStream().use { load(it) }
     }
 }
-val extractorDir = settingsDir.resolve(
-    localProperties.getProperty("newpipe.extractor.dir") ?: "../NewPipeExtractor"
-)
+val configuredExtractorPath = localProperties.getProperty("newpipe.extractor.dir")
+val extractorDir = if (configuredExtractorPath != null) {
+    settingsDir.resolve(configuredExtractorPath)
+} else {
+    listOf("../CleanPipeExtractor", "../CleanPipeExtractor-WEB-SAFARI", "../NewPipeExtractor")
+        .map { settingsDir.resolve(it) }
+        .firstOrNull { it.isDirectory }
+        ?: settingsDir.resolve("../CleanPipeExtractor")
+}
 if (extractorDir.isDirectory) {
     includeBuild(extractorDir) {
         dependencySubstitution {

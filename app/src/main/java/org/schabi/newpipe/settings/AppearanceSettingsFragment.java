@@ -9,6 +9,10 @@ import androidx.preference.Preference;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.util.Constants;
 import org.schabi.newpipe.util.ThemeHelper;
+import org.schabi.newpipe.util.image.ImageStrategy;
+import org.schabi.newpipe.util.image.PreferredImageQuality;
+
+import coil3.SingletonImageLoader;
 
 public class AppearanceSettingsFragment extends BasePreferenceFragment {
 
@@ -61,6 +65,24 @@ public class AppearanceSettingsFragment extends BasePreferenceFragment {
             }
             return false;
         });
+
+        setupImageQualityPref();
+    }
+
+    private void setupImageQualityPref() {
+        requirePreference(R.string.image_quality_key).setOnPreferenceChangeListener(
+                (preference, newValue) -> {
+                    ImageStrategy.setPreferredImageQuality(PreferredImageQuality
+                            .fromPreferenceKey(requireContext(), (String) newValue));
+                    final var loader = SingletonImageLoader.get(preference.getContext());
+                    loader.getMemoryCache().clear();
+                    loader.getDiskCache().clear();
+                    Toast.makeText(preference.getContext(),
+                                    R.string.thumbnail_cache_wipe_complete_notice,
+                                    Toast.LENGTH_SHORT)
+                            .show();
+                    return true;
+                });
     }
 
     private void applyThemeChange(final String beginningThemeKey,

@@ -48,6 +48,16 @@ public class PlayQueueItem implements Serializable {
         }
     }
 
+    /**
+     * Public bridge for a Media3 queue item; does not couple the engine to the legacy queue.
+     *
+     * @param item the extractor item to wrap
+     * @return a legacy queue item backed by {@code item}
+     */
+    public static PlayQueueItem fromPublicItem(@NonNull final StreamInfoItem item) {
+        return new PlayQueueItem(item);
+    }
+
     PlayQueueItem(@NonNull final StreamInfoItem item) {
         this(item.getName(), item.getUrl(), item.getServiceId(), item.getDuration(),
                 item.getThumbnails(), item.getUploaderName(),

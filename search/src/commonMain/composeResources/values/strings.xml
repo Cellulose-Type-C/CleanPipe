@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Top bar -->
+    <string name="sp_hint">Search YouTube</string>
+    <string name="sp_back">Back</string>
+    <string name="sp_clear">Clear</string>
+    <string name="sp_voice_search">Voice search</string>
+    <string name="sp_edit_search">Edit search</string>
+
+    <!-- Suggestions -->
+    <string name="sp_recent_searches">Recent searches</string>
+    <string name="sp_clear_all">Clear all</string>
+    <string name="sp_swipe_hint">Swipe an entry sideways to remove it from your history.</string>
+    <string name="sp_use_query">Use %1$s in the search box</string>
+    <string name="sp_clear_history_title">Clear search history?</string>
+    <string name="sp_clear_history_body">All your recent searches will be removed.</string>
+    <string name="sp_cancel">Cancel</string>
+
+    <!-- Filters -->
+    <string name="sp_filters">Filters</string>
+    <string name="sp_filter_type">Type</string>
+    <string name="sp_filter_music">YouTube Music</string>
+    <string name="sp_filter_all">All</string>
+    <string name="sp_filter_videos">Videos</string>
+    <string name="sp_filter_channels">Channels</string>
+    <string name="sp_filter_playlists">Playlists</string>
+    <string name="sp_filter_music_songs">Songs</string>
+    <string name="sp_filter_music_videos">Music videos</string>
+    <string name="sp_filter_music_albums">Albums</string>
+    <string name="sp_filter_music_playlists">Music playlists</string>
+    <string name="sp_filter_music_artists">Artists</string>
+    <string name="sp_reset">Reset</string>
+    <string name="sp_show_results">Show results</string>
+    <string name="sp_close_filters">Close filters</string>
+
+    <!-- Result rows -->
+    <string name="sp_views">%1$s views</string>
+    <string name="sp_watching">%1$s watching</string>
+    <string name="sp_subscribers">%1$s subscribers</string>
+    <string name="sp_videos_count">%1$s videos</string>
+    <string name="sp_live">LIVE</string>
+    <string name="sp_shorts">Shorts</string>
+    <string name="sp_playlist">Playlist</string>
+    <string name="sp_subscribe">Subscribe</string>
+    <string name="sp_subscribed">Subscribed</string>
+    <string name="sp_more_options">More options</string>
+    <string name="sp_verified">Verified</string>
+
+    <!-- Spelling -->
+    <string name="sp_did_you_mean">Did you mean %1$s?</string>
+    <string name="sp_showing_results_for">Showing results for %1$s</string>
+
+    <!-- Empty and error states -->
+    <string name="sp_no_results_title">No results for “%1$s”</string>
+    <string name="sp_no_results_body">Check the spelling or try different keywords.</string>
+    <string name="sp_clear_filters">Clear filters</string>
+    <string name="sp_load_failed">Couldn\'t load results</string>
+    <string name="sp_load_more_failed">Couldn\'t load more results</string>
+    <string name="sp_retry">Retry</string>
+
+    <!-- Country filtering -->
+    <plurals name="sp_country_filtered">
+        <item quantity="one">Filtered to %1$s (%2$d from another region hidden)</item>
+        <item quantity="other">Filtered to %1$s (%2$d from other regions hidden)</item>
+    </plurals>
+    <string name="sp_country_relax">Show all</string>
+</resources>

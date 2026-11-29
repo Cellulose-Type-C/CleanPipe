@@ -49,7 +49,7 @@ configure<ApplicationExtension> {
     namespace = NEWPIPE_APPLICATION_ID_OLD
 
     defaultConfig {
-        applicationId = NEWPIPE_APPLICATION_ID_OLD
+        applicationId = CLEANPIPE_APPLICATION_ID
         resValue("string", "app_name", "CleanPipe")
         minSdk {
             version = release(NEWPIPE_VERSION_SDK_MIN)
@@ -271,6 +271,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.localbroadcastmanager)
     implementation(libs.androidx.media)
+    implementation(libs.androidx.media3.common)
     implementation(libs.androidx.preference)
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.room.runtime)
@@ -320,6 +321,7 @@ dependencies {
 
     // Image loading
     implementation(libs.coil.compose)
+    implementation(libs.squareup.okio)
     implementation(libs.coil.network.okhttp)
 
     // Markdown library for Android
@@ -348,8 +350,6 @@ dependencies {
     debugImplementation(libs.squareup.leakcanary.plumber)
     debugImplementation(libs.squareup.leakcanary.core)
     // Debug bridge for Android
-    debugImplementation(libs.facebook.stetho.core)
-    debugImplementation(libs.facebook.stetho.okhttp3)
 
     // Testing
     testImplementation(libs.junit)

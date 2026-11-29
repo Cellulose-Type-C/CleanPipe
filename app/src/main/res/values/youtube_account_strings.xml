@@ -6,6 +6,7 @@
     <string name="youtube_account_sign_out">Sign out</string>
     <string name="youtube_account_not_now">Not now</string>
     <string name="youtube_account_continue">Continue</string>
+    <string name="youtube_account_continue_countdown">Continue (%1$d)</string>
     <string name="youtube_account_try_again">Try again</string>
     <string name="youtube_account_close">Close</string>
     <string name="youtube_account_checking">Checking the account…</string>
@@ -18,7 +19,7 @@
     <string name="youtube_account_about_title">What signing in does</string>
     <string name="youtube_account_about_summary">Signing in is optional. It lets the app show what YouTube only shows to signed in users, such as the results of searches which are hidden behind an age confirmation. The app signs in like a web browser does, and keeps the session encrypted on this device only. It is sent to YouTube and to no one else.\n\nGoogle can restrict accounts which are used with apps which are not its own. If that matters to you, use an account which you do not mind losing.</string>
     <string name="youtube_account_warning_title">Before you sign in</string>
-    <string name="youtube_account_warning_message">Google can restrict accounts which are used with apps which are not its own. Consider using an account which you do not mind losing.\n\nYou sign in on the page of Google. The app never sees your password, only the session which results from it, which it keeps encrypted on this device.</string>
+    <string name="youtube_account_warning_message">Please remember that login support exists so you can watch age-restricted videos and bypass IP bans or VPN blocks. It is strongly recommended NOT to use this daily, as it carries the risk of violating Google\'s Terms of Service and getting banned (the severity of any ban depends on Google\'s own decision), and Google can easily track you. To learn more, read <a href="https://policies.google.com/terms">Google\'s Terms of Service</a>.\n\nYou sign in on Google\'s page. The app never sees your password, only the session which results from it, which it keeps encrypted on this device.</string>
     <string name="youtube_account_signed_in_toast">Signed in</string>
     <string name="youtube_account_signed_in_as_toast">Signed in as %1$s</string>
     <string name="youtube_account_signed_out_toast">Signed out</string>

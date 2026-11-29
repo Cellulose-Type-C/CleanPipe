@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CleanPipe is an open-source, YouTube-only Android client based on NewPipe, rebuilt with Kotlin, Jetpack Compose, and Media3.">
+  <title>CleanPipe — Project overview</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./"><img src="assets/logo.svg" width="36" height="36" alt="">CleanPipe</a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#technology">Technology</a>
+        <a href="#build">Build</a>
+        <a href="#status">Development status</a>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Switch to light theme">Light theme</button>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <section class="intro" id="about">
+      <img src="assets/logo.svg" width="72" height="72" alt="CleanPipe logo">
+      <p class="version">Version 0.1.0 · WEB-SAFARI experiment · Beta</p>
+      <h1>CleanPipe</h1>
+      <p class="lead">A YouTube-only Android client based on NewPipe, rebuilt with Kotlin and Jetpack Compose. No ads, no tracking, and no Google account required.</p>
+      <dl class="project-facts">
+        <div><dt>Platform</dt><dd>Android 10+ (API 29)</dd></div>
+        <div><dt>License</dt><dd>GPLv3 or later</dd></div>
+        <div><dt>Services</dt><dd>YouTube only</dd></div>
+        <div><dt>Distribution</dt><dd>Build from source</dd></div>
+      </dl>
+    </section>
+
+    <section id="overview">
+      <h2>About the project</h2>
+      <p>CleanPipe is a fork of <a href="https://github.com/TeamNewPipe/NewPipe" target="_blank" rel="noopener noreferrer">NewPipe</a> focused exclusively on YouTube. New screens are written in Kotlin and Jetpack Compose, replacing the legacy Java/XML interface one screen at a time.</p>
+      <p>The app uses a separate CleanPipe Extractor library to communicate with YouTube. It does not require Google Play Services. Signing in is optional and is used only for age-restricted content and bot checks.</p>
+      <p>The interface has four main tabs: Home, Explore, Subscriptions, and Library. Downloads, Settings, and About are accessible from Library.</p>
+    </section>
+
+    <section id="features">
+      <h2>Features</h2>
+      <div class="feature-list">
+        <article><h3>Video playback</h3><p>Resolutions up to 4K, quality selection, playback speed, subtitles, resume, and autoplay next.</p></article>
+        <article><h3>Mini player</h3><p>Collapse the video page into a floating mini player while browsing. Tap to expand or swipe to dismiss.</p></article>
+        <article><h3>Play mode, background, and popup</h3><p>Play mode provides audio-only playback while using other apps or with the screen off. Popup mode opens a floating picture-in-picture player. These features currently use the legacy ExoPlayer 2.19 player and are planned for migration to Media3.</p></article>
+        <article><h3>Subscriptions</h3><p>Follow channels without an account, create channel groups, browse group feeds, and receive new-upload notifications.</p></article>
+        <article><h3>Search and comments</h3><p>Search videos, channels, and playlists with suggestions and filters. Read threaded comments with collapsible replies.</p></article>
+        <article><h3>Library and downloads</h3><p>Manage watch history, Watch Later, local playlists, and downloaded video, audio, and subtitles.</p></article>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <h2>Screenshots</h2>
+    </section>
+
+    <section id="light-app">
+      <h2>Light app</h2>
+    </section>
+
+    <section id="technology">
+      <h2>Technology</h2>
+      <div class="two-columns">
+        <div>
+          <h3>Application</h3>
+          <ul>
+            <li>Kotlin and Jetpack Compose for new code</li>
+            <li>Media3 1.11.1 for the new player</li>
+            <li>Room for local storage</li>
+            <li>OkHttp for networking</li>
+            <li>Kotlin Coroutines and Flow</li>
+            <li>Separate Gradle modules for major screens</li>
+          </ul>
+        </div>
+        <div>
+          <h3>CleanPipe Extractor</h3>
+          <ul>
+            <li>YouTube-focused NewPipeExtractor fork</li>
+            <li>Fallback chain of YouTube clients</li>
+            <li>Optional account and YouTube Studio fallback</li>
+            <li>QuickJS player-challenge solver</li>
+            <li>Remote configuration</li>
+            <li>Connection warm-up and network-change handling</li>
+          </ul>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <caption>Application modules</caption>
+          <thead><tr><th scope="col">Module</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>:app</code></td><td>Application shell, settings, and host interfaces</td></tr>
+            <tr><td><code>:videopage</code></td><td>Video page, mini player, playback, and comments</td></tr>
+            <tr><td><code>:search</code></td><td>Search, suggestions, results, and filters</td></tr>
+            <tr><td><code>:home</code></td><td>Subscription feed and Explore</td></tr>
+            <tr><td><code>:subscriptions</code></td><td>Channel subscriptions, groups, and import/export</td></tr>
+            <tr><td><code>:library</code></td><td>History, Watch Later, playlists, and downloads</td></tr>
+            <tr><td><code>:channel</code></td><td>Channel page</td></tr>
+            <tr><td><code>:ui</code></td><td>Shared theme and interface components</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="build">
+      <h2>Build and install</h2>
+      <p>There is no public APK release for this experimental branch. Build it on a machine with the required JDK and Android SDK.</p>
+      <div class="code-heading"><h3>Debug build</h3><button class="copy-button" type="button" data-copy-target="build-command">Copy commands</button></div>
+      <pre id="build-command"><code># Run from the project directory
+./gradlew :app:assembleDebug
+
+# APK output
+app/build/outputs/apk/debug/app-debug.apk
+
+# Install on a connected device
+adb install -r app/build/outputs/apk/debug/app-debug.apk</code></pre>
+      <p class="note">Run one Gradle command at a time. See <code>README.md</code> for sibling CleanPipeExtractor setup and additional build options. Upstream NewPipe releases do not include CleanPipe changes.</p>
+      <p class="copy-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="status">
+      <h2>Development status</h2>
+      <p>CleanPipe is beta software. The following work is still planned or in progress:</p>
+      <ul>
+        <li>Migrate background, popup, and Play mode fully to Media3.</li>
+        <li>Remove the legacy ExoPlayer 2.19 player after migration.</li>
+        <li>Redesign the Settings interface.</li>
+        <li>Finish the Explore interface.</li>
+        <li>Improve cold-start performance.</li>
+        <li>Show the current playback queue in Up Next.</li>
+        <li>Add unit tests for pure playback and formatting logic.</li>
+      </ul>
+    </section>
+
+    <section id="license">
+      <h2>License and attribution</h2>
+      <p>CleanPipe is free software distributed under the <a href="https://www.gnu.org/licenses/gpl-3.0.en.html" target="_blank" rel="noopener noreferrer">GNU General Public License v3</a> or later. It builds on <a href="https://github.com/TeamNewPipe/NewPipe" target="_blank" rel="noopener noreferrer">NewPipe</a> and <a href="https://github.com/TeamNewPipe/NewPipeExtractor" target="_blank" rel="noopener noreferrer">NewPipeExtractor</a>.</p>
+      <p>CleanPipe is an independent project and is not affiliated with Google or YouTube.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container"><span>CleanPipe v0.1.0</span><a href="#about">Back to top</a></div>
+  </footer>
+</body>
+</html>

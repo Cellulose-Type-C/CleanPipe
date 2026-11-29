@@ -8,6 +8,7 @@ import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
 import io.reactivex.rxjava3.core.Flowable
 import io.reactivex.rxjava3.core.Maybe
+import kotlinx.coroutines.flow.Flow
 import org.schabi.newpipe.database.BasicDAO
 
 @Dao
@@ -74,6 +75,12 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @Query("SELECT * FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
     abstract fun getSubscription(serviceId: Int, url: String): Maybe<SubscriptionEntity>
 
+    @Query("SELECT * FROM subscriptions WHERE url = :url AND service_id = :serviceId")
+    abstract fun observeOne(serviceId: Int, url: String): Flow<SubscriptionEntity?>
+
+    @Query("SELECT * FROM subscriptions WHERE url = :url AND service_id = :serviceId LIMIT 1")
+    abstract suspend fun findOne(serviceId: Int, url: String): SubscriptionEntity?
+
     @Query("SELECT * FROM subscriptions WHERE uid = :subscriptionId")
     abstract fun getSubscription(subscriptionId: Long): SubscriptionEntity
 
@@ -82,6 +89,12 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
 
     @Query("DELETE FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
     abstract fun deleteSubscription(serviceId: Int, url: String): Int
+
+    @Query("SELECT uid FROM subscriptions WHERE url = :url AND service_id = :serviceId LIMIT 1")
+    abstract suspend fun findSubscriptionId(serviceId: Int, url: String): Long?
+
+    @Query("UPDATE subscriptions SET notification_mode = :mode WHERE url = :url AND service_id = :serviceId")
+    abstract suspend fun updateNotificationMode(serviceId: Int, url: String, mode: Int): Int
 
     @Query("SELECT uid FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
     internal abstract fun getSubscriptionIdInternal(serviceId: Int, url: String): Long?

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Channel row -->
+    <string name="vp_subscribe">Subscribe</string>
+    <string name="vp_subscribed">Subscribed</string>
+    <string name="vp_subscribers">%1$s subscribers</string>
+    <string name="vp_notifications_on">Turn off new-video notifications</string>
+    <string name="vp_notifications_off">Turn on new-video notifications</string>
+    <string name="vp_notifications_unavailable">Turn on new-video notifications in Settings first</string>
+
+    <!-- Actions -->
+    <string name="vp_like">Like</string>
+    <string name="vp_dislike">Dislike</string>
+    <string name="vp_likes">Likes</string>
+    <string name="vp_dislikes">Dislikes</string>
+    <string name="vp_share">Share</string>
+    <string name="vp_play_mode">Play mode</string>
+    <string name="vp_add_in_queue">Add in the queue</string>
+    <string name="vp_add_to_play_mode_queue">Add to Play Mode queue</string>
+    <string name="vp_added_to_play_mode_queue">Added to Play Mode queue</string>
+    <string name="vp_start_play_mode_first">Start a Play Mode session first</string>
+    <string name="vp_download">Download</string>
+    <string name="vp_save">Save</string>
+    <string name="vp_more">More</string>
+    <string name="vp_open_popup">Play in popup</string>
+    <string name="vp_open_browser">Open in browser</string>
+    <string name="vp_copy_link">Copy link</string>
+    <string name="vp_link_copied">Link copied</string>
+
+    <!-- Info -->
+    <string name="vp_views">%1$s views</string>
+    <string name="vp_watching">%1$s watching</string>
+    <string name="vp_label_views">Views</string>
+    <string name="vp_label_watching">Watching</string>
+    <string name="vp_show_description">Show description</string>
+    <string name="vp_description">Description</string>
+    <string name="vp_chapters">Chapters</string>
+    <string name="vp_no_description">No description</string>
+    <string name="vp_live">LIVE</string>
+
+    <!-- Comments -->
+    <string name="vp_comments">Comments</string>
+    <string name="vp_comments_disabled">Comments are turned off</string>
+    <string name="vp_comments_empty">No comments yet</string>
+    <string name="vp_comments_failed">Couldn\'t load comments</string>
+    <string name="vp_pinned">Pinned</string>
+    <string name="vp_hearted">Hearted by the creator</string>
+    <plurals name="vp_view_replies">
+        <item quantity="one">View %1$d reply</item>
+        <item quantity="other">View %1$d replies</item>
+    </plurals>
+    <string name="vp_view_more_replies">View more replies</string>
+    <plurals name="vp_replies_hidden">
+        <item quantity="one">%1$d reply hidden</item>
+        <item quantity="other">%1$d replies hidden</item>
+    </plurals>
+    <string name="vp_hide_replies">Hide replies</string>
+    <plurals name="vp_show_replies">
+        <item quantity="one">Show %1$d reply</item>
+        <item quantity="other">Show %1$d replies</item>
+    </plurals>
+    <string name="vp_collapse_reply">Collapse reply</string>
+    <string name="vp_expand_reply">Expand reply</string>
+    <string name="vp_fold_replies">Fold replies</string>
+    <string name="vp_unfold_replies">Unfold replies</string>
+    <string name="vp_collapsed">Collapsed</string>
+    <string name="vp_expanded">Expanded</string>
+
+    <!-- Up next -->
+    <string name="vp_up_next">Up next</string>
+    <string name="vp_autoplay">Autoplay</string>
+    <string name="vp_back_to_top">Back to video info</string>
+
+    <!-- Player -->
+    <string name="vp_play">Play</string>
+    <string name="vp_pause">Pause</string>
+    <string name="vp_replay">Replay</string>
+    <string name="vp_seek_back">Back %1$d seconds</string>
+    <string name="vp_seek_forward">Forward %1$d seconds</string>
+    <string name="vp_fullscreen">Fullscreen</string>
+    <string name="vp_exit_fullscreen">Exit fullscreen</string>
+    <string name="vp_subtitles">Subtitles</string>
+    <string name="vp_quality">Quality</string>
+    <string name="vp_auto">Auto</string>
+    <string name="vp_speed">Playback speed</string>
+    <string name="vp_close_menu">Close menu</string>
+    <string name="vp_seek_amount">%1$d seconds</string>
+    <string name="vp_minimize">Close video</string>
+
+    <!-- Errors -->
+    <string name="vp_load_failed">Couldn\'t load this video</string>
+    <string name="vp_playback_failed">Couldn\'t play this video</string>
+    <string name="vp_age_restricted_title">Age-restricted video</string>
+    <string name="vp_age_restricted_message">It is hidden because age-restricted content is switched off in the settings.</string>
+    <string name="vp_retry">Retry</string>
+    <string name="vp_bot_check">YouTube is asking for proof that this isn\'t a bot, which it often does for VPN and shared addresses. Switch the VPN server or turn it off, then retry.</string>
+    <string name="vp_recaptcha_check">YouTube wants you to prove you aren\'t a bot before it serves this video. Solve the check, then retry.</string>
+    <string name="vp_sign_in">Sign in</string>
+    <string name="vp_solve_check">Solve check</string>
+    <string name="vp_close">Close</string>
+</resources>

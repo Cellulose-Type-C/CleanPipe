@@ -1,4 +1,6 @@
 .gradle/
+.gradle-home/
+.zcode/
 local.properties
 .DS_Store
 **/build/
@@ -8,8 +10,13 @@ captures/
 *.iml
 *~
 .weblate
-.kotlin
+.kotlin/
+__pycache__/
+*.pyc
 *.class
+*.hprof
+*.deb
+*.AppImage
 app/debug/
 app/release/
 

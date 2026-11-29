@@ -32,6 +32,7 @@ import org.cleanpipe.ui.downloads.DownloadViews
 import org.cleanpipe.ui.downloads.DownloadsState
 import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.R
+import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.newui.uiTheme
 import org.schabi.newpipe.util.ThemeHelper
 import us.shandian.giga.get.DownloadMission
@@ -157,7 +158,9 @@ class DownloadActivity : AppCompatActivity() {
                 if (action == DownloadAction.RETRY && mission is DownloadMission &&
                     withContext(Dispatchers.IO) { mission.hasInvalidStorage() }
                 ) {
-                    DownloadDialogLauncher.show(this@DownloadActivity, 0, mission.source)
+                    // Resolve the service from the url instead of assuming this fork's only one.
+                    val serviceId = runCatching { NewPipe.getServiceByUrl(mission.source).serviceId }.getOrDefault(0)
+                    DownloadDialogLauncher.show(this@DownloadActivity, serviceId, mission.source)
                     return@launch
                 }
                 when (action) {

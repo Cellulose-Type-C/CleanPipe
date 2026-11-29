@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#0F0F0F"/>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="none" stroke="#272727" stroke-width="2"/>
+  <!-- Clean pipe: a C-shaped pipe elbow -->
+  <path d="M46 22 A16 16 0 1 0 46 42" fill="none" stroke="#F1F1F1" stroke-width="5" stroke-linecap="round"/>
+  <path d="M46 22 A16 16 0 1 0 46 42" fill="none" stroke="#FF0033" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 6 100"/>
+  <!-- Play triangle in the opening -->
+  <path d="M28 26 L42 32 L28 38 Z" fill="#FF0033"/>
+</svg>

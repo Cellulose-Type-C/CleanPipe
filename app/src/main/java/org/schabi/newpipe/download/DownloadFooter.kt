@@ -174,7 +174,10 @@ object DownloadFooter {
                         if (_state.value == next) _state.value = null
                         return
                     }
-                    if (next.phase == FooterPhase.FAILED) return
+                    // A failed download is over, and a paused one could sit forever: stop polling
+                    // and release the service binding; the paused box keeps its Close button and
+                    // the download itself is still in the Downloads page.
+                    if (next.phase == FooterPhase.FAILED || next.phase == FooterPhase.PAUSED) return
                 }
                 delay(POLL_MS)
             }
@@ -205,7 +208,7 @@ object DownloadFooter {
         }
         val paused = !active.running && !active.enqueued
         return DownloadFooterState(
-            FooterPhase.DOWNLOADING,
+            if (paused) FooterPhase.PAUSED else FooterPhase.DOWNLOADING,
             title,
             if (paused) "${app.getString(UiR.string.dl_paused)} · $size" else size,
             progress

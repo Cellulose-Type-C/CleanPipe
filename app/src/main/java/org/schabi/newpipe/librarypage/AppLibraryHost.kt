@@ -167,7 +167,9 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         }
 
         override suspend fun remove(playlistId: Long, video: VideoItem) {
-            keepOnly(playlistId) { it.joinIndex.toLong() != video.localId }
+            // Match by url: the row position captured when the menu opened goes stale if the
+            // playlist shifts in the meantime, and would remove the wrong video.
+            keepOnly(playlistId) { it.streamEntity.url != video.url }
         }
 
         override suspend fun removeWatched(playlistId: Long): Int {
@@ -185,7 +187,8 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         }
 
         override suspend fun setCover(playlistId: Long, video: VideoItem) {
-            val entry = entries(playlistId).firstOrNull { it.joinIndex.toLong() == video.localId } ?: return
+            // Match by url, for the same staleness reason as remove().
+            val entry = entries(playlistId).firstOrNull { it.streamEntity.url == video.url } ?: return
             local.changePlaylistThumbnail(playlistId, entry.streamId, true).awaitSingleOrNull()
         }
 

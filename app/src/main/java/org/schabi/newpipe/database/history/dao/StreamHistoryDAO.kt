@@ -58,4 +58,24 @@ abstract class StreamHistoryDAO : BasicDAO<StreamHistoryEntity> {
         """
     )
     abstract fun getStatistics(): Flowable<MutableList<StreamStatisticsEntry>>
+
+    // Select the latest Play Mode listen timestamp and watch count for streams opened in Play Mode
+    @RewriteQueriesToDropUnusedColumns
+    @Query(
+        """
+        SELECT * FROM streams
+
+        INNER JOIN (
+            SELECT stream_id, MAX(play_mode_access_date) AS latestAccess, SUM(repeat_count) AS watchCount
+            FROM stream_history
+            WHERE play_mode_access_date IS NOT NULL
+            GROUP BY stream_id
+        )
+        ON uid = stream_id
+
+        LEFT JOIN (SELECT stream_id AS stream_id_alias, progress_time FROM stream_state )
+        ON uid = stream_id_alias
+        """
+    )
+    abstract fun getPlayModeStatistics(): Flowable<MutableList<StreamStatisticsEntry>>
 }

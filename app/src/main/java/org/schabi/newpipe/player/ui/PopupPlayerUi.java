@@ -40,7 +40,8 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.PopupPlayerGestureListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.util.DeviceUtils;
+import org.schabi.newpipe.player.playqueue.PlayQueue;
+import org.schabi.newpipe.util.NavigationHelper;
 
 public final class PopupPlayerUi extends VideoPlayerUi {
     private static final String TAG = PopupPlayerUi.class.getSimpleName();
@@ -161,16 +162,43 @@ public final class PopupPlayerUi extends VideoPlayerUi {
     }
 
     @Override
+    protected boolean isMinimalControlsMode() {
+        return true;
+    }
+
+    @Override
+    protected void initListeners() {
+        super.initListeners();
+        binding.playerCloseButton.setOnClickListener(v -> closePopupFromButton());
+        binding.fullScreenButton.setOnClickListener(v -> openInFullscreenFromPopup());
+    }
+
+    @Override
     protected void setupElementsVisibility() {
+        binding.playerCloseButton.setVisibility(View.VISIBLE);
         binding.fullScreenButton.setVisibility(View.VISIBLE);
+        binding.playPauseButton.setVisibility(View.VISIBLE);
         binding.screenRotationButton.setVisibility(View.GONE);
         binding.resizeTextView.setVisibility(View.GONE);
         binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.GONE);
         binding.queueButton.setVisibility(View.GONE);
         binding.segmentsButton.setVisibility(View.GONE);
         binding.moreOptionsButton.setVisibility(View.GONE);
+        binding.qualityTextView.setVisibility(View.GONE);
+        binding.audioTrackTextView.setVisibility(View.GONE);
+        binding.playbackSpeed.setVisibility(View.GONE);
+        binding.captionTextView.setVisibility(View.GONE);
+        binding.playPreviousButton.setVisibility(View.GONE);
+        binding.playNextButton.setVisibility(View.GONE);
+        binding.bottomControls.setVisibility(View.GONE);
+        binding.playerBottomShadow.setVisibility(View.GONE);
         binding.topControls.setOrientation(LinearLayout.HORIZONTAL);
         binding.primaryControls.getLayoutParams().width = WRAP_CONTENT;
+        final LinearLayout.LayoutParams secondaryParams =
+                (LinearLayout.LayoutParams) binding.secondaryControls.getLayoutParams();
+        secondaryParams.width = 0;
+        secondaryParams.weight = 1f;
+        binding.secondaryControls.setLayoutParams(secondaryParams);
         binding.secondaryControls.setAlpha(1.0f);
         binding.secondaryControls.setVisibility(View.VISIBLE);
         binding.secondaryControls.setTranslationY(0);
@@ -178,13 +206,9 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         binding.playWithKodi.setVisibility(View.GONE);
         binding.openInBrowser.setVisibility(View.GONE);
         binding.switchMute.setVisibility(View.GONE);
-        binding.playerCloseButton.setVisibility(View.GONE);
         binding.topControls.bringToFront();
         binding.topControls.setClickable(false);
         binding.topControls.setFocusable(false);
-        binding.bottomControls.bringToFront();
-        // Workaround that UI elements are pushed off screen
-        binding.audioTrackTextView.setMaxWidth(DeviceUtils.dpToPx(48, context));
         super.setupElementsVisibility();
     }
 
@@ -344,6 +368,29 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         animatePopupOverlayAndFinishService();
     }
 
+    private void closePopupFromButton() {
+        if (isPopupClosing) {
+            return;
+        }
+        isPopupClosing = true;
+        player.saveStreamProgressState();
+        removePopupFromView();
+        closeOverlayBinding = null;
+        player.getService().destroyPlayerAndStopService();
+    }
+
+    private void openInFullscreenFromPopup() {
+        if (isPopupClosing) {
+            return;
+        }
+        player.setRecovery();
+        final PlayQueue queue = player.getPlayQueue();
+        closePopupFromButton();
+        if (queue != null) {
+            NavigationHelper.playOnMainPlayer(context, queue, true);
+        }
+    }
+
     public boolean isPopupClosing() {
         return isPopupClosing;
     }
@@ -494,9 +541,12 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         final boolean popupRememberSizeAndPos = prefs.getBoolean(
                 context.getString(R.string.popup_remember_size_pos_key), true);
         final float defaultSize = context.getResources().getDimension(R.dimen.popup_default_width);
-        final float popupWidth = popupRememberSizeAndPos
+        final float savedSize = popupRememberSizeAndPos
                 ? prefs.getFloat(context.getString(R.string.popup_saved_width_key), defaultSize)
                 : defaultSize;
+        final float preferredWidth = Math.max(savedSize, defaultSize);
+        final float popupWidth = screenWidth > 0
+                ? Math.min(preferredWidth, screenWidth) : preferredWidth;
         final float popupHeight = getMinimumVideoHeight(popupWidth);
 
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
@@ -507,12 +557,8 @@ public final class PopupPlayerUi extends VideoPlayerUi {
         params.gravity = Gravity.LEFT | Gravity.TOP;
         params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 
-        final int centerX = (int) (screenWidth / 2f - popupWidth / 2f);
-        final int centerY = (int) (screenHeight / 2f - popupHeight / 2f);
-        params.x = popupRememberSizeAndPos
-                ? prefs.getInt(context.getString(R.string.popup_saved_x_key), centerX) : centerX;
-        params.y = popupRememberSizeAndPos
-                ? prefs.getInt(context.getString(R.string.popup_saved_y_key), centerY) : centerY;
+        params.x = 0;
+        params.y = 0;
 
         return params;
     }

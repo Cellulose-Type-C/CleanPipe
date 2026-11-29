@@ -38,7 +38,7 @@ import io.reactivex.rxjava3.disposables.Disposable
 import io.reactivex.rxjava3.functions.Function
 import java.util.concurrent.TimeUnit
 import org.schabi.newpipe.App
-import org.schabi.newpipe.MainActivity.DEBUG
+import org.schabi.newpipe.BuildConfig
 import org.schabi.newpipe.R
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity
 import org.schabi.newpipe.local.feed.service.FeedEventManager.Event.ErrorResultEvent
@@ -73,7 +73,9 @@ class FeedLoadService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (DEBUG) {
+        // BuildConfig.DEBUG, not DEBUG: intents carry urls and queries, and this class is also
+        // built into release-optimized variants, such as the continuous ones, where DEBUG is on.
+        if (BuildConfig.DEBUG) {
             Log.d(
                 TAG,
                 "onStartCommand() called with: intent = [" + intent + "]," +

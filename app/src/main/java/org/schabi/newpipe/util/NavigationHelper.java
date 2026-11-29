@@ -23,8 +23,8 @@ import androidx.fragment.app.FragmentTransaction;
 
 import com.jakewharton.processphoenix.ProcessPhoenix;
 
-import net.newpipe.app.extensions.ContextKt;
-import net.newpipe.app.navigation.Destination;
+import org.cleanpipe.shared.extensions.ContextKt;
+import org.cleanpipe.shared.navigation.Destination;
 
 import org.cleanpipe.channel.ChannelPage;
 import org.cleanpipe.home.Home;
@@ -72,7 +72,7 @@ public final class NavigationHelper {
     /** Back stack names of the other bottom navigation tabs. */
     public static final String EXPLORE_TAB_TAG = "explore_tab";
     public static final String SUBSCRIPTIONS_TAB_TAG = "subscriptions_tab";
-    public static final String UP_NEXT_TAB_TAG = "up_next_tab";
+    public static final String PLAY_MODE_TAB_TAG = "play_mode_tab";
     public static final String LIBRARY_TAB_TAG = "library_tab";
 
     private static final String TAG = NavigationHelper.class.getSimpleName();
@@ -206,7 +206,7 @@ public final class NavigationHelper {
     public static void playInPlayMode(final Context context,
                                       final PlayQueue queue,
                                       final boolean resumePlayback) {
-        playOnAudioPlayer(context, queue, resumePlayback);
+        PlayModeHelper.play(context, queue, resumePlayback);
         openPlayMode(context, true);
     }
 
@@ -215,6 +215,11 @@ public final class NavigationHelper {
                                        final PlayQueue queue,
                                        final PlayerType playerType) {
         if (playerType == PlayerType.POPUP && !PermissionHelper.isPopupEnabledElseAsk(context)) {
+            return;
+        }
+
+        if (playerType == PlayerType.AUDIO && PlayModeHelper.enqueue(context, queue)) {
+            Toast.makeText(context, R.string.enqueued, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -251,6 +256,9 @@ public final class NavigationHelper {
             playerType = PlayerType.AUDIO;
         }
         Toast.makeText(context, R.string.enqueued_next, Toast.LENGTH_SHORT).show();
+        if (playerType == PlayerType.AUDIO && PlayModeHelper.enqueueNext(context, queue)) {
+            return;
+        }
         final Intent intent = getPlayerEnqueueNextIntent(context, PlayerService.class, queue)
                 .putExtra(Player.PLAYER_TYPE, playerType);
         ContextCompat.startForegroundService(context, intent);
@@ -455,10 +463,6 @@ public final class NavigationHelper {
                 .commit();
     }
 
-    public static void expandMainPlayer(final Context context) {
-        context.sendBroadcast(new Intent(VideoDetailFragment.ACTION_SHOW_MAIN_PLAYER));
-    }
-
     public static void sendPlayerStartedEvent(final Context context) {
         context.sendBroadcast(new Intent(VideoDetailFragment.ACTION_PLAYER_STARTED));
     }
@@ -469,10 +473,6 @@ public final class NavigationHelper {
                 .replace(R.id.fragment_player_holder, instance)
                 .runOnCommit(() -> sendPlayerStartedEvent(instance.requireActivity()))
                 .commitAllowingStateLoss();
-    }
-
-    private interface RunnableWithVideoDetailFragment {
-        void run(VideoDetailFragment detailFragment);
     }
 
     /**

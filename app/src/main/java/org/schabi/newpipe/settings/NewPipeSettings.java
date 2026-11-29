@@ -12,6 +12,7 @@ import androidx.annotation.StringRes;
 import androidx.preference.PreferenceManager;
 
 import org.schabi.newpipe.App;
+import org.schabi.newpipe.BuildConfig;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.settings.migration.MigrationManager;
 import org.schabi.newpipe.util.DeviceUtils;
@@ -43,25 +44,33 @@ import java.util.Set;
  * Helper class for global settings.
  */
 public final class NewPipeSettings {
+    private static final String LAST_PREFERENCES_VERSION_KEY = "last_preferences_version";
+
     private NewPipeSettings() { }
 
     public static void initSettings(final Context context) {
         // first run migrations, then setDefaultValues, since the latter requires the correct types
         MigrationManager.runMigrationsIfNeeded(context);
 
-        // readAgain is true so that if new settings are added their default value is set
-        PreferenceManager.setDefaultValues(context, R.xml.main_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.video_audio_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.download_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.appearance_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.history_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.content_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.notifications_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.player_notification_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.advanced_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.exoplayer_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.debug_settings, true);
-        PreferenceManager.setDefaultValues(context, R.xml.backup_restore_settings, true);
+        // Walking twelve preference XMLs and writing their defaults costs real time on the
+        // main thread at every launch, while their content only changes between app versions.
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        if (prefs.getInt(LAST_PREFERENCES_VERSION_KEY, -1) != BuildConfig.VERSION_CODE) {
+            // readAgain is true so that if new settings are added their default value is set
+            PreferenceManager.setDefaultValues(context, R.xml.main_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.video_audio_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.download_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.appearance_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.history_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.content_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.notifications_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.player_notification_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.advanced_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.exoplayer_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.debug_settings, true);
+            PreferenceManager.setDefaultValues(context, R.xml.backup_restore_settings, true);
+            prefs.edit().putInt(LAST_PREFERENCES_VERSION_KEY, BuildConfig.VERSION_CODE).apply();
+        }
 
         saveDefaultVideoDownloadDirectory(context);
         saveDefaultAudioDownloadDirectory(context);

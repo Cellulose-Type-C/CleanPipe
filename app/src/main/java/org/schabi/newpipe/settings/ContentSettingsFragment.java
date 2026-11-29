@@ -2,40 +2,113 @@ package org.schabi.newpipe.settings;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Log;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
+import androidx.preference.ListPreference;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceManager;
 
+import org.cleanpipe.ui.CountryOption;
 import org.schabi.newpipe.DownloaderImpl;
 import org.schabi.newpipe.R;
-import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.localization.CountryLocationManager;
 import org.schabi.newpipe.player.helper.PlayerHelper;
-import org.schabi.newpipe.util.Localization;
-import org.schabi.newpipe.util.image.ImageStrategy;
-import org.schabi.newpipe.util.image.PreferredImageQuality;
 
+import java.util.List;
 import java.util.Locale;
-
-import coil3.SingletonImageLoader;
 
 public class ContentSettingsFragment extends BasePreferenceFragment {
     private String youtubeRestrictedModeEnabledKey;
+    private String contentCountryKey;
+    private String contentLanguageKey;
+    private String countryPickerEnabledKey;
+    private String countryFilterModeKey;
+    private String countryMatchLanguageKey;
+    private String countryAnonymousSearchKey;
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener locationPrefListener =
+            (prefs, key) -> {
+                if (key == null) {
+                    return;
+                }
+                final Context context = getContext();
+                if (context == null) {
+                    return;
+                }
+                if (key.equals(contentCountryKey)
+                        || key.equals(contentLanguageKey)
+                        || key.equals(countryPickerEnabledKey)
+                        || key.equals(countryMatchLanguageKey)
+                        || key.equals(countryAnonymousSearchKey)) {
+                    CountryLocationManager.getInstance(context).onPreferencesChanged(true);
+                } else if (key.equals(countryFilterModeKey)) {
+                    CountryLocationManager.getInstance(context).onPreferencesChanged(false);
+                }
+            };
 
     @Override
     public void onCreatePreferences(final Bundle savedInstanceState, final String rootKey) {
         youtubeRestrictedModeEnabledKey = getString(R.string.youtube_restricted_mode_enabled);
+        contentCountryKey = getString(R.string.content_country_key);
+        contentLanguageKey = getString(R.string.content_language_key);
+        countryPickerEnabledKey = getString(R.string.country_picker_enabled_key);
+        countryFilterModeKey = getString(R.string.country_filter_mode_key);
+        countryMatchLanguageKey = getString(R.string.country_match_language_key);
+        countryAnonymousSearchKey = getString(R.string.country_anonymous_search_key);
 
         addPreferencesFromResourceRegistry();
 
         setupAppLanguagePreferences();
-        setupImageQualityPref();
+        setupContentCountryPreference();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .registerOnSharedPreferenceChangeListener(locationPrefListener);
+    }
+
+    @Override
+    public void onPause() {
+        PreferenceManager.getDefaultSharedPreferences(requireContext())
+                .unregisterOnSharedPreferenceChangeListener(locationPrefListener);
+        super.onPause();
+    }
+
+    private void setupContentCountryPreference() {
+        final Preference pref = findPreference(contentCountryKey);
+        if (!(pref instanceof ListPreference)) {
+            return;
+        }
+        final ListPreference countryPref = (ListPreference) pref;
+        final List<CountryOption> options = CountryLocationManager.getInstance(requireContext())
+                .getCountryState().getValue().getOptions();
+        if (options.isEmpty()) {
+            return;
+        }
+        final CharSequence[] entries = new CharSequence[options.size()];
+        final CharSequence[] values = new CharSequence[options.size()];
+        final String systemKey = getString(R.string.default_localization_key);
+        for (int i = 0; i < options.size(); i++) {
+            final CountryOption option = options.get(i);
+            if (option.isSystem()) {
+                entries[i] = getString(R.string.country_system_default, option.getName());
+                values[i] = systemKey;
+            } else {
+                entries[i] = option.getFlagEmoji() + " " + option.getName();
+                values[i] = option.getCode();
+            }
+        }
+        countryPref.setEntries(entries);
+        countryPref.setEntryValues(values);
     }
 
     private void setupAppLanguagePreferences() {
@@ -69,21 +142,6 @@ public class ContentSettingsFragment extends BasePreferenceFragment {
         });
     }
 
-    private void setupImageQualityPref() {
-        requirePreference(R.string.image_quality_key).setOnPreferenceChangeListener(
-            (preference, newValue) -> {
-                ImageStrategy.setPreferredImageQuality(PreferredImageQuality
-                    .fromPreferenceKey(requireContext(), (String) newValue));
-                final var loader = SingletonImageLoader.get(preference.getContext());
-                loader.getMemoryCache().clear();
-                loader.getDiskCache().clear();
-                Toast.makeText(preference.getContext(),
-                                R.string.thumbnail_cache_wipe_complete_notice, Toast.LENGTH_SHORT)
-                        .show();
-                return true;
-            });
-    }
-
     @Override
     public boolean onPreferenceTreeClick(final Preference preference) {
         if (preference.getKey().equals(youtubeRestrictedModeEnabledKey)) {
@@ -103,9 +161,7 @@ public class ContentSettingsFragment extends BasePreferenceFragment {
         super.onDestroy();
 
         final Context context = requireContext();
-        NewPipe.setupLocalization(
-            Localization.getPreferredLocalization(context),
-            Localization.getPreferredContentCountry(context));
+        CountryLocationManager.syncFromPreferences(context);
         PlayerHelper.resetFormat();
     }
 }

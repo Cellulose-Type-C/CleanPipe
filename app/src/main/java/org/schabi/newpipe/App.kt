@@ -10,10 +10,10 @@ import androidx.core.content.getSystemService
 import androidx.preference.PreferenceManager
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.crossfade
-import coil3.util.DebugLogger
 import com.jakewharton.processphoenix.ProcessPhoenix
 import io.reactivex.rxjava3.exceptions.CompositeException
 import io.reactivex.rxjava3.exceptions.MissingBackpressureException
@@ -25,6 +25,8 @@ import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.SocketException
 import kotlin.concurrent.thread
+import okhttp3.OkHttpClient
+import okio.Path.Companion.toPath
 import org.acra.ACRA.init
 import org.acra.ACRA.isACRASenderServiceProcess
 import org.acra.config.CoreConfigurationBuilder
@@ -36,6 +38,7 @@ import org.cleanpipe.subscriptions.Subscriptions
 import org.cleanpipe.upnext.UpNext
 import org.cleanpipe.videopage.VideoPage
 import org.schabi.newpipe.channelpage.AppChannelHost
+import org.schabi.newpipe.core.AppServices
 import org.schabi.newpipe.error.ReCaptchaActivity
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
@@ -44,6 +47,7 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExt
 import org.schabi.newpipe.homepage.AppHomeHost
 import org.schabi.newpipe.ktx.hasAssignableCause
 import org.schabi.newpipe.librarypage.AppLibraryHost
+import org.schabi.newpipe.localization.CountryLocationManager
 import org.schabi.newpipe.newui.AppSubscriptionFeed
 import org.schabi.newpipe.newui.AppVideoActions
 import org.schabi.newpipe.player.AppUpNextHost
@@ -87,6 +91,8 @@ open class App :
     var notificationsRequested = false
         private set
 
+    val services by lazy { AppServices(this) }
+
     fun setNotificationsRequested() {
         notificationsRequested = true
     }
@@ -122,6 +128,7 @@ open class App :
             Localization.getPreferredLocalization(this),
             Localization.getPreferredContentCountry(this)
         )
+        CountryLocationManager.syncFromPreferences(this)
         Localization.initPrettyTime(Localization.resolvePrettyTime())
 
         BridgeStateSaverInitializer.init(this)
@@ -163,20 +170,32 @@ open class App :
         Library.install(AppLibraryHost(this, videoActions))
         Subscriptions.install(AppSubscriptionsHost(this, videoActions, subscriptionFeed))
         ChannelPage.install(AppChannelHost(this, videoActions))
-        UpNext.install(AppUpNextHost(this))
+        UpNext.install(AppUpNextHost(this, videoActions))
     }
 
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader
         .Builder(this)
-        .logger(if (BuildConfig.DEBUG) DebugLogger() else null)
         .allowRgb565(getSystemService<ActivityManager>()!!.isLowRamDevice)
         // List thumbnails are loaded while RecyclerViews are scrolling. A global crossfade
         // makes every recycled holder animate and adds unnecessary invalidations. Detail/player
         // requests opt in where the transition is useful.
         .crossfade(false)
+        // Images get their own disk cache and a cache-less HTTP client: in the shared 32 MiB
+        // HTTP cache their traffic kept evicting the extractor's pages and player files, which
+        // showed up as slower video opens after scrolling image-heavy lists.
+        .diskCache(
+            DiskCache.Builder()
+                .directory(cacheDir.resolve("image_cache").absolutePath.toPath())
+                .maxSizeBytes(IMAGE_DISK_CACHE_BYTES)
+                .build()
+        )
         .components {
             add(YoutubeThumbnailCacheInterceptor())
-            add(OkHttpNetworkFetcherFactory(callFactory = DownloaderImpl.getInstance().client))
+            add(
+                OkHttpNetworkFetcherFactory(
+                    callFactory = DownloaderImpl.getInstance().client.newBuilder().cache(null).build()
+                )
+            )
         }.build()
 
     private fun createYoutubeRemoteConfigUpdater(): YoutubeRemoteConfigUpdater {
@@ -245,15 +264,32 @@ open class App :
     }
 
     protected open fun getDownloader(): Downloader {
-        val downloader = DownloaderImpl.init(null)
+        // Keeps static assets such as the JavaScript player files, pages and feeds across
+        // launches; the InnerTube JSON, which is POSTed, bypasses it.
+        val downloader = DownloaderImpl.init(
+            OkHttpClient.Builder().cache(DownloaderImpl.createCache(cacheDir))
+        )
         setCookiesToDownloader(downloader)
         return downloader
     }
 
     protected fun setCookiesToDownloader(downloader: DownloaderImpl) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        // The cookies live in their own, unbacked-up file (see ReCaptchaActivity); a set left in
+        // the formerly used default preferences is moved over once, so a solved challenge keeps
+        // counting for existing users.
+        val prefs = getSharedPreferences(ReCaptchaActivity.RECAPTCHA_COOKIES_FILE, Context.MODE_PRIVATE)
+        val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val key = getString(R.string.recaptcha_cookies_key)
-        downloader.setCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY, prefs.getString(key, null))
+        var cookies = prefs.getString(key, null)?.takeIf { it.isNotEmpty() }
+        if (cookies == null) {
+            val oldCookies = defaultPrefs.getString(key, null)?.takeIf { it.isNotEmpty() }
+            if (oldCookies != null) {
+                prefs.edit().putString(key, oldCookies).apply()
+                cookies = oldCookies
+            }
+            defaultPrefs.edit().remove(key).apply()
+        }
+        downloader.setCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY, cookies)
         downloader.updateYoutubeRestrictedModeCookies(this)
     }
 
@@ -396,6 +432,7 @@ open class App :
         private const val KEY_DOCUMENT = "document"
         private const val KEY_CHECKED_AT = "checked_at"
         private const val YOUTUBE_REMOTE_CONFIG_INTERVAL_MILLIS = 6 * 60 * 60 * 1000L
+        private const val IMAGE_DISK_CACHE_BYTES = 128L * 1024 * 1024
 
         @JvmStatic
         lateinit var instance: App

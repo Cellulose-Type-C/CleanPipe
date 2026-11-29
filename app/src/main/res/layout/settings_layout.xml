@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="?attr/windowBackground"
     android:orientation="vertical"
-    tools:context="org.schabi.newpipe.MainActivity">
+    tools:context="org.cleanpipe.app.MainActivity">
 
     <include
         android:id="@+id/settings_toolbar_layout"

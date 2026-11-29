@@ -12,7 +12,7 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
-    <org.schabi.newpipe.settings.custom.DurationListPreference
+    <org.cleanpipe.app.settings.custom.DurationListPreference
         android:defaultValue="@string/streams_notifications_interval_default"
         android:dependency="@string/enable_streams_notifications"
         android:entries="@array/streams_notifications_interval_description"
@@ -36,7 +36,7 @@
 
     <Preference
         android:dependency="@string/enable_streams_notifications"
-        android:fragment="org.schabi.newpipe.settings.notifications.NotificationModeConfigFragment"
+        android:fragment="org.cleanpipe.app.settings.notifications.NotificationModeConfigFragment"
         android:key="@string/streams_notifications_channels_key"
         android:title="@string/channels"
         app:iconSpaceReserved="false"

@@ -1,8 +1,8 @@
 package us.shandian.giga.postprocessing;
 
-import org.schabi.newpipe.streams.Mp4DashReader;
-import org.schabi.newpipe.streams.Mp4FromDashWriter;
-import org.schabi.newpipe.streams.io.SharpStream;
+import org.cleanpipe.app.streams.Mp4DashReader;
+import org.cleanpipe.app.streams.Mp4FromDashWriter;
+import org.cleanpipe.app.streams.io.SharpStream;
 
 import java.io.IOException;
 

@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground">
 
-    <org.schabi.newpipe.views.NewPipeTextView
+    <org.cleanpipe.app.views.NewPipeTextView
         android:id="@+id/related_items_header_title"
         android:layout_width="0dp"
         android:layout_height="wrap_content"

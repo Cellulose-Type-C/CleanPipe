@@ -12,7 +12,7 @@
     android:elevation="4dp"
     tools:background="?attr/card_item_background_color">
 
-    <org.schabi.newpipe.views.NewPipeEditText
+    <org.cleanpipe.app.views.NewPipeEditText
         android:id="@+id/toolbar_search_edit_text"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

@@ -129,7 +129,7 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
-        <org.schabi.newpipe.settings.custom.DurationListPreference
+        <org.cleanpipe.app.settings.custom.DurationListPreference
             android:defaultValue="@string/feed_update_threshold_default_value"
             android:entries="@array/feed_update_threshold_options"
             android:entryValues="@array/feed_update_threshold_values"

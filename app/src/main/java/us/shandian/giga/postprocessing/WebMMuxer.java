@@ -1,9 +1,9 @@
 package us.shandian.giga.postprocessing;
 
-import org.schabi.newpipe.streams.WebMReader.TrackKind;
-import org.schabi.newpipe.streams.WebMReader.WebMTrack;
-import org.schabi.newpipe.streams.WebMWriter;
-import org.schabi.newpipe.streams.io.SharpStream;
+import org.cleanpipe.app.streams.WebMReader.TrackKind;
+import org.cleanpipe.app.streams.WebMReader.WebMTrack;
+import org.cleanpipe.app.streams.WebMWriter;
+import org.cleanpipe.app.streams.io.SharpStream;
 
 import java.io.IOException;
 

@@ -2,8 +2,8 @@ package us.shandian.giga.postprocessing;
 
 import android.util.Log;
 
-import org.schabi.newpipe.streams.SrtFromTtmlWriter;
-import org.schabi.newpipe.streams.io.SharpStream;
+import org.cleanpipe.app.streams.SrtFromTtmlWriter;
+import org.cleanpipe.app.streams.io.SharpStream;
 
 import java.io.IOException;
 

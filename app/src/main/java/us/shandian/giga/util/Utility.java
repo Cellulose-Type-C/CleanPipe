@@ -12,7 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-import org.schabi.newpipe.R;
+import org.cleanpipe.app.R;
 
 import java.io.BufferedOutputStream;
 import java.io.File;

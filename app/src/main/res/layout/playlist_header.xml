@@ -12,7 +12,7 @@
     android:elevation="2dp"
     android:paddingBottom="12dp">
 
-    <org.schabi.newpipe.views.NewPipeTextView
+    <org.cleanpipe.app.views.NewPipeTextView
         android:id="@+id/playlist_title_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -59,7 +59,7 @@
                 app:strokeColor="?attr/border_color"
                 app:strokeWidth="1dp" />
 
-            <org.schabi.newpipe.views.NewPipeTextView
+            <org.cleanpipe.app.views.NewPipeTextView
                 android:id="@+id/uploader_name"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -73,7 +73,7 @@
                 tools:text="Typical uploader name" />
         </RelativeLayout>
 
-        <org.schabi.newpipe.views.NewPipeTextView
+        <org.cleanpipe.app.views.NewPipeTextView
             android:id="@+id/playlist_stream_count"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -90,7 +90,7 @@
             tools:text="234 videos" />
     </RelativeLayout>
 
-    <org.schabi.newpipe.views.NewPipeTextView
+    <org.cleanpipe.app.views.NewPipeTextView
         android:id="@+id/playlist_description"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -102,7 +102,7 @@
         android:maxLines="5"
         tools:text="This is a multiline playlist description. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc tristique vitae sem vitae blandit Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc tristique vitae sem vitae blandit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc tristique vitae sem vitae blandit. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc tristique vitae sem vitae blandit" />
 
-    <org.schabi.newpipe.views.NewPipeTextView
+    <org.cleanpipe.app.views.NewPipeTextView
         android:id="@+id/playlist_description_read_more"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

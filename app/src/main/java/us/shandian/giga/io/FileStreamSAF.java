@@ -7,7 +7,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-import org.schabi.newpipe.streams.io.SharpStream;
+import org.cleanpipe.app.streams.io.SharpStream;
 
 import java.io.FileInputStream;
 import java.io.FileOutputStream;

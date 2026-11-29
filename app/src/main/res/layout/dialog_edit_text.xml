@@ -13,7 +13,7 @@
     android:paddingEnd="12dp"
     android:paddingBottom="4dp">
 
-    <org.schabi.newpipe.views.NewPipeEditText
+    <org.cleanpipe.app.views.NewPipeEditText
         android:id="@+id/dialogEditText"
         android:layout_width="match_parent"
         android:layout_height="48dp"

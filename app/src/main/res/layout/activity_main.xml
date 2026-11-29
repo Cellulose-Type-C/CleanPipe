@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<org.schabi.newpipe.views.FocusAwareCoordinator xmlns:android="http://schemas.android.com/apk/res/android"
+<org.cleanpipe.app.views.FocusAwareCoordinator xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -22,7 +22,7 @@
         android:layout_gravity="center_horizontal"
         app:behavior_hideable="true"
         app:behavior_peekHeight="0dp"
-        app:layout_behavior="org.schabi.newpipe.player.gesture.CustomBottomSheetBehavior" />
+        app:layout_behavior="org.cleanpipe.app.player.gesture.CustomBottomSheetBehavior" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
@@ -190,4 +190,4 @@
         android:layout_marginBottom="72dp"
         android:elevation="32dp" />
 
-</org.schabi.newpipe.views.FocusAwareCoordinator>
+</org.cleanpipe.app.views.FocusAwareCoordinator>

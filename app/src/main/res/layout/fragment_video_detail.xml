@@ -21,7 +21,7 @@
             app:elevation="4dp"
             app:layout_behavior="com.google.android.material.appbar.FlingBehavior">
 
-            <org.schabi.newpipe.views.CustomCollapsingToolbarLayout
+            <org.cleanpipe.app.views.CustomCollapsingToolbarLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -60,7 +60,7 @@
                         tools:ignore="ContentDescription"
                         tools:visibility="visible" />
 
-                    <org.schabi.newpipe.views.NewPipeTextView
+                    <org.cleanpipe.app.views.NewPipeTextView
                         android:id="@+id/touch_append_detail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -78,7 +78,7 @@
                         tools:ignore="RtlHardcoded"
                         tools:visibility="visible" />
 
-                    <org.schabi.newpipe.views.NewPipeTextView
+                    <org.cleanpipe.app.views.NewPipeTextView
                         android:id="@+id/detail_duration_view"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -103,7 +103,7 @@
                         tools:text="12:38"
                         tools:visibility="visible" />
 
-                    <org.schabi.newpipe.views.NewPipeTextView
+                    <org.cleanpipe.app.views.NewPipeTextView
                         android:id="@+id/detail_position_view"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -128,7 +128,7 @@
                         tools:text="12:38"
                         tools:visibility="visible" />
 
-                    <org.schabi.newpipe.views.AnimatedProgressBar
+                    <org.cleanpipe.app.views.AnimatedProgressBar
                         android:id="@+id/position_view"
                         style="@style/Widget.AppCompat.ProgressBar.Horizontal"
                         android:layout_width="match_parent"
@@ -147,7 +147,7 @@
                         android:layout_height="match_parent" />
 
                 </FrameLayout>
-            </org.schabi.newpipe.views.CustomCollapsingToolbarLayout>
+            </org.cleanpipe.app.views.CustomCollapsingToolbarLayout>
 
             <!-- PLAYBACK: the player's controls outside the video, pinned under it with the player -->
             <FrameLayout
@@ -164,7 +164,7 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <org.schabi.newpipe.views.NewPipeTextView
+                    <org.cleanpipe.app.views.NewPipeTextView
                         android:id="@+id/detail_controls_rewind"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
@@ -190,7 +190,7 @@
                         android:src="@drawable/ic_play_arrow"
                         app:tint="?attr/colorSurface" />
 
-                    <org.schabi.newpipe.views.NewPipeTextView
+                    <org.cleanpipe.app.views.NewPipeTextView
                         android:id="@+id/detail_controls_forward"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
@@ -264,7 +264,7 @@
                             android:paddingTop="10dp"
                             android:paddingEnd="4dp">
 
-                            <org.schabi.newpipe.views.NewPipeTextView
+                            <org.cleanpipe.app.views.NewPipeTextView
                                 android:id="@+id/detail_video_title_view"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
@@ -333,7 +333,7 @@
                                 android:layout_marginEnd="8dp"
                                 android:layout_weight="1">
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_sub_channel_text_view"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
@@ -350,7 +350,7 @@
                                     app:layout_constraintTop_toTopOf="parent"
                                     tools:text="Channel" />
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_uploader_text_view"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
@@ -457,7 +457,7 @@
                                         android:src="@drawable/ic_thumb_up"
                                         app:tint="?android:attr/textColorPrimary" />
 
-                                    <org.schabi.newpipe.views.NewPipeTextView
+                                    <org.cleanpipe.app.views.NewPipeTextView
                                         android:id="@+id/detail_thumbs_up_count_view"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
@@ -485,7 +485,7 @@
                                         android:src="@drawable/ic_thumb_down"
                                         app:tint="?android:attr/textColorPrimary" />
 
-                                    <org.schabi.newpipe.views.NewPipeTextView
+                                    <org.cleanpipe.app.views.NewPipeTextView
                                         android:id="@+id/detail_thumbs_down_count_view"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
@@ -495,35 +495,35 @@
                                         tools:text="10K" />
                                 </LinearLayout>
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_share"
                                     style="@style/DetailActionColumn"
                                     android:contentDescription="@string/share"
                                     android:drawableTop="@drawable/ic_share"
                                     android:text="@string/share" />
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_background"
                                     style="@style/DetailActionColumn"
                                     android:contentDescription="@string/play_mode_action"
                                     android:drawableTop="@drawable/ic_headset"
                                     android:text="@string/play_mode_action" />
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_download"
                                     style="@style/DetailActionColumn"
                                     android:contentDescription="@string/controls_download_desc"
                                     android:drawableTop="@drawable/ic_file_download"
                                     android:text="@string/download" />
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_playlist_append"
                                     style="@style/DetailActionColumn"
                                     android:contentDescription="@string/add_to_playlist"
                                     android:drawableTop="@drawable/ic_playlist_add"
                                     android:text="@string/detail_save" />
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_more"
                                     style="@style/DetailActionColumn"
                                     android:contentDescription="@string/more_options"
@@ -539,19 +539,19 @@
                                 android:layout_height="wrap_content"
                                 android:visibility="gone">
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_popup"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/open_in_popup_mode" />
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_play_with_kodi"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/play_with_kodi_title" />
 
-                                <org.schabi.newpipe.views.NewPipeTextView
+                                <org.cleanpipe.app.views.NewPipeTextView
                                     android:id="@+id/detail_controls_crash_the_player"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
@@ -592,7 +592,7 @@
                                 android:textAppearance="@style/TextAppearance.CleanPipe.ItemTitle"
                                 android:textStyle="bold" />
 
-                            <org.schabi.newpipe.views.NewPipeTextView
+                            <org.cleanpipe.app.views.NewPipeTextView
                                 android:id="@+id/detail_comments_card_count"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -621,7 +621,7 @@
                                 app:shapeAppearance="@style/CircularImageView"
                                 tools:visibility="visible" />
 
-                            <org.schabi.newpipe.views.NewPipeTextView
+                            <org.cleanpipe.app.views.NewPipeTextView
                                 android:id="@+id/detail_comments_card_subtitle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
@@ -643,7 +643,7 @@
                         android:layout_marginEnd="8dp"
                         android:background="?attr/separator_color" />
 
-                    <org.schabi.newpipe.views.NewPipeTextView
+                    <org.cleanpipe.app.views.NewPipeTextView
                         android:id="@+id/detail_meta_info_text_view"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -665,7 +665,7 @@
 
         <!-- Panel for the comments and the description. It covers the info below the
              player (its top is set when it opens) and keeps the existing pages in a view pager. -->
-        <org.schabi.newpipe.views.NestedScrollContainer
+        <org.cleanpipe.app.views.NestedScrollContainer
             android:id="@+id/detail_panel"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -711,11 +711,11 @@
                 android:layout_height="1dp"
                 android:background="?attr/separator_color" />
 
-            <org.schabi.newpipe.views.NonSwipeableViewPager
+            <org.cleanpipe.app.views.NonSwipeableViewPager
                 android:id="@+id/view_pager"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
-        </org.schabi.newpipe.views.NestedScrollContainer>
+        </org.cleanpipe.app.views.NestedScrollContainer>
 
 
         <com.google.android.material.tabs.TabLayout
@@ -772,7 +772,7 @@
             android:theme="@style/ContrastTintTheme"
             tools:ignore="RtlHardcoded">
 
-            <org.schabi.newpipe.views.NewPipeTextView
+            <org.cleanpipe.app.views.NewPipeTextView
                 android:id="@+id/overlay_title_text_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -786,7 +786,7 @@
                 tools:ignore="RtlHardcoded"
                 tools:text="The Video Title LONG very LONVideo Title LONG very LONG" />
 
-            <org.schabi.newpipe.views.NewPipeTextView
+            <org.cleanpipe.app.views.NewPipeTextView
                 android:id="@+id/overlay_channel_text_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

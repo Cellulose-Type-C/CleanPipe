@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - dev
       - main
       - master
       - web-safari
@@ -16,6 +17,7 @@ on:
       - '.github/ISSUE_TEMPLATE/**'
   pull_request:
     branches:
+      - dev
       - main
       - master
       - web-safari
@@ -61,7 +63,7 @@ jobs:
 
       - name: Build and run tests
         working-directory: CleanPipe
-        run: ./gradlew :desktopApp:classes :desktopApp:test :videopage:jvmTest checkDependenciesOrder :app:compileDebugKotlin --console=plain --stacktrace
+        run: ./gradlew :shared:jvmTest :desktopApp:classes :desktopApp:test :videopage:jvmTest checkDependenciesOrder :app:runKtlint :app:runCheckstyle :app:testDebugUnitTest :app:compileDebugKotlin --console=plain --stacktrace
 
       - name: Package Linux .deb
         working-directory: CleanPipe

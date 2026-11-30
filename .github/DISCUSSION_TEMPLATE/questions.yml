@@ -4,20 +4,16 @@ body:
       value: |
         Thanks for taking the time to fill out this form! :hugs:
 
-        Note that you can also ask questions on our [IRC channel](https://web.libera.chat/#newpipe).
-
   - type: checkboxes
     id: checklist
     attributes:
       label: "Checklist"
       options:
-        - label: "I made sure that there are *no existing issues or discussions* - [open](https://github.com/TeamNewPipe/NewPipe/issues) or [closed](https://github.com/TeamNewPipe/NewPipe/issues?q=is%3Aissue+is%3Aclosed) - which I could contribute my information to."
-          required: true
-        - label: "I have read the [FAQ](https://newpipe.net/FAQ/) and my question isn't listed."
+        - label: "I made sure that there are *no existing issues or discussions* - [open](https://github.com/Cellulose-Type-C/CleanPipe/issues) or [closed](https://github.com/Cellulose-Type-C/CleanPipe/issues?q=is%3Aissue+is%3Aclosed) - which I could contribute my information to."
           required: true
         - label: "I have taken the time to fill in all the required details. I understand that the question will be dismissed otherwise."
           required: true
-        - label: "I have read and understood the [contribution guidelines](https://github.com/TeamNewPipe/NewPipe/blob/dev/.github/CONTRIBUTING.md)."
+        - label: "I have read and understood the [contribution guidelines](https://github.com/Cellulose-Type-C/CleanPipe/blob/dev/.github/CONTRIBUTING.md)."
           required: true
 
   - type: textarea

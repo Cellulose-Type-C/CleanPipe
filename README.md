@@ -44,8 +44,8 @@ CleanPipe is free, open-source software focused exclusively on YouTube. Core UI 
 * **VLC / `libvlc`** (for Linux Desktop media playback)
 * **Sibling `CleanPipeExtractor` checkout** cloned next to this repository:
   ```bash
-  git clone <cleanpipe-repo-url> CleanPipe
-  git clone <cleanpipe-extractor-repo-url> CleanPipeExtractor
+  git clone https://github.com/Cellulose-Type-C/CleanPipe.git CleanPipe
+  git clone https://github.com/Cellulose-Type-C/CleanPipeExtractor.git CleanPipeExtractor
   ```
   `settings.gradle.kts` automatically picks up `../CleanPipeExtractor`, `../CleanPipeExtractor-WEB-SAFARI`, or a custom path configured via `newpipe.extractor.dir=...` in `local.properties`.
 

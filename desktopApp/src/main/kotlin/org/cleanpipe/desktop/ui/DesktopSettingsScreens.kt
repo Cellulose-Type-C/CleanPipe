@@ -79,9 +79,9 @@ import org.cleanpipe.ui.platform.showToast
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.localization.ContentCountry
-import org.schabi.newpipe.extractor.localization.Localization
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.localization.ContentCountry
+import org.cleanpipe.extractor.localization.Localization
 
 private object SettingsIcons {
     val Home by lazy { stroke("M3 10.5L12 3l9 7.5", "M5 9.5V20h5v-6h4v6h5V9.5") }

@@ -10,10 +10,10 @@ import org.cleanpipe.app.database.playlist.PlaylistStreamEntry
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.local.playlist.PlayListShareMode.JUST_URLS
 import org.cleanpipe.app.local.playlist.PlayListShareMode.YOUTUBE_TEMP_PLAYLIST
+import org.cleanpipe.extractor.stream.StreamType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.Mockito.mock
-import org.schabi.newpipe.extractor.stream.StreamType
 
 class ExportPlaylistTest {
 

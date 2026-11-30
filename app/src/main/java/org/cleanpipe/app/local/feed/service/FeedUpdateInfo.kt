@@ -3,9 +3,9 @@ package org.cleanpipe.app.local.feed.service
 import org.cleanpipe.app.database.subscription.NotificationMode
 import org.cleanpipe.app.database.subscription.SubscriptionEntity
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.Info
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.Info
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /**
  * Instances of this class might stay around in memory for some time while fetching the feed,

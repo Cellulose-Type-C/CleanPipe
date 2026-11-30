@@ -3,8 +3,8 @@ package org.cleanpipe.app.player.playqueue;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.extractor.stream.StreamType;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.stream.StreamType;
 
 import java.util.ArrayList;
 import java.util.Collections;

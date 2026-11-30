@@ -55,16 +55,16 @@ import org.cleanpipe.app.util.potoken.PoTokenProviderImpl
 import org.cleanpipe.app.videopage.AppVideoPageHost
 import org.cleanpipe.app.youtubeaccount.YoutubeAccounts
 import org.cleanpipe.channel.ChannelPage
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.downloader.Downloader
+import org.cleanpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 import org.cleanpipe.home.Home
 import org.cleanpipe.library.Library
 import org.cleanpipe.search.Search
 import org.cleanpipe.subscriptions.Subscriptions
 import org.cleanpipe.upnext.UpNext
 import org.cleanpipe.videopage.VideoPage
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.downloader.Downloader
-import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 
 /*
  * Copyright (C) Hans-Christoph Steiner 2016 <hans@eds.org>

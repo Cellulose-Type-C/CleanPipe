@@ -6,7 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
-import org.schabi.newpipe.extractor.downloader.Request;
+import org.cleanpipe.extractor.downloader.Request;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;

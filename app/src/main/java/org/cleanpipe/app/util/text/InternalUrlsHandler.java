@@ -5,11 +5,11 @@ import android.content.Intent;
 import androidx.core.content.ContextCompat;
 
 import androidx.annotation.NonNull;
-import org.schabi.newpipe.extractor.NewPipe;
-import org.schabi.newpipe.extractor.StreamingService;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
-import org.schabi.newpipe.extractor.exceptions.ParsingException;
-import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory;
+import org.cleanpipe.extractor.NewPipe;
+import org.cleanpipe.extractor.StreamingService;
+import org.cleanpipe.extractor.exceptions.ExtractionException;
+import org.cleanpipe.extractor.exceptions.ParsingException;
+import org.cleanpipe.extractor.linkhandler.LinkHandlerFactory;
 import org.cleanpipe.app.player.TimestampChangeData;
 import org.cleanpipe.app.util.NavigationHelper;
 

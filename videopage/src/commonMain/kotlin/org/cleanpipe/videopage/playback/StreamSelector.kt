@@ -1,15 +1,15 @@
 package org.cleanpipe.videopage.playback
 
-import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.stream.AudioStream
-import org.schabi.newpipe.extractor.stream.AudioTrackType
-import org.schabi.newpipe.extractor.stream.DeliveryMethod
-import org.schabi.newpipe.extractor.stream.Stream
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamType
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
-import org.schabi.newpipe.extractor.stream.VideoStream
+import org.cleanpipe.extractor.MediaFormat
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.stream.AudioStream
+import org.cleanpipe.extractor.stream.AudioTrackType
+import org.cleanpipe.extractor.stream.DeliveryMethod
+import org.cleanpipe.extractor.stream.Stream
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.SubtitlesStream
+import org.cleanpipe.extractor.stream.VideoStream
 
 /** One entry of the quality menu. */
 internal data class QualityOption(val label: String, val stream: VideoStream)

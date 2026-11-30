@@ -13,7 +13,7 @@ import com.google.android.exoplayer2.Tracks;
 import com.google.android.exoplayer2.text.Cue;
 import com.google.android.exoplayer2.video.VideoSize;
 
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.player.Player;
 
 import java.util.List;

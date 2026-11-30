@@ -64,7 +64,7 @@ import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.ui.shareText
 import org.cleanpipe.ui.theme.UiIcons
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /** The video menu on the search screen, in the app's selected theme. */
 @OptIn(ExperimentalMaterial3Api::class)

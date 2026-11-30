@@ -5,7 +5,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import org.cleanpipe.app.local.subscription.FeedGroupIcon
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.StreamType
 
 class Converters {
     /**

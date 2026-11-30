@@ -18,7 +18,7 @@ import org.cleanpipe.search.SearchTheme
 import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.videopage.PageTheme
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.StreamType
 
 @Serializable
 enum class AppThemeMode { LIGHT, DARK, BLACK }

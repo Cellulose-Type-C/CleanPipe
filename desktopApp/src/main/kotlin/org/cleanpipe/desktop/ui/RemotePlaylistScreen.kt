@@ -60,10 +60,10 @@ import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.videopage.data.Images
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.playlist.PlaylistInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 @Composable
 internal fun RemotePlaylistScreen(

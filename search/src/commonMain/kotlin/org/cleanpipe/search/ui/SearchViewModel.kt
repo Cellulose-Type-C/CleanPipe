@@ -32,10 +32,10 @@ import org.cleanpipe.search.data.ContentFilters
 import org.cleanpipe.search.data.SearchRepository
 import org.cleanpipe.ui.CountryFilterResult
 import org.cleanpipe.ui.CountryLocationState
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /** One row of the suggestions list. */
 internal data class Suggestion(val text: String, val fromHistory: Boolean)

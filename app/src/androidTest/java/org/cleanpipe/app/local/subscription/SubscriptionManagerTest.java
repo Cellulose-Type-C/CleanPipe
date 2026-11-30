@@ -11,8 +11,8 @@ import org.junit.Test;
 import org.cleanpipe.app.database.AppDatabase;
 import org.cleanpipe.app.database.feed.model.FeedGroupEntity;
 import org.cleanpipe.app.database.subscription.SubscriptionEntity;
-import org.schabi.newpipe.extractor.channel.ChannelInfo;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.cleanpipe.extractor.channel.ChannelInfo;
+import org.cleanpipe.extractor.exceptions.ExtractionException;
 import org.cleanpipe.app.testUtil.TestDatabase;
 import org.cleanpipe.app.testUtil.TrampolineSchedulerRule;
 

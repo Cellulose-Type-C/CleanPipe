@@ -19,17 +19,17 @@ import org.cleanpipe.ui.platform.PlatformLog
 import org.cleanpipe.videopage.VideoPage
 import org.cleanpipe.videopage.VideoRequest
 import org.cleanpipe.videopage.data.StreamRepository
-import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
-import org.schabi.newpipe.extractor.services.youtube.YoutubePlaybackRecovery
-import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient
-import org.schabi.newpipe.extractor.services.youtube.YoutubeSafariHls
-import org.schabi.newpipe.extractor.stream.DeliveryMethod
-import org.schabi.newpipe.extractor.stream.Stream
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
+import org.cleanpipe.extractor.MediaFormat
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.services.youtube.YoutubeParsingHelper
+import org.cleanpipe.extractor.services.youtube.YoutubePlaybackRecovery
+import org.cleanpipe.extractor.services.youtube.YoutubePlayerClient
+import org.cleanpipe.extractor.services.youtube.YoutubeSafariHls
+import org.cleanpipe.extractor.stream.DeliveryMethod
+import org.cleanpipe.extractor.stream.Stream
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.SubtitlesStream
 
 actual object PlaybackEngine {
     private const val TAG = "PlaybackEngine"

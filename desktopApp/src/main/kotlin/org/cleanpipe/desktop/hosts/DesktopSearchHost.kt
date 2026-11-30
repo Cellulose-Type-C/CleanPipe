@@ -27,13 +27,13 @@ import org.cleanpipe.ui.platform.PlatformIntent
 import org.cleanpipe.videopage.VideoPage
 import org.cleanpipe.videopage.VideoRequest
 import org.cleanpipe.videopage.data.Images
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.StreamingService
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.StreamingService
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.exceptions.AgeRestrictedContentException
+import org.cleanpipe.extractor.search.SearchInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal class DesktopSearchHost(
     private val settings: DesktopSettingsStore,

@@ -4,7 +4,7 @@ import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.quickJs
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
-import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptRuntime
+import org.cleanpipe.extractor.services.youtube.YoutubeJavaScriptRuntime
 
 /**
  * Runs the JavaScript which the YouTube extractor needs, with QuickJS.

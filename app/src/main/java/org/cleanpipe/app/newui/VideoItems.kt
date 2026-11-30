@@ -7,11 +7,11 @@ import org.cleanpipe.app.R
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.image.ImageStrategy
+import org.cleanpipe.extractor.localization.DateWrapper
+import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.videopage.VideoRequest
-import org.schabi.newpipe.extractor.localization.DateWrapper
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /*
  * Conversions between the app's stored videos and the new screens' VideoItem.

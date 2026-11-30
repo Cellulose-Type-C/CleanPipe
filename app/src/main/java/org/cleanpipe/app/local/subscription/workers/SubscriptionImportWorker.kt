@@ -40,7 +40,7 @@ import org.cleanpipe.app.local.subscription.SubscriptionManager
 import org.cleanpipe.app.streams.io.SharpInputStream
 import org.cleanpipe.app.streams.io.StoredFileHelper
 import org.cleanpipe.app.util.ExtractorHelper
-import org.schabi.newpipe.extractor.NewPipe
+import org.cleanpipe.extractor.NewPipe
 
 class SubscriptionImportWorker(
     private val context: Context,

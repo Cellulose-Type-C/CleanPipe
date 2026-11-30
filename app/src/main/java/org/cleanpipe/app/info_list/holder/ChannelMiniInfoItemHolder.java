@@ -8,9 +8,9 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
-import org.schabi.newpipe.extractor.utils.Utils;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.channel.ChannelInfoItem;
+import org.cleanpipe.extractor.utils.Utils;
 import org.cleanpipe.app.info_list.InfoItemBuilder;
 import org.cleanpipe.app.local.history.HistoryRecordManager;
 import org.cleanpipe.app.util.Localization;

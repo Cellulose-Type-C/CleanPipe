@@ -4,7 +4,7 @@ import android.net.Uri
 import coil3.intercept.Interceptor
 import coil3.request.ImageResult
 import java.util.Locale
-import org.schabi.newpipe.extractor.ServiceList
+import org.cleanpipe.extractor.ServiceList
 
 /** Refreshes old YouTube video images without discarding other cached images. */
 class YoutubeThumbnailCacheInterceptor : Interceptor {

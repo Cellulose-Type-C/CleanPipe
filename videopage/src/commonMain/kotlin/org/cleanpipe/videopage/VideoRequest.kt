@@ -1,7 +1,7 @@
 package org.cleanpipe.videopage
 
 import org.cleanpipe.videopage.data.Images
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 expect interface PlatformParcelable
 

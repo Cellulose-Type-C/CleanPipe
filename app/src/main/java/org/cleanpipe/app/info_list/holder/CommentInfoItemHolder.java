@@ -19,8 +19,8 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentActivity;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.comments.CommentsInfoItem;
 import org.cleanpipe.app.info_list.InfoItemBuilder;
 import org.cleanpipe.app.local.history.HistoryRecordManager;
 import org.cleanpipe.app.util.DeviceUtils;

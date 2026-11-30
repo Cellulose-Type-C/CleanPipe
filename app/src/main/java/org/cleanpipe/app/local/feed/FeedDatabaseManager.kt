@@ -19,8 +19,8 @@ import org.cleanpipe.app.database.stream.StreamWithState
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.database.subscription.NotificationMode
 import org.cleanpipe.app.local.subscription.FeedGroupIcon
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamType
 
 class FeedDatabaseManager(context: Context) {
     private val database = NewPipeDatabase.getInstance(context)

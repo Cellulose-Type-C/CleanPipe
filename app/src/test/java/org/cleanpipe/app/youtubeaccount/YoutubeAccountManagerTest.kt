@@ -3,14 +3,14 @@ package org.cleanpipe.app.youtubeaccount
 import java.io.IOException
 import java.util.concurrent.Executor
 import javax.crypto.KeyGenerator
+import org.cleanpipe.extractor.exceptions.NotSignedInException
+import org.cleanpipe.extractor.services.youtube.YoutubeAccountInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.schabi.newpipe.extractor.exceptions.NotSignedInException
-import org.schabi.newpipe.extractor.services.youtube.YoutubeAccountInfo
 
 class YoutubeAccountManagerTest {
 
@@ -108,7 +108,7 @@ class YoutubeAccountManagerTest {
 
     @Test
     fun otherFailuresOfTheCheckAreIoErrors() {
-        info = { throw org.schabi.newpipe.extractor.exceptions.ParsingException("unexpected") }
+        info = { throw org.cleanpipe.extractor.exceptions.ParsingException("unexpected") }
         val manager = manager().apply { load() }
 
         assertThrows(IOException::class.java) { manager.signIn(cookies, null) }

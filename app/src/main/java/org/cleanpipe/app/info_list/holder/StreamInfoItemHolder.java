@@ -5,9 +5,9 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.extractor.stream.StreamType;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.stream.StreamType;
 import org.cleanpipe.app.info_list.InfoItemBuilder;
 import org.cleanpipe.app.local.history.HistoryRecordManager;
 import org.cleanpipe.app.util.Localization;

@@ -13,6 +13,12 @@ import androidx.test.filters.MediumTest
 import androidx.test.internal.runner.junit4.statement.UiThreadStatement
 import org.cleanpipe.app.R
 import org.cleanpipe.app.util.StreamItemAdapter.StreamInfoWrapper
+import org.cleanpipe.extractor.MediaFormat
+import org.cleanpipe.extractor.downloader.Response
+import org.cleanpipe.extractor.stream.AudioStream
+import org.cleanpipe.extractor.stream.Stream
+import org.cleanpipe.extractor.stream.SubtitlesStream
+import org.cleanpipe.extractor.stream.VideoStream
 import org.junit.Assert
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,12 +27,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.downloader.Response
-import org.schabi.newpipe.extractor.stream.AudioStream
-import org.schabi.newpipe.extractor.stream.Stream
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
-import org.schabi.newpipe.extractor.stream.VideoStream
 
 @MediumTest
 @RunWith(AndroidJUnit4::class)

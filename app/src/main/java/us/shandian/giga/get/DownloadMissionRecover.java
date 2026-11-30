@@ -2,15 +2,15 @@ package us.shandian.giga.get;
 
 import android.util.Log;
 
-import org.schabi.newpipe.extractor.NewPipe;
-import org.schabi.newpipe.extractor.StreamingService;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
-import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor;
-import org.schabi.newpipe.extractor.stream.AudioStream;
-import org.schabi.newpipe.extractor.stream.DeliveryMethod;
-import org.schabi.newpipe.extractor.stream.StreamExtractor;
-import org.schabi.newpipe.extractor.stream.SubtitlesStream;
-import org.schabi.newpipe.extractor.stream.VideoStream;
+import org.cleanpipe.extractor.NewPipe;
+import org.cleanpipe.extractor.StreamingService;
+import org.cleanpipe.extractor.exceptions.ExtractionException;
+import org.cleanpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor;
+import org.cleanpipe.extractor.stream.AudioStream;
+import org.cleanpipe.extractor.stream.DeliveryMethod;
+import org.cleanpipe.extractor.stream.StreamExtractor;
+import org.cleanpipe.extractor.stream.SubtitlesStream;
+import org.cleanpipe.extractor.stream.VideoStream;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;

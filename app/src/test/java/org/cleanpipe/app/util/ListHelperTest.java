@@ -1,10 +1,10 @@
 package org.cleanpipe.app.util;
 
 import org.junit.Test;
-import org.schabi.newpipe.extractor.MediaFormat;
-import org.schabi.newpipe.extractor.stream.AudioStream;
-import org.schabi.newpipe.extractor.stream.AudioTrackType;
-import org.schabi.newpipe.extractor.stream.VideoStream;
+import org.cleanpipe.extractor.MediaFormat;
+import org.cleanpipe.extractor.stream.AudioStream;
+import org.cleanpipe.extractor.stream.AudioTrackType;
+import org.cleanpipe.extractor.stream.VideoStream;
 
 import java.util.ArrayList;
 import java.util.Comparator;

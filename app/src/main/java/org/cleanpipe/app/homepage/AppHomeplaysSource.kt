@@ -7,15 +7,15 @@ import kotlinx.coroutines.withContext
 import org.cleanpipe.app.localization.ChannelCountryResolver
 import org.cleanpipe.app.localization.CountryLocationManager
 import org.cleanpipe.app.newui.toVideoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.search.SearchExtractor
+import org.cleanpipe.extractor.search.SearchInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.home.HomeplaysPage
 import org.cleanpipe.home.HomeplaysSource
 import org.cleanpipe.ui.CountryFilterMode
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.search.SearchExtractor
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /**
  * Runs the Homeplays searches through the extractor and ranks/filters results according to the

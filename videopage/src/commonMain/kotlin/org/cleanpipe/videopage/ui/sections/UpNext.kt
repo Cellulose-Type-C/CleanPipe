@@ -48,8 +48,8 @@ import org.cleanpipe.videopage.data.Images
 import org.cleanpipe.videopage.ui.components.Skeleton
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
 import org.cleanpipe.videopage.ui.theme.PageIcons
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamType
 
 /**
  * The "Up next" header. It sticks under the player while the list scrolls; once stuck it also

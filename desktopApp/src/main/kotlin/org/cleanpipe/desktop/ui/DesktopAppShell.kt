@@ -117,7 +117,7 @@ internal fun DesktopAppShell(
                         hasBackStack = services.navigator.backStack.isNotEmpty(),
                         onSelect = { tab -> services.navigator.selectTab(tab) },
                         onOpenSearch = {
-                            services.navigator.push(DesktopRoute.Search(org.schabi.newpipe.extractor.ServiceList.YouTube.serviceId))
+                            services.navigator.push(DesktopRoute.Search(org.cleanpipe.extractor.ServiceList.YouTube.serviceId))
                         },
                         onOpenDownloads = { services.navigator.push(DesktopRoute.Downloads) },
                         onOpenSettings = { services.navigator.push(DesktopRoute.Settings) }

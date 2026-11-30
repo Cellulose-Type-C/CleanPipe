@@ -2,7 +2,7 @@ package org.cleanpipe.app.player.event;
 
 import com.google.android.exoplayer2.PlaybackParameters;
 
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.player.playqueue.PlayQueue;
 
 public interface PlayerEventListener {

@@ -5,7 +5,7 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.flow.StateFlow
 import org.cleanpipe.videopage.VideoPagePlayback
 import org.cleanpipe.videopage.VideoRequest
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /** Queue and mode facade around the single Media3 engine. */
 internal object SharedPlayback {

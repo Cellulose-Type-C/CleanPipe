@@ -3,7 +3,7 @@ package org.cleanpipe.videopage.playback
 import kotlinx.coroutines.flow.StateFlow
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.videopage.VideoRequest
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 internal data class NowPlaying(val request: VideoRequest, val plan: PlaybackPlan)
 internal data class PlaybackFailure(val request: VideoRequest, val error: Throwable)

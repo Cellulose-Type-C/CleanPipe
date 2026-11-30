@@ -1,6 +1,6 @@
 package org.cleanpipe.app.settings;
 
-import static org.schabi.newpipe.extractor.utils.Utils.isBlank;
+import static org.cleanpipe.extractor.utils.Utils.isBlank;
 
 import android.app.Activity;
 import android.app.AlertDialog;

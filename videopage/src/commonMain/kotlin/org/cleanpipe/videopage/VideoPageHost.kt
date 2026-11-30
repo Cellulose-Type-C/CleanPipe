@@ -6,8 +6,8 @@ import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.platform.PlatformFragmentActivity
 import org.cleanpipe.ui.platform.PlatformIntent
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /**
  * Everything the video page needs from the app it lives in.
@@ -38,7 +38,7 @@ interface VideoPageHost {
         }
 
     /** Ranks or filters related/up-next videos according to the active content country mode. */
-    suspend fun filterRelatedForCountry(items: List<org.schabi.newpipe.extractor.stream.StreamInfoItem>): List<org.schabi.newpipe.extractor.stream.StreamInfoItem> = items
+    suspend fun filterRelatedForCountry(items: List<org.cleanpipe.extractor.stream.StreamInfoItem>): List<org.cleanpipe.extractor.stream.StreamInfoItem> = items
 
     /** User agent sent with media requests (must match the one used for extraction). */
     val userAgent: String

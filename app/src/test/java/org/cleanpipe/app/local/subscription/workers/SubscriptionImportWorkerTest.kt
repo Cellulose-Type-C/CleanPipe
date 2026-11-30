@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.cleanpipe.app.streams.io.StoredFileHelper
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.subscription.SubscriptionItem as ExtractorSubscriptionItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,8 +15,6 @@ import org.mockito.Mockito
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.withSettings
 import org.mockito.junit.MockitoJUnitRunner
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.subscription.SubscriptionItem as ExtractorSubscriptionItem
 
 @RunWith(MockitoJUnitRunner::class)
 class SubscriptionImportWorkerTest {

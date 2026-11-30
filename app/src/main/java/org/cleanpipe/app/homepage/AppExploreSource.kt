@@ -13,6 +13,15 @@ import org.cleanpipe.app.util.InfoCache
 import org.cleanpipe.app.util.KioskTranslator
 import org.cleanpipe.app.util.awaitOnIo
 import org.cleanpipe.app.util.image.ImageStrategy
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.exceptions.ContentNotAvailableException
+import org.cleanpipe.extractor.exceptions.UnsupportedContentInCountryException
+import org.cleanpipe.extractor.kiosk.KioskInfo
+import org.cleanpipe.extractor.search.SearchInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.home.ExploreChannel
 import org.cleanpipe.home.ExploreChannelGroup
 import org.cleanpipe.home.ExploreChannelPage
@@ -22,15 +31,6 @@ import org.cleanpipe.home.ExplorePage
 import org.cleanpipe.home.ExploreSource
 import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.CountryLocationState
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.exceptions.UnsupportedContentInCountryException
-import org.schabi.newpipe.extractor.kiosk.KioskInfo
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /**
  * Explore's lists are the kiosks the YouTube extractor offers, and the channels it suggests to

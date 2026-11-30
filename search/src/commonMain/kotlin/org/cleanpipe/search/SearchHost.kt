@@ -7,9 +7,9 @@ import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.platform.PlatformIntent
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /**
  * Everything the search screen needs from the app it lives in.

@@ -19,7 +19,7 @@
 
 package org.cleanpipe.app.util;
 
-import static org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty;
+import static org.cleanpipe.extractor.utils.Utils.isNullOrEmpty;
 import static org.cleanpipe.app.util.text.TextLinkifier.SET_LINK_MOVEMENT_METHOD;
 
 import android.content.Context;
@@ -34,23 +34,23 @@ import androidx.preference.PreferenceManager;
 
 import org.cleanpipe.app.MainActivity;
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.Info;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage;
-import org.schabi.newpipe.extractor.MetaInfo;
-import org.schabi.newpipe.extractor.NewPipe;
-import org.schabi.newpipe.extractor.Page;
-import org.schabi.newpipe.extractor.channel.ChannelInfo;
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo;
-import org.schabi.newpipe.extractor.comments.CommentsInfo;
-import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
-import org.schabi.newpipe.extractor.kiosk.KioskInfo;
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
-import org.schabi.newpipe.extractor.search.SearchInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor;
+import org.cleanpipe.extractor.Info;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.ListExtractor.InfoItemsPage;
+import org.cleanpipe.extractor.MetaInfo;
+import org.cleanpipe.extractor.NewPipe;
+import org.cleanpipe.extractor.Page;
+import org.cleanpipe.extractor.channel.ChannelInfo;
+import org.cleanpipe.extractor.channel.tabs.ChannelTabInfo;
+import org.cleanpipe.extractor.comments.CommentsInfo;
+import org.cleanpipe.extractor.comments.CommentsInfoItem;
+import org.cleanpipe.extractor.kiosk.KioskInfo;
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler;
+import org.cleanpipe.extractor.playlist.PlaylistInfo;
+import org.cleanpipe.extractor.search.SearchInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.suggestion.SuggestionExtractor;
 import org.cleanpipe.app.util.text.TextLinkifier;
 
 import java.util.Collections;

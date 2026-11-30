@@ -5,7 +5,7 @@ import android.view.ViewGroup;
 
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.schabi.newpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.InfoItem;
 import org.cleanpipe.app.info_list.InfoItemBuilder;
 import org.cleanpipe.app.local.history.HistoryRecordManager;
 

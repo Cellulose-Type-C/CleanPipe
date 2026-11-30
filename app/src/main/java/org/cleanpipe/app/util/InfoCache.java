@@ -26,7 +26,7 @@ import androidx.annotation.Nullable;
 import androidx.collection.LruCache;
 
 import org.cleanpipe.app.MainActivity;
-import org.schabi.newpipe.extractor.Info;
+import org.cleanpipe.extractor.Info;
 
 import java.util.Map;
 

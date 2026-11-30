@@ -14,10 +14,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.cleanpipe.desktop.data.DesktopPaths
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.exceptions.ExtractionException
-import org.schabi.newpipe.extractor.exceptions.NotSignedInException
-import org.schabi.newpipe.extractor.services.youtube.YoutubeAuthProvider
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.exceptions.ExtractionException
+import org.cleanpipe.extractor.exceptions.NotSignedInException
+import org.cleanpipe.extractor.services.youtube.YoutubeAuthProvider
 
 @Serializable
 data class DesktopYoutubeAccount(

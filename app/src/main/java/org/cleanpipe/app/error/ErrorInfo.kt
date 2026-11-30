@@ -14,21 +14,21 @@ import org.cleanpipe.app.ktx.isNetworkRelated
 import org.cleanpipe.app.player.mediasource.FailedMediaSource
 import org.cleanpipe.app.player.resolver.PlaybackResolver
 import org.cleanpipe.app.util.text.getText
-import org.schabi.newpipe.extractor.Info
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.ServiceList.YouTube
-import org.schabi.newpipe.extractor.exceptions.AccountTerminatedException
-import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
-import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException
-import org.schabi.newpipe.extractor.exceptions.ExtractionException
-import org.schabi.newpipe.extractor.exceptions.GeographicRestrictionException
-import org.schabi.newpipe.extractor.exceptions.PaidContentException
-import org.schabi.newpipe.extractor.exceptions.PrivateContentException
-import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
-import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
-import org.schabi.newpipe.extractor.exceptions.UnsupportedContentInCountryException
-import org.schabi.newpipe.extractor.exceptions.YoutubeMusicPremiumContentException
+import org.cleanpipe.extractor.Info
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.ServiceList.YouTube
+import org.cleanpipe.extractor.exceptions.AccountTerminatedException
+import org.cleanpipe.extractor.exceptions.AgeRestrictedContentException
+import org.cleanpipe.extractor.exceptions.ContentNotAvailableException
+import org.cleanpipe.extractor.exceptions.ContentNotSupportedException
+import org.cleanpipe.extractor.exceptions.ExtractionException
+import org.cleanpipe.extractor.exceptions.GeographicRestrictionException
+import org.cleanpipe.extractor.exceptions.PaidContentException
+import org.cleanpipe.extractor.exceptions.PrivateContentException
+import org.cleanpipe.extractor.exceptions.ReCaptchaException
+import org.cleanpipe.extractor.exceptions.SignInConfirmNotBotException
+import org.cleanpipe.extractor.exceptions.UnsupportedContentInCountryException
+import org.cleanpipe.extractor.exceptions.YoutubeMusicPremiumContentException
 
 /**
  * An error has occurred in the app. This class contains plain old parcelable data that can be used

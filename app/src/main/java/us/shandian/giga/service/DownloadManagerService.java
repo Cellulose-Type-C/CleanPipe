@@ -40,7 +40,7 @@ import androidx.preference.PreferenceManager;
 
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.download.DownloadActivity;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.player.helper.LockManager;
 import org.cleanpipe.app.streams.io.StoredDirectoryHelper;
 import org.cleanpipe.app.streams.io.StoredFileHelper;

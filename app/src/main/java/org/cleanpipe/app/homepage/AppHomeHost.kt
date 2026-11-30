@@ -9,6 +9,7 @@ import org.cleanpipe.app.R
 import org.cleanpipe.app.localization.CountryLocationManager
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.NavigationHelper
+import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.home.HomeHost
 import org.cleanpipe.home.HomeplaysCache
 import org.cleanpipe.home.HomeplaysSettings
@@ -18,7 +19,6 @@ import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.feed.SubscriptionFeed
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.theme.UiTheme
-import org.schabi.newpipe.extractor.ServiceList
 
 /**
  * Plugs the app's feed, settings and screens into the new Home. This is the only place where Home

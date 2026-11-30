@@ -15,7 +15,7 @@ import org.cleanpipe.app.database.history.model.StreamHistoryEntity
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.database.stream.model.StreamStateEntity.Companion.STREAM_PROGRESS_MILLIS
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 data class StreamStatisticsEntry(
     @Embedded

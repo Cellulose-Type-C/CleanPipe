@@ -1,6 +1,6 @@
 package org.cleanpipe.app.player.datasource;
 
-import static org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty;
+import static org.cleanpipe.extractor.utils.Utils.isNullOrEmpty;
 
 import androidx.annotation.NonNull;
 

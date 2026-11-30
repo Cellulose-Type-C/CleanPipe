@@ -27,19 +27,19 @@ import org.cleanpipe.app.util.FilenameUtils
 import org.cleanpipe.app.util.ListHelper
 import org.cleanpipe.app.util.Localization
 import org.cleanpipe.app.util.SecondaryStreamHelper
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
+import org.cleanpipe.extractor.stream.AudioStream
+import org.cleanpipe.extractor.stream.DeliveryMethod
+import org.cleanpipe.extractor.stream.Stream
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.SubtitlesStream
+import org.cleanpipe.extractor.stream.VideoStream
 import org.cleanpipe.ui.R as UiR
 import org.cleanpipe.ui.downloads.DownloadChoice
 import org.cleanpipe.ui.downloads.DownloadKind
 import org.cleanpipe.ui.downloads.DownloadSetupState
 import org.cleanpipe.ui.downloads.DownloadViews
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
-import org.schabi.newpipe.extractor.stream.AudioStream
-import org.schabi.newpipe.extractor.stream.DeliveryMethod
-import org.schabi.newpipe.extractor.stream.Stream
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
-import org.schabi.newpipe.extractor.stream.VideoStream
 
 /** CleanPipe's save flow, independent of the old download dialog. */
 class DownloadSheet : BottomSheetDialogFragment() {

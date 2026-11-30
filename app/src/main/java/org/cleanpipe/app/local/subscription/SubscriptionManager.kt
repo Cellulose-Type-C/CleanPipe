@@ -16,9 +16,9 @@ import org.cleanpipe.app.local.feed.FeedDatabaseManager
 import org.cleanpipe.app.local.feed.service.FeedUpdateInfo
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.channel.tabs.ChannelTabInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 class SubscriptionManager(context: Context) {
     private val database = NewPipeDatabase.getInstance(context)

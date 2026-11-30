@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.schabi.newpipe.extractor.Page
+import org.cleanpipe.extractor.Page
 
 class CommentRowsTest {
 

@@ -38,9 +38,9 @@ import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.NewPipe;
-import org.schabi.newpipe.extractor.StreamingService;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.cleanpipe.extractor.NewPipe;
+import org.cleanpipe.extractor.StreamingService;
+import org.cleanpipe.extractor.exceptions.ExtractionException;
 import org.cleanpipe.app.info_list.ItemViewMode;
 
 public final class ThemeHelper {

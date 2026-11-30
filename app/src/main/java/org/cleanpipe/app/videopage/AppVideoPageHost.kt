@@ -33,6 +33,9 @@ import org.cleanpipe.app.util.PlayModeHelper
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.youtubeaccount.YoutubeAccounts
 import org.cleanpipe.app.youtubeaccount.YoutubeLoginActivity
+import org.cleanpipe.extractor.exceptions.ReCaptchaException
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.videopage.ChannelSubscription
 import org.cleanpipe.videopage.PageTheme
@@ -42,9 +45,6 @@ import org.cleanpipe.videopage.VideoPageHost
 import org.cleanpipe.videopage.VideoPagePlayback
 import org.cleanpipe.videopage.VideoPagePreferences
 import org.cleanpipe.videopage.WatchHistoryGateway
-import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /**
  * Plugs the app's storage, settings and screens into the new video page. This is the only place

@@ -6,7 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 
 public class StreamDialogEntry {
 

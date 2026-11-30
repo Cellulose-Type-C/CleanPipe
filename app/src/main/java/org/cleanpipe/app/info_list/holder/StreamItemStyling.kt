@@ -8,7 +8,7 @@ import androidx.annotation.ColorRes
 import androidx.core.content.ContextCompat
 import org.cleanpipe.app.R
 import org.cleanpipe.app.util.image.CoilHelper
-import org.schabi.newpipe.extractor.Image
+import org.cleanpipe.extractor.Image
 
 /**
  * Shared styling for the stream item layouts (list, grid, mini and the YouTube-style card), so

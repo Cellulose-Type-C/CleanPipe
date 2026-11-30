@@ -69,8 +69,8 @@ import org.cleanpipe.videopage.ui.sections.UpNextHeader
 import org.cleanpipe.videopage.ui.sections.UpNextRow
 import org.cleanpipe.videopage.ui.sections.UpNextRowSkeleton
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal enum class Sheet { NONE, COMMENTS, DESCRIPTION }
 

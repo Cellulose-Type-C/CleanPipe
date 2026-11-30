@@ -25,9 +25,9 @@ import org.cleanpipe.ui.downloads.DownloadRow
 import org.cleanpipe.ui.downloads.DownloadStatus
 import org.cleanpipe.videopage.ChannelSubscription
 import org.cleanpipe.videopage.VideoReaction
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamType
 
 internal data class StoredDownload(
     val id: String,

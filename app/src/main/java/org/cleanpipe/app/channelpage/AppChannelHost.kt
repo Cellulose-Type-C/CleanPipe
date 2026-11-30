@@ -41,17 +41,17 @@ import org.cleanpipe.channel.ChannelTabPage
 import org.cleanpipe.channel.Follow
 import org.cleanpipe.channel.GroupChoice
 import org.cleanpipe.channel.PlaylistItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.channel.tabs.ChannelTabs
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.services.youtube.linkHandler.YoutubeChannelTabLinkHandlerFactory
+import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.ui.theme.UiTheme
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeChannelTabLinkHandlerFactory
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /** Plugs the extractor, the subscriptions and the old playlist page into the new channel page. */
 class AppChannelHost(
@@ -74,7 +74,7 @@ class AppChannelHost(
             val info = ExtractorHelper.getChannelTab(serviceId, handler, false).awaitOnIo()
             info.relatedItems to info.nextPage
         } else {
-            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).awaitOnIo()
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.cleanpipe.extractor.Page).awaitOnIo()
             page.items to page.nextPage
         }
         return items.toTabPage(next)
@@ -100,7 +100,7 @@ class AppChannelHost(
             val info = ExtractorHelper.getChannelTab(serviceId, handler, false).awaitOnIo()
             info.relatedItems to info.nextPage
         } else {
-            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.schabi.newpipe.extractor.Page).awaitOnIo()
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.cleanpipe.extractor.Page).awaitOnIo()
             page.items to page.nextPage
         }
         return items.toTabPage(next)
@@ -120,7 +120,7 @@ class AppChannelHost(
         return YoutubeChannelTabLinkHandlerFactory.getInstance().fromQuery(id, listOf(name), order)
     }
 
-    private suspend fun List<InfoItem>.toTabPage(next: org.schabi.newpipe.extractor.Page?): ChannelTabPage = ChannelTabPage(
+    private suspend fun List<InfoItem>.toTabPage(next: org.cleanpipe.extractor.Page?): ChannelTabPage = ChannelTabPage(
         videos = withContext(Dispatchers.IO) { withProgress(filterIsInstance<StreamInfoItem>().map { it.toVideoItem() }) },
         playlists = filterIsInstance<PlaylistInfoItem>().map { it.toPlaylistItem() },
         next = next

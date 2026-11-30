@@ -12,11 +12,11 @@ import com.google.android.exoplayer2.MediaItem;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.source.MergingMediaSource;
 
-import org.schabi.newpipe.extractor.MediaFormat;
-import org.schabi.newpipe.extractor.stream.AudioStream;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.SubtitlesStream;
-import org.schabi.newpipe.extractor.stream.VideoStream;
+import org.cleanpipe.extractor.MediaFormat;
+import org.cleanpipe.extractor.stream.AudioStream;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.SubtitlesStream;
+import org.cleanpipe.extractor.stream.VideoStream;
 import org.cleanpipe.app.player.helper.PlayerDataSource;
 import org.cleanpipe.app.player.helper.PlayerHelper;
 import org.cleanpipe.app.player.mediaitem.MediaItemTag;

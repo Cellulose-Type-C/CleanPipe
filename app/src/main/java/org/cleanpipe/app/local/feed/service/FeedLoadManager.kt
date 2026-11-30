@@ -26,11 +26,11 @@ import org.cleanpipe.app.util.ChannelTabHelper
 import org.cleanpipe.app.util.ExtractorHelper.getChannelInfo
 import org.cleanpipe.app.util.ExtractorHelper.getChannelTab
 import org.cleanpipe.app.util.ExtractorHelper.getMoreChannelTabItems
-import org.schabi.newpipe.extractor.Info
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.feed.FeedInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.Info
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.feed.FeedInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 class FeedLoadManager(private val context: Context) {
 

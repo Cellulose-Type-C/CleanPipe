@@ -9,12 +9,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.cleanpipe.extractor.stream.StreamInfo
 import org.cleanpipe.ui.playmode.PlayModeQueueItem
 import org.cleanpipe.ui.playmode.PlayModeRepeat
 import org.cleanpipe.videopage.VideoPagePlayback
 import org.cleanpipe.videopage.VideoRequest
 import org.cleanpipe.videopage.data.Images
-import org.schabi.newpipe.extractor.stream.StreamInfo
 
 /** Public, app-safe bridge to the Media3 engine owned by the video-page module. */
 object Media3Playback {

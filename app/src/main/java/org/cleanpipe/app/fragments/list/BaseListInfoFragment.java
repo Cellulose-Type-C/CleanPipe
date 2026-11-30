@@ -13,11 +13,11 @@ import com.evernote.android.state.State;
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.error.ErrorInfo;
 import org.cleanpipe.app.error.UserAction;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.ListExtractor;
-import org.schabi.newpipe.extractor.ListInfo;
-import org.schabi.newpipe.extractor.Page;
-import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.ListExtractor;
+import org.cleanpipe.extractor.ListInfo;
+import org.cleanpipe.extractor.Page;
+import org.cleanpipe.extractor.exceptions.ContentNotSupportedException;
 import org.cleanpipe.app.util.Constants;
 import org.cleanpipe.app.views.NewPipeRecyclerView;
 

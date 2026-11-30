@@ -12,11 +12,11 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.cleanpipe.app.databinding.PignateFooterBinding;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
-import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.channel.ChannelInfoItem;
+import org.cleanpipe.extractor.comments.CommentsInfoItem;
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.app.info_list.holder.ChannelCardInfoItemHolder;
 import org.cleanpipe.app.info_list.holder.ChannelGridInfoItemHolder;
 import org.cleanpipe.app.info_list.holder.ChannelInfoItemHolder;

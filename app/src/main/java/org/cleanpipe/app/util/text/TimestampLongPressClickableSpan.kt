@@ -10,8 +10,8 @@ import android.view.View
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import org.cleanpipe.app.util.external_communication.ShareUtils
 import org.cleanpipe.app.util.text.TimestampExtractor.TimestampMatchDTO
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.StreamingService
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.StreamingService
 
 class TimestampLongPressClickableSpan(
     private val context: Context,

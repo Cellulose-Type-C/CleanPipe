@@ -2,11 +2,11 @@ package org.cleanpipe.videopage.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.comments.CommentsInfo
-import org.schabi.newpipe.extractor.comments.CommentsInfoItem
-import org.schabi.newpipe.extractor.stream.Description
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.comments.CommentsInfo
+import org.cleanpipe.extractor.comments.CommentsInfoItem
+import org.cleanpipe.extractor.stream.Description
 
 /** A comment as the page shows it. */
 internal data class Comment(

@@ -2,7 +2,7 @@ package org.cleanpipe.ui
 
 import androidx.compose.runtime.Immutable
 import java.time.Instant
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.StreamType
 
 /**
  * A video as the new screens show it, whatever list it comes from (the subscription feed, the

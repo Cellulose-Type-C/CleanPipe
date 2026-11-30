@@ -14,14 +14,14 @@ import org.cleanpipe.app.database.stream.dao.StreamDAO
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.database.subscription.SubscriptionDAO
 import org.cleanpipe.app.database.subscription.SubscriptionEntity
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.stream.StreamType
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.stream.StreamType
 
 class FeedDAOTest {
     private lateinit var db: AppDatabase

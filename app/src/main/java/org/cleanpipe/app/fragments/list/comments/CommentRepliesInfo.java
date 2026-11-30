@@ -1,8 +1,8 @@
 package org.cleanpipe.app.fragments.list.comments;
 
-import org.schabi.newpipe.extractor.ListInfo;
-import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
+import org.cleanpipe.extractor.ListInfo;
+import org.cleanpipe.extractor.comments.CommentsInfoItem;
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler;
 
 import java.util.Collections;
 

@@ -14,15 +14,15 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.CountryFilterResult
 import org.cleanpipe.ui.VideoItem
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /**
  * Resolves and caches YouTube channels' home countries (from their About panel), supplies

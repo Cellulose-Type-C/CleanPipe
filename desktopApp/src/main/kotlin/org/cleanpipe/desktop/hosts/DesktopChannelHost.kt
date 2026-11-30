@@ -25,16 +25,16 @@ import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.videopage.data.Images
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeChannelTabLinkHandlerFactory
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.channel.tabs.ChannelTabInfo
+import org.cleanpipe.extractor.channel.tabs.ChannelTabs
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.services.youtube.linkHandler.YoutubeChannelTabLinkHandlerFactory
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal class DesktopChannelHost(
     private val settings: DesktopSettingsStore,

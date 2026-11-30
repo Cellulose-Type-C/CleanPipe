@@ -19,7 +19,7 @@ import org.cleanpipe.app.database.playlist.model.PlaylistRemoteEntity.Companion.
 import org.cleanpipe.app.database.playlist.model.PlaylistRemoteEntity.Companion.REMOTE_PLAYLIST_URL
 import org.cleanpipe.app.util.NO_SERVICE_ID
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import org.cleanpipe.extractor.playlist.PlaylistInfo
 
 @Entity(
     tableName = REMOTE_PLAYLIST_TABLE,

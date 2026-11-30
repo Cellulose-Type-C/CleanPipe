@@ -5,7 +5,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
-import org.schabi.newpipe.extractor.localization.DateWrapper
+import org.cleanpipe.extractor.localization.DateWrapper
 
 /** Text formatting shared by the page's sections. */
 internal object Formats {

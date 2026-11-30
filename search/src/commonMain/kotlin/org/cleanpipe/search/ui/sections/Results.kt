@@ -69,9 +69,9 @@ import org.cleanpipe.search.ui.theme.SearchIcons
 import org.cleanpipe.ui.CountryLocationState
 import org.cleanpipe.ui.components.CountryPillButton
 import org.cleanpipe.ui.theme.LibronFontFamily
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /** Start loading the next page when this few rows are left below the screen. */
 private const val LOAD_MORE_THRESHOLD = 5

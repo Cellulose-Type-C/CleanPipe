@@ -1,7 +1,7 @@
 package org.cleanpipe.app.player.resolver;
 
-import static org.schabi.newpipe.extractor.stream.AudioStream.UNKNOWN_BITRATE;
-import static org.schabi.newpipe.extractor.stream.VideoStream.RESOLUTION_UNKNOWN;
+import static org.cleanpipe.extractor.stream.AudioStream.UNKNOWN_BITRATE;
+import static org.cleanpipe.extractor.stream.VideoStream.RESOLUTION_UNKNOWN;
 import static org.cleanpipe.app.player.helper.PlayerDataSource.LIVE_STREAM_EDGE_GAP_MILLIS;
 
 import android.net.Uri;
@@ -21,20 +21,20 @@ import com.google.android.exoplayer2.source.smoothstreaming.SsMediaSource;
 import com.google.android.exoplayer2.source.smoothstreaming.manifest.SsManifest;
 import com.google.android.exoplayer2.source.smoothstreaming.manifest.SsManifestParser;
 
-import org.schabi.newpipe.extractor.MediaFormat;
-import org.schabi.newpipe.extractor.ServiceList;
-import org.schabi.newpipe.extractor.services.youtube.ItagItem;
-import org.schabi.newpipe.extractor.services.youtube.YoutubeSafariHls;
-import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.CreationException;
-import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator;
-import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubePostLiveStreamDvrDashManifestCreator;
-import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator;
-import org.schabi.newpipe.extractor.stream.AudioStream;
-import org.schabi.newpipe.extractor.stream.DeliveryMethod;
-import org.schabi.newpipe.extractor.stream.Stream;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamType;
-import org.schabi.newpipe.extractor.stream.VideoStream;
+import org.cleanpipe.extractor.MediaFormat;
+import org.cleanpipe.extractor.ServiceList;
+import org.cleanpipe.extractor.services.youtube.ItagItem;
+import org.cleanpipe.extractor.services.youtube.YoutubeSafariHls;
+import org.cleanpipe.extractor.services.youtube.dashmanifestcreators.CreationException;
+import org.cleanpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator;
+import org.cleanpipe.extractor.services.youtube.dashmanifestcreators.YoutubePostLiveStreamDvrDashManifestCreator;
+import org.cleanpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator;
+import org.cleanpipe.extractor.stream.AudioStream;
+import org.cleanpipe.extractor.stream.DeliveryMethod;
+import org.cleanpipe.extractor.stream.Stream;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamType;
+import org.cleanpipe.extractor.stream.VideoStream;
 import org.cleanpipe.app.player.datasource.NonUriHlsDataSourceFactory;
 import org.cleanpipe.app.player.helper.PlayerDataSource;
 import org.cleanpipe.app.player.mediaitem.MediaItemTag;

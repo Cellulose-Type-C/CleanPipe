@@ -47,7 +47,7 @@ import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.components.CountryPickerSheet
 import org.cleanpipe.ui.components.CountryPillButton
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /** What the screen asks of the fragment around it (navigation and system features). */
 internal class ScreenActions(

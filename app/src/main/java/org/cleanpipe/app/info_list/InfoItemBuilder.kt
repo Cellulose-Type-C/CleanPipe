@@ -7,10 +7,10 @@ package org.cleanpipe.app.info_list
 
 import android.content.Context
 import org.cleanpipe.app.util.OnClickGesture
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.comments.CommentsInfoItem
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.comments.CommentsInfoItem
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 class InfoItemBuilder(val context: Context) {
     var onStreamSelectedListener: OnClickGesture<StreamInfoItem>? = null

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.cleanpipe.app.R
+import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.home.HomeplaysCache
 import org.cleanpipe.home.HomeplaysSelection
 import org.cleanpipe.home.HomeplaysSettings
@@ -17,7 +18,6 @@ import org.cleanpipe.home.cleanHomeplaysPhrase
 import org.cleanpipe.ui.VideoItem
 import org.json.JSONArray
 import org.json.JSONObject
-import org.schabi.newpipe.extractor.stream.StreamType
 
 /**
  * Storage for Homeplays: the choices and the on/off switch stay on the device, and the last feed

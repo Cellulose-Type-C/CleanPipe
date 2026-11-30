@@ -13,7 +13,7 @@ import org.cleanpipe.app.database.BasicDAO
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.database.stream.model.StreamEntity.Companion.STREAM_ID
 import org.cleanpipe.app.util.StreamTypeUtil
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.StreamType
 
 @Dao
 abstract class StreamDAO : BasicDAO<StreamEntity> {

@@ -23,10 +23,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.streams.io.StoredDirectoryHelper
 import org.cleanpipe.app.streams.io.StoredFileHelper
+import org.cleanpipe.extractor.stream.StreamInfo
 import org.cleanpipe.ui.R as UiR
 import org.cleanpipe.ui.downloads.DownloadFooterState
 import org.cleanpipe.ui.downloads.FooterPhase
-import org.schabi.newpipe.extractor.stream.StreamInfo
 import us.shandian.giga.get.DownloadMission
 import us.shandian.giga.get.FinishedMission
 import us.shandian.giga.get.Mission

@@ -3,7 +3,7 @@ package org.cleanpipe.search.data
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
-import org.schabi.newpipe.extractor.Image
+import org.cleanpipe.extractor.Image
 
 /** Text formatting for the result rows. Matches the video page's, so counts read the same. */
 internal object Formats {

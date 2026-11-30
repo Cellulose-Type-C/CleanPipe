@@ -13,9 +13,9 @@ import androidx.preference.PreferenceManager
 import java.util.concurrent.TimeUnit
 import org.cleanpipe.app.R
 import org.cleanpipe.app.ktx.getStringSafe
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.StreamingService
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.StreamingService
 
 object ServiceHelper {
     private val DEFAULT_FALLBACK_SERVICE: StreamingService = ServiceList.YouTube

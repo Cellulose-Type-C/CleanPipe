@@ -40,9 +40,9 @@ import org.cleanpipe.app.database.stream.dao.StreamDAO;
 import org.cleanpipe.app.database.stream.dao.StreamStateDAO;
 import org.cleanpipe.app.database.stream.model.StreamEntity;
 import org.cleanpipe.app.database.stream.model.StreamStateEntity;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.app.player.playqueue.PlayQueueItem;
 import org.cleanpipe.app.util.ExtractorHelper;
 

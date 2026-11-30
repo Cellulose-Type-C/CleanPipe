@@ -20,7 +20,7 @@ import org.cleanpipe.app.R
 import org.cleanpipe.app.local.feed.service.FeedUpdateInfo
 import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.app.util.image.CoilHelper
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /**
  * Helper for everything related to show notifications about new streams to the user.

@@ -29,9 +29,9 @@ import org.cleanpipe.app.player.playqueue.SinglePlayQueue
 import org.cleanpipe.app.util.ChannelTabHelper
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.NavigationHelper
-import org.schabi.newpipe.extractor.InfoItem.InfoType
-import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.cleanpipe.extractor.InfoItem.InfoType
+import org.cleanpipe.extractor.exceptions.ContentNotAvailableException
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler
 
 /**
  * This class is used to cleanly separate the Service implementation (in

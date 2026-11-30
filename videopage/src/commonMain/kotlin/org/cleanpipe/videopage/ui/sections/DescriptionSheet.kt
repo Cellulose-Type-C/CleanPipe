@@ -41,9 +41,9 @@ import org.cleanpipe.videopage.resources.vp_no_description
 import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.ui.components.rememberRichText
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
-import org.schabi.newpipe.extractor.stream.Description
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.Description
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamType
 
 @Composable
 internal fun DescriptionSheet(

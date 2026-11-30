@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.media3.common.Player
 import kotlinx.coroutines.flow.StateFlow
 import org.cleanpipe.videopage.playback.SharedPlayback
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /** Small public API so the app shell and audio UI can share the Media3 playback core. */
 object VideoPagePlayback {

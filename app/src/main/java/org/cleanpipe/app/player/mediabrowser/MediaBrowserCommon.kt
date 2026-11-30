@@ -1,8 +1,8 @@
 package org.cleanpipe.app.player.mediabrowser
 
 import org.cleanpipe.app.BuildConfig
-import org.schabi.newpipe.extractor.InfoItem.InfoType
-import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import org.cleanpipe.extractor.InfoItem.InfoType
+import org.cleanpipe.extractor.exceptions.ContentNotAvailableException
 
 internal const val ID_AUTHORITY = BuildConfig.APPLICATION_ID
 internal const val ID_ROOT = "//$ID_AUTHORITY"

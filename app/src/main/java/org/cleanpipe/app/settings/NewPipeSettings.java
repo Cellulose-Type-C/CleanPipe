@@ -1,6 +1,6 @@
 package org.cleanpipe.app.settings;
 
-import static org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty;
+import static org.cleanpipe.extractor.utils.Utils.isNullOrEmpty;
 
 import android.content.Context;
 import android.content.SharedPreferences;

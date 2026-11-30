@@ -14,7 +14,7 @@ import androidx.collection.SparseArrayCompat;
 import com.google.common.base.Stopwatch;
 
 import org.cleanpipe.app.App;
-import org.schabi.newpipe.extractor.stream.Frameset;
+import org.cleanpipe.extractor.stream.Frameset;
 import org.cleanpipe.app.util.image.CoilHelper;
 
 import java.util.Comparator;

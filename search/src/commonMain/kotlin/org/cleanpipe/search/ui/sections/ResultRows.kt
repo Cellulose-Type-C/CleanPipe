@@ -61,10 +61,10 @@ import org.cleanpipe.search.ui.components.Skeleton
 import org.cleanpipe.search.ui.theme.LIVE_RED
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamType
 
 private val THUMB_WIDTH = 168.dp
 private val THUMB_HEIGHT = 94.dp

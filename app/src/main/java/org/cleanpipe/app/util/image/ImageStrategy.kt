@@ -6,8 +6,8 @@
 package org.cleanpipe.app.util.image
 
 import kotlin.math.abs
-import org.schabi.newpipe.extractor.Image
-import org.schabi.newpipe.extractor.Image.ResolutionLevel
+import org.cleanpipe.extractor.Image
+import org.cleanpipe.extractor.Image.ResolutionLevel
 
 object ImageStrategy {
     // when preferredImageQuality is LOW or MEDIUM, images are sorted by how close their preferred

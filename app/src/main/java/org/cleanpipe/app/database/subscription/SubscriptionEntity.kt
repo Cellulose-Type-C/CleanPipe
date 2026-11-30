@@ -13,8 +13,8 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import org.cleanpipe.app.util.NO_SERVICE_ID
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.channel.ChannelInfoItem
 
 @Entity(
     tableName = SubscriptionEntity.Companion.SUBSCRIPTION_TABLE,

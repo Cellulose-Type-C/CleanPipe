@@ -4,7 +4,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
-import org.schabi.newpipe.extractor.subscription.SubscriptionExtractor;
+import org.cleanpipe.extractor.subscription.SubscriptionExtractor;
 import org.cleanpipe.app.local.subscription.workers.ImportExportJsonHelper;
 import org.cleanpipe.app.local.subscription.workers.SubscriptionItem;
 

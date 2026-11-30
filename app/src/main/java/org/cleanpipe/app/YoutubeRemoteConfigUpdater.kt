@@ -5,7 +5,7 @@ import java.util.concurrent.TimeUnit
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.schabi.newpipe.extractor.exceptions.ParsingException
+import org.cleanpipe.extractor.exceptions.ParsingException
 
 /**
  * Keeps the YouTube extractor up to date with what YouTube changes, by giving it the document

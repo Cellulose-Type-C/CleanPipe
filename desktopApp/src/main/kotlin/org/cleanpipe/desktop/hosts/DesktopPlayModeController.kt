@@ -32,8 +32,8 @@ import org.cleanpipe.videopage.VideoRequest
 import org.cleanpipe.videopage.data.Images
 import org.cleanpipe.videopage.playback.PlaybackConsts
 import org.cleanpipe.videopage.playback.PlaybackEngine
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal class DesktopPlayModeController(
     private val context: PlatformContext,

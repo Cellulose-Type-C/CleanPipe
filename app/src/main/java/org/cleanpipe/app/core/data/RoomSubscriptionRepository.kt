@@ -7,7 +7,7 @@ import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.database.subscription.NotificationMode
 import org.cleanpipe.app.database.subscription.SubscriptionEntity
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 class RoomSubscriptionRepository(private val context: Context) : SubscriptionRepository {
     private val dao = NewPipeDatabase.getInstance(context).subscriptionDAO()

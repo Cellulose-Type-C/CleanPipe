@@ -38,16 +38,16 @@ import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.videopage.data.Images
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.exceptions.UnsupportedContentInCountryException
-import org.schabi.newpipe.extractor.kiosk.KioskInfo
-import org.schabi.newpipe.extractor.search.SearchExtractor
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.exceptions.ContentNotAvailableException
+import org.cleanpipe.extractor.exceptions.UnsupportedContentInCountryException
+import org.cleanpipe.extractor.kiosk.KioskInfo
+import org.cleanpipe.extractor.search.SearchExtractor
+import org.cleanpipe.extractor.search.SearchInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal class DesktopHomeHost(
     override val context: PlatformContext,

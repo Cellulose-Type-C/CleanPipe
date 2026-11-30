@@ -1,7 +1,7 @@
 package org.cleanpipe.app;
 
-import static org.schabi.newpipe.extractor.StreamingService.ServiceInfo.MediaCapability.AUDIO;
-import static org.schabi.newpipe.extractor.StreamingService.ServiceInfo.MediaCapability.VIDEO;
+import static org.cleanpipe.extractor.StreamingService.ServiceInfo.MediaCapability.AUDIO;
+import static org.cleanpipe.extractor.StreamingService.ServiceInfo.MediaCapability.VIDEO;
 
 import android.app.IntentService;
 import android.content.Context;
@@ -52,15 +52,15 @@ import org.cleanpipe.app.error.ErrorInfo;
 import org.cleanpipe.app.error.ErrorUtil;
 import org.cleanpipe.app.error.ReCaptchaActivity;
 import org.cleanpipe.app.error.UserAction;
-import org.schabi.newpipe.extractor.Info;
-import org.schabi.newpipe.extractor.NewPipe;
-import org.schabi.newpipe.extractor.StreamingService;
-import org.schabi.newpipe.extractor.StreamingService.LinkType;
-import org.schabi.newpipe.extractor.channel.ChannelInfo;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.Info;
+import org.cleanpipe.extractor.NewPipe;
+import org.cleanpipe.extractor.StreamingService;
+import org.cleanpipe.extractor.StreamingService.LinkType;
+import org.cleanpipe.extractor.channel.ChannelInfo;
+import org.cleanpipe.extractor.exceptions.ExtractionException;
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler;
+import org.cleanpipe.extractor.playlist.PlaylistInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.local.dialog.PlaylistDialog;
 import org.cleanpipe.app.player.PlayerType;
 import org.cleanpipe.app.player.helper.PlayerHelper;

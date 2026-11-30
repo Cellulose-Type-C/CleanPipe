@@ -38,13 +38,13 @@ import org.cleanpipe.videopage.data.Images
 import org.cleanpipe.videopage.data.StreamRepository
 import org.cleanpipe.videopage.ui.PageController
 import org.cleanpipe.videopage.ui.PageMode
-import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.services.youtube.YoutubePlaybackRecovery
-import org.schabi.newpipe.extractor.services.youtube.YoutubeSafariHls
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
+import org.cleanpipe.extractor.MediaFormat
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.services.youtube.YoutubePlaybackRecovery
+import org.cleanpipe.extractor.services.youtube.YoutubeSafariHls
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.SubtitlesStream
 
 /**
  * The one place that owns the ExoPlayer instance. The page drives it directly (same process);

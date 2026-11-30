@@ -29,8 +29,8 @@ import org.cleanpipe.videopage.VideoPagePreferences
 import org.cleanpipe.videopage.VideoReaction
 import org.cleanpipe.videopage.WatchHistoryGateway
 import org.cleanpipe.videopage.playback.PlaybackEngine
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal class DesktopVideoPageHost(
     override val context: PlatformContext,

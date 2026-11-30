@@ -1,6 +1,6 @@
 package org.cleanpipe.app.player.mediaitem;
 
-import org.schabi.newpipe.extractor.stream.StreamType;
+import org.cleanpipe.extractor.stream.StreamType;
 import org.cleanpipe.app.util.Constants;
 
 import java.util.Collections;

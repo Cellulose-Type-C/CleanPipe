@@ -9,7 +9,7 @@ import androidx.collection.ArraySet;
 
 import org.reactivestreams.Subscriber;
 import org.reactivestreams.Subscription;
-import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.cleanpipe.extractor.exceptions.ExtractionException;
 import org.cleanpipe.app.player.mediaitem.MediaItemTag;
 import org.cleanpipe.app.player.mediasource.FailedMediaSource;
 import org.cleanpipe.app.player.mediasource.LoadedMediaSource;

@@ -7,7 +7,7 @@ package org.cleanpipe.app.util.image
 
 import android.content.Context
 import org.cleanpipe.app.R
-import org.schabi.newpipe.extractor.Image.ResolutionLevel
+import org.cleanpipe.extractor.Image.ResolutionLevel
 
 enum class PreferredImageQuality {
     NONE,

@@ -9,11 +9,11 @@ import java.util.concurrent.TimeUnit
 import org.cleanpipe.app.player.playqueue.PlayQueue
 import org.cleanpipe.app.player.playqueue.PlayQueueItem
 import org.cleanpipe.app.player.playqueue.SinglePlayQueue
+import org.cleanpipe.extractor.Image
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamType
 import org.json.JSONArray
 import org.json.JSONObject
-import org.schabi.newpipe.extractor.Image
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.StreamType
 
 /** A Play Mode queue saved independently of playlists, watch history and the video player. */
 object PlayModeSessionStore {

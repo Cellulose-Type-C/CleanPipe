@@ -37,10 +37,10 @@ import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.upnext.UpNext
 import org.cleanpipe.videopage.VideoPage
 import org.cleanpipe.videopage.playback.PlaybackEngine
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.localization.ContentCountry
-import org.schabi.newpipe.extractor.localization.Localization
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.localization.ContentCountry
+import org.cleanpipe.extractor.localization.Localization
 
 internal class DesktopAppServices private constructor() {
     val settings = DesktopSettingsStore()

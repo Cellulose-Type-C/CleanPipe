@@ -11,10 +11,10 @@ import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.brotli.Brotli
 import org.cleanpipe.desktop.data.DesktopPaths
-import org.schabi.newpipe.extractor.downloader.Downloader
-import org.schabi.newpipe.extractor.downloader.Request
-import org.schabi.newpipe.extractor.downloader.Response
-import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.cleanpipe.extractor.downloader.Downloader
+import org.cleanpipe.extractor.downloader.Request
+import org.cleanpipe.extractor.downloader.Response
+import org.cleanpipe.extractor.exceptions.ReCaptchaException
 
 internal object DesktopDownloader : Downloader() {
     const val USER_AGENT =

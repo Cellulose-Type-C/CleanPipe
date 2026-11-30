@@ -24,10 +24,10 @@ import com.google.android.exoplayer2.upstream.cache.LeastRecentlyUsedCacheEvicto
 import com.google.android.exoplayer2.upstream.cache.SimpleCache;
 
 import org.cleanpipe.app.DownloaderImpl;
-import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient;
-import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator;
-import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubePostLiveStreamDvrDashManifestCreator;
-import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator;
+import org.cleanpipe.extractor.services.youtube.YoutubePlayerClient;
+import org.cleanpipe.extractor.services.youtube.dashmanifestcreators.YoutubeOtfDashManifestCreator;
+import org.cleanpipe.extractor.services.youtube.dashmanifestcreators.YoutubePostLiveStreamDvrDashManifestCreator;
+import org.cleanpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator;
 import org.cleanpipe.app.player.datasource.NonUriHlsDataSourceFactory;
 import org.cleanpipe.app.player.datasource.YoutubeHttpDataSource;
 

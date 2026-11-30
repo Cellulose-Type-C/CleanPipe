@@ -31,13 +31,13 @@ import org.cleanpipe.app.local.playlist.RemotePlaylistManager
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.ServiceHelper
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.InfoItem.InfoType
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
-import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.InfoItem.InfoType
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.exceptions.ContentNotAvailableException
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.search.SearchInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /**
  * This class is used to cleanly separate the Service implementation (in

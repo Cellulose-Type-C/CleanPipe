@@ -5,7 +5,7 @@
 
 package org.cleanpipe.app.util
 
-import org.schabi.newpipe.extractor.stream.StreamType
+import org.cleanpipe.extractor.stream.StreamType
 
 /**
  * Utility class for [StreamType].

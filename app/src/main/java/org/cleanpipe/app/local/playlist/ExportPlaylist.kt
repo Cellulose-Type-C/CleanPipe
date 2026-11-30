@@ -11,8 +11,8 @@ import org.cleanpipe.app.database.playlist.PlaylistStreamEntry
 import org.cleanpipe.app.local.playlist.PlayListShareMode.JUST_URLS
 import org.cleanpipe.app.local.playlist.PlayListShareMode.WITH_TITLES
 import org.cleanpipe.app.local.playlist.PlayListShareMode.YOUTUBE_TEMP_PLAYLIST
-import org.schabi.newpipe.extractor.exceptions.ParsingException
-import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeStreamLinkHandlerFactory
+import org.cleanpipe.extractor.exceptions.ParsingException
+import org.cleanpipe.extractor.services.youtube.linkHandler.YoutubeStreamLinkHandlerFactory
 
 fun export(
     shareMode: PlayListShareMode,

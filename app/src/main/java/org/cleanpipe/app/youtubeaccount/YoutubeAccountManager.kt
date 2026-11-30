@@ -6,10 +6,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.schabi.newpipe.extractor.exceptions.ExtractionException
-import org.schabi.newpipe.extractor.exceptions.NotSignedInException
-import org.schabi.newpipe.extractor.services.youtube.YoutubeAccountInfo
-import org.schabi.newpipe.extractor.services.youtube.YoutubeAuthProvider
+import org.cleanpipe.extractor.exceptions.ExtractionException
+import org.cleanpipe.extractor.exceptions.NotSignedInException
+import org.cleanpipe.extractor.services.youtube.YoutubeAccountInfo
+import org.cleanpipe.extractor.services.youtube.YoutubeAuthProvider
 
 /**
  * The account which the user signed in to YouTube with, which the extractor uses for its requests

@@ -1,6 +1,6 @@
 package org.cleanpipe.app.fragments.detail;
 
-import static org.schabi.newpipe.extractor.utils.Utils.isBlank;
+import static org.cleanpipe.extractor.utils.Utils.isBlank;
 import static org.cleanpipe.app.util.text.TextLinkifier.SET_LINK_MOVEMENT_METHOD;
 
 import android.graphics.Typeface;
@@ -28,9 +28,9 @@ import org.cleanpipe.app.R;
 import org.cleanpipe.app.databinding.FragmentDescriptionBinding;
 import org.cleanpipe.app.databinding.ItemMetadataBinding;
 import org.cleanpipe.app.databinding.ItemMetadataTagsBinding;
-import org.schabi.newpipe.extractor.Image;
-import org.schabi.newpipe.extractor.StreamingService;
-import org.schabi.newpipe.extractor.stream.Description;
+import org.cleanpipe.extractor.Image;
+import org.cleanpipe.extractor.StreamingService;
+import org.cleanpipe.extractor.stream.Description;
 import org.cleanpipe.app.util.NavigationHelper;
 import org.cleanpipe.app.util.external_communication.ShareUtils;
 import org.cleanpipe.app.util.image.ImageStrategy;

@@ -6,8 +6,8 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
-import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptRuntime
-import org.schabi.newpipe.extractor.services.youtube.YoutubePreprocessedPlayerStore
+import org.cleanpipe.extractor.services.youtube.YoutubeJavaScriptRuntime
+import org.cleanpipe.extractor.services.youtube.YoutubePreprocessedPlayerStore
 
 internal class DesktopQuickJsRuntime(
     private val memoryLimitBytes: Long = 384L * 1024 * 1024,

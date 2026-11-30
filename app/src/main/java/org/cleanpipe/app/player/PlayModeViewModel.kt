@@ -18,6 +18,8 @@ import org.cleanpipe.app.player.playqueue.PlayQueueItem
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.awaitOnIo
 import org.cleanpipe.app.util.image.ImageStrategy
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.ui.playmode.PlayModeChannel
 import org.cleanpipe.ui.playmode.PlayModeQueueItem
 import org.cleanpipe.ui.playmode.PlayModeRepeat
@@ -25,8 +27,6 @@ import org.cleanpipe.ui.playmode.PlayModeSuggestion
 import org.cleanpipe.ui.playmode.PlayModeUiModel
 import org.cleanpipe.videopage.VideoPagePlayback
 import org.cleanpipe.videopage.VideoRequest
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
-import org.schabi.newpipe.extractor.stream.StreamType
 
 /** Observes the shared Media3 player and drives the Compose Play Mode screen. */
 class PlayModeViewModel(application: Application) : AndroidViewModel(application) {

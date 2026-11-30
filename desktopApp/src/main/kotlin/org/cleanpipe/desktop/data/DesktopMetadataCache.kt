@@ -3,10 +3,10 @@ package org.cleanpipe.desktop.data
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.playlist.PlaylistInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /** Shared extraction cache across screens, video page prefetching, and download setup. */
 internal class DesktopMetadataCache {

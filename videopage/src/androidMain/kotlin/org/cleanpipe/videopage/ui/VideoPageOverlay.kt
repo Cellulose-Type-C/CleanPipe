@@ -45,7 +45,7 @@ import org.cleanpipe.videopage.ui.sections.InfoCardActions
 import org.cleanpipe.videopage.ui.theme.DEFAULT_ACCENT
 import org.cleanpipe.videopage.ui.theme.VideoPageTheme
 import org.jetbrains.compose.resources.getString
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /**
  * The page layer inside the app's main screen: a full-screen Compose view on top of the app that

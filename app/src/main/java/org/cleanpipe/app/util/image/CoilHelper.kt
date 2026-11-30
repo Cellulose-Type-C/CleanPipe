@@ -23,7 +23,7 @@ import kotlin.math.min
 import org.cleanpipe.app.MainActivity
 import org.cleanpipe.app.R
 import org.cleanpipe.app.ktx.scale
-import org.schabi.newpipe.extractor.Image
+import org.cleanpipe.extractor.Image
 
 object CoilHelper {
     private val TAG = CoilHelper::class.java.simpleName

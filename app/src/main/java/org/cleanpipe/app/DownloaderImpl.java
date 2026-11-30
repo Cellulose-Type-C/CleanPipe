@@ -7,10 +7,10 @@ import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 
 import org.cleanpipe.app.error.ReCaptchaActivity;
-import org.schabi.newpipe.extractor.downloader.Downloader;
-import org.schabi.newpipe.extractor.downloader.Request;
-import org.schabi.newpipe.extractor.downloader.Response;
-import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
+import org.cleanpipe.extractor.downloader.Downloader;
+import org.cleanpipe.extractor.downloader.Request;
+import org.cleanpipe.extractor.downloader.Response;
+import org.cleanpipe.extractor.exceptions.ReCaptchaException;
 import org.cleanpipe.app.util.InfoCache;
 
 import java.io.File;

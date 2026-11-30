@@ -13,9 +13,9 @@ import androidx.annotation.Nullable;
 
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.error.UserAction;
-import org.schabi.newpipe.extractor.ListExtractor;
-import org.schabi.newpipe.extractor.comments.CommentsInfo;
-import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
+import org.cleanpipe.extractor.ListExtractor;
+import org.cleanpipe.extractor.comments.CommentsInfo;
+import org.cleanpipe.extractor.comments.CommentsInfoItem;
 import org.cleanpipe.app.fragments.list.BaseListInfoFragment;
 import org.cleanpipe.app.info_list.ItemViewMode;
 import org.cleanpipe.app.ktx.ViewUtils;

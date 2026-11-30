@@ -15,7 +15,7 @@ import com.google.android.exoplayer2.PlaybackParameters;
 
 import org.cleanpipe.app.App;
 import org.cleanpipe.app.MainActivity;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.player.PlayerService;
 import org.cleanpipe.app.player.Player;
 import org.cleanpipe.app.player.PlayerType;

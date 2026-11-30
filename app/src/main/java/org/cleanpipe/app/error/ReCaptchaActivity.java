@@ -24,7 +24,7 @@ import org.cleanpipe.app.DownloaderImpl;
 import org.cleanpipe.app.MainActivity;
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.databinding.ActivityRecaptchaBinding;
-import org.schabi.newpipe.extractor.utils.Utils;
+import org.cleanpipe.extractor.utils.Utils;
 import org.cleanpipe.app.util.ThemeHelper;
 
 import java.net.URI;

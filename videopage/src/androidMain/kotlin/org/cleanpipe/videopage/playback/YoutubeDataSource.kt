@@ -6,8 +6,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
-import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient
+import org.cleanpipe.extractor.services.youtube.YoutubeParsingHelper
+import org.cleanpipe.extractor.services.youtube.YoutubePlayerClient
 
 /**
  * Wraps an [HttpDataSource] so requests to YouTube's `/videoplayback` endpoint look like the ones

@@ -22,12 +22,12 @@ import org.cleanpipe.ui.feed.FeedState
 import org.cleanpipe.ui.feed.FeedUpdate
 import org.cleanpipe.ui.feed.SubscriptionFeed
 import org.cleanpipe.ui.platform.PlatformLog
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.channel.ChannelInfo
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
-import org.schabi.newpipe.extractor.feed.FeedInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.channel.ChannelInfo
+import org.cleanpipe.extractor.channel.tabs.ChannelTabInfo
+import org.cleanpipe.extractor.channel.tabs.ChannelTabs
+import org.cleanpipe.extractor.feed.FeedInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal class DesktopSubscriptionFeed(
     private val db: DesktopDatabase,

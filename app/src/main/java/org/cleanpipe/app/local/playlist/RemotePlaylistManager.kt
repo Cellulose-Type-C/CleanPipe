@@ -11,7 +11,7 @@ import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.cleanpipe.app.database.AppDatabase
 import org.cleanpipe.app.database.playlist.model.PlaylistRemoteEntity
-import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import org.cleanpipe.extractor.playlist.PlaylistInfo
 
 class RemotePlaylistManager(private val database: AppDatabase) {
     private val playlistRemoteTable = database.playlistRemoteDAO()

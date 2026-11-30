@@ -8,8 +8,8 @@ import androidx.test.filters.LargeTest;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.ServiceList;
-import org.schabi.newpipe.extractor.exceptions.ParsingException;
+import org.cleanpipe.extractor.ServiceList;
+import org.cleanpipe.extractor.exceptions.ParsingException;
 
 import java.util.Arrays;
 import java.util.Objects;

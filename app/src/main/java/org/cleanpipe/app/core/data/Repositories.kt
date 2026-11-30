@@ -1,7 +1,7 @@
 package org.cleanpipe.app.core.data
 
 import kotlinx.coroutines.flow.Flow
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 interface HistoryRepository {
     suspend fun resumePositionMs(info: StreamInfo): Long?

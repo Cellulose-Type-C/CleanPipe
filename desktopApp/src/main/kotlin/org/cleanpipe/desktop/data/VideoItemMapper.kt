@@ -8,10 +8,10 @@ import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.videopage.VideoRequest
 import org.cleanpipe.videopage.data.Images
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal fun StreamInfoItem.toVideoItem(progressMap: Map<String, Float> = emptyMap()): VideoItem = VideoItem(
     serviceId = serviceId,

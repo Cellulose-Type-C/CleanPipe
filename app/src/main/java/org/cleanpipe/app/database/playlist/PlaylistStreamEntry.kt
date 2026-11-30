@@ -13,7 +13,7 @@ import org.cleanpipe.app.database.playlist.model.PlaylistStreamEntity
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.database.stream.model.StreamStateEntity
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 data class PlaylistStreamEntry(
     @Embedded

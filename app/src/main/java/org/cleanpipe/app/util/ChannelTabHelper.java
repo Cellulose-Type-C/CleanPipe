@@ -6,8 +6,8 @@ import android.content.SharedPreferences;
 import androidx.annotation.StringRes;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs;
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
+import org.cleanpipe.extractor.channel.tabs.ChannelTabs;
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler;
 
 import java.util.List;
 import java.util.Set;

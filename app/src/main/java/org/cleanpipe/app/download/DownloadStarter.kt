@@ -2,12 +2,12 @@ package org.cleanpipe.app.download
 
 import android.content.Context
 import org.cleanpipe.app.streams.io.StoredFileHelper
+import org.cleanpipe.extractor.MediaFormat
+import org.cleanpipe.extractor.stream.AudioStream
+import org.cleanpipe.extractor.stream.Stream
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.SubtitlesStream
 import org.cleanpipe.ui.downloads.DownloadKind
-import org.schabi.newpipe.extractor.MediaFormat
-import org.schabi.newpipe.extractor.stream.AudioStream
-import org.schabi.newpipe.extractor.stream.Stream
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
 import us.shandian.giga.get.MissionRecoveryInfo
 import us.shandian.giga.postprocessing.Postprocessing
 import us.shandian.giga.service.DownloadManagerService

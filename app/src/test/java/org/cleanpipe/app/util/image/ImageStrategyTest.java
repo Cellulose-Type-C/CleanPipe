@@ -1,14 +1,14 @@
 package org.cleanpipe.app.util.image;
 
 import static org.junit.Assert.assertEquals;
-import static org.schabi.newpipe.extractor.Image.HEIGHT_UNKNOWN;
-import static org.schabi.newpipe.extractor.Image.WIDTH_UNKNOWN;
+import static org.cleanpipe.extractor.Image.HEIGHT_UNKNOWN;
+import static org.cleanpipe.extractor.Image.WIDTH_UNKNOWN;
 import static org.cleanpipe.app.util.image.ImageStrategy.choosePreferredImage;
 import static org.cleanpipe.app.util.image.ImageStrategy.estimatePixelCount;
 
 import org.junit.Test;
-import org.schabi.newpipe.extractor.Image;
-import org.schabi.newpipe.extractor.Image.ResolutionLevel;
+import org.cleanpipe.extractor.Image;
+import org.cleanpipe.extractor.Image.ResolutionLevel;
 
 import java.util.List;
 

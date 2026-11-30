@@ -1,7 +1,7 @@
 package org.cleanpipe.app.player.mediaitem;
 
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamType;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamType;
 import org.cleanpipe.app.player.playqueue.PlayQueueItem;
 import org.cleanpipe.app.util.image.ImageStrategy;
 

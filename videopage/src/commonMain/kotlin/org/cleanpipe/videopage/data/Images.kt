@@ -1,7 +1,7 @@
 package org.cleanpipe.videopage.data
 
 import kotlin.concurrent.Volatile
-import org.schabi.newpipe.extractor.Image
+import org.cleanpipe.extractor.Image
 
 /** Picks image URLs of a sensible size out of the lists the extractor returns. */
 object Images {

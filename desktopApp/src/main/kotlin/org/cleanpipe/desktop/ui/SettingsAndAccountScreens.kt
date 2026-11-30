@@ -70,8 +70,8 @@ import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.videopage.VideoPage
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.ServiceList
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.ServiceList
 
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {

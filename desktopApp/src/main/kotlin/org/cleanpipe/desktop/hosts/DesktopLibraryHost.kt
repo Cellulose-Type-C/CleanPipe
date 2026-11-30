@@ -18,7 +18,7 @@ import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.platform.PlatformFragment
 import org.cleanpipe.ui.theme.UiTheme
-import org.schabi.newpipe.extractor.ServiceList
+import org.cleanpipe.extractor.ServiceList
 
 internal class DesktopLibraryHost(
     private val settings: DesktopSettingsStore,

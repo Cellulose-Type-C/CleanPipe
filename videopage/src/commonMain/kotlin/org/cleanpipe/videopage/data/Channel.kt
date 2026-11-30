@@ -1,7 +1,7 @@
 package org.cleanpipe.videopage.data
 
-import org.schabi.newpipe.extractor.Image
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.Image
+import org.cleanpipe.extractor.stream.StreamInfo
 
 // Some services (PeerTube) publish videos on a channel that belongs to an account. The channel is
 // what people follow, so it wins over the account wherever both exist.

@@ -2,12 +2,12 @@ package org.cleanpipe.search.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
-import org.schabi.newpipe.extractor.search.SearchExtractor
-import org.schabi.newpipe.extractor.search.SearchInfo
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.linkhandler.SearchQueryHandler
+import org.cleanpipe.extractor.search.SearchExtractor
+import org.cleanpipe.extractor.search.SearchInfo
 
 /** One page of results. */
 internal data class ResultsPage(val items: List<InfoItem>, val nextPage: Page?)

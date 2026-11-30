@@ -1,6 +1,6 @@
 package org.cleanpipe.app.fragments.detail;
 
-import static org.schabi.newpipe.extractor.stream.StreamExtractor.NO_AGE_LIMIT;
+import static org.cleanpipe.extractor.stream.StreamExtractor.NO_AGE_LIMIT;
 import static org.cleanpipe.app.util.Localization.getAppLocale;
 
 import android.view.LayoutInflater;
@@ -13,10 +13,10 @@ import androidx.annotation.StringRes;
 import com.evernote.android.state.State;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.StreamingService;
-import org.schabi.newpipe.extractor.stream.Description;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamType;
+import org.cleanpipe.extractor.StreamingService;
+import org.cleanpipe.extractor.stream.Description;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamType;
 import org.cleanpipe.app.util.Localization;
 
 import java.util.List;

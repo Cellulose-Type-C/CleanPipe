@@ -31,6 +31,7 @@ import org.cleanpipe.app.newui.toVideoItem
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.newui.watchedFraction
 import org.cleanpipe.app.util.NavigationHelper
+import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.library.Bookmark
 import org.cleanpipe.library.HistoryEntry
 import org.cleanpipe.library.LibraryHost
@@ -41,7 +42,6 @@ import org.cleanpipe.library.WatchHistory
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.ui.theme.UiTheme
-import org.schabi.newpipe.extractor.ServiceList
 
 /**
  * Plugs the app's history, playlists and screens into the new Library. This is the only place

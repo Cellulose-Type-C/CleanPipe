@@ -21,8 +21,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.error.ErrorUtil;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.app.fragments.BaseStateFragment;
 import org.cleanpipe.app.fragments.OnScrollBelowItemsListener;
 import org.cleanpipe.app.info_list.InfoListAdapter;

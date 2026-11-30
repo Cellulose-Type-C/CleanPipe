@@ -4,11 +4,11 @@ import org.cleanpipe.app.database.AppDatabase
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.testUtil.TestDatabase
 import org.cleanpipe.app.testUtil.TrampolineSchedulerRule
+import org.cleanpipe.extractor.stream.StreamType
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.schabi.newpipe.extractor.stream.StreamType
 
 class LocalPlaylistManagerTest {
 

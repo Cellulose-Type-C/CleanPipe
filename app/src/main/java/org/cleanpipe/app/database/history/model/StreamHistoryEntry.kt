@@ -5,7 +5,7 @@ import androidx.room.Embedded
 import java.time.OffsetDateTime
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.util.image.ImageStrategy
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 data class StreamHistoryEntry(
     @Embedded

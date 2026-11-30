@@ -30,6 +30,14 @@ import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.youtubeaccount.YoutubeAccounts
 import org.cleanpipe.app.youtubeaccount.YoutubeLoginActivity
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.StreamingService
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.exceptions.AgeRestrictedContentException
+import org.cleanpipe.extractor.exceptions.ReCaptchaException
+import org.cleanpipe.extractor.search.SearchInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.search.ChannelSubscriptions
 import org.cleanpipe.search.SearchHistoryGateway
 import org.cleanpipe.search.SearchHost
@@ -40,14 +48,6 @@ import org.cleanpipe.ui.CountryFilterResult
 import org.cleanpipe.ui.CountryLocationController
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.videopage.VideoPage
-import org.schabi.newpipe.extractor.InfoItem
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.StreamingService
-import org.schabi.newpipe.extractor.channel.ChannelInfoItem
-import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
-import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
-import org.schabi.newpipe.extractor.search.SearchInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
 /**
  * Plugs the app's history, subscriptions and screens into the new search screen. This is the only

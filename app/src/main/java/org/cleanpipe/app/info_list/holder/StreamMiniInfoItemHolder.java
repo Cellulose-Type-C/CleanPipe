@@ -8,8 +8,8 @@ import android.widget.TextView;
 
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.database.stream.model.StreamStateEntity;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.app.info_list.InfoItemBuilder;
 import org.cleanpipe.app.ktx.ViewUtils;
 import org.cleanpipe.app.local.history.HistoryRecordManager;

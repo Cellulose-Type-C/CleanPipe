@@ -9,8 +9,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.text.HtmlCompat;
 
-import org.schabi.newpipe.extractor.StreamingService;
-import org.schabi.newpipe.extractor.stream.Description;
+import org.cleanpipe.extractor.StreamingService;
+import org.cleanpipe.extractor.stream.Description;
 
 import java.util.function.Consumer;
 

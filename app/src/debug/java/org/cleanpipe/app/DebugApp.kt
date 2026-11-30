@@ -3,7 +3,7 @@ package org.cleanpipe.app
 import androidx.preference.PreferenceManager
 import leakcanary.LeakCanary
 import okhttp3.OkHttpClient
-import org.schabi.newpipe.extractor.downloader.Downloader
+import org.cleanpipe.extractor.downloader.Downloader
 
 class DebugApp : App() {
     override fun onCreate() {

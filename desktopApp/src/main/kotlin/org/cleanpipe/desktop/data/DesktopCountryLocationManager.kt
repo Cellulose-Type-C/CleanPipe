@@ -9,11 +9,11 @@ import org.cleanpipe.ui.CountryLocationController
 import org.cleanpipe.ui.CountryLocationState
 import org.cleanpipe.ui.CountryOption
 import org.cleanpipe.ui.countryFlagEmoji
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.localization.ContentCountry
-import org.schabi.newpipe.extractor.localization.Localization
-import org.schabi.newpipe.extractor.services.youtube.YoutubeService
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.localization.ContentCountry
+import org.cleanpipe.extractor.localization.Localization
+import org.cleanpipe.extractor.services.youtube.YoutubeService
 
 /**
  * Coordinates Desktop's content country and location-accuracy preferences across settings,

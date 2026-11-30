@@ -7,7 +7,7 @@ import org.cleanpipe.app.R
 import org.cleanpipe.app.databinding.ItemStreamSegmentBinding
 import org.cleanpipe.app.util.Localization
 import org.cleanpipe.app.util.image.CoilHelper
-import org.schabi.newpipe.extractor.stream.StreamSegment
+import org.cleanpipe.extractor.stream.StreamSegment
 
 class StreamSegmentItem(
     private val item: StreamSegment,

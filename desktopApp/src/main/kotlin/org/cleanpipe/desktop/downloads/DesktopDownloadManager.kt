@@ -36,10 +36,10 @@ import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.platform.PlatformLog
 import org.cleanpipe.ui.platform.copyToClipboard
 import org.cleanpipe.ui.platform.showToast
-import org.schabi.newpipe.extractor.stream.AudioStream
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.SubtitlesStream
-import org.schabi.newpipe.extractor.stream.VideoStream
+import org.cleanpipe.extractor.stream.AudioStream
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.SubtitlesStream
+import org.cleanpipe.extractor.stream.VideoStream
 
 internal class DesktopDownloadManager(
     private val db: DesktopDatabase,

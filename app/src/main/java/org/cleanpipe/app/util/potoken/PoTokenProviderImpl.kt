@@ -6,11 +6,11 @@ import android.util.Log
 import org.cleanpipe.app.App
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.util.DeviceUtils
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.services.youtube.InnertubeClientRequestInfo
-import org.schabi.newpipe.extractor.services.youtube.PoTokenProvider
-import org.schabi.newpipe.extractor.services.youtube.PoTokenResult
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.services.youtube.InnertubeClientRequestInfo
+import org.cleanpipe.extractor.services.youtube.PoTokenProvider
+import org.cleanpipe.extractor.services.youtube.PoTokenResult
+import org.cleanpipe.extractor.services.youtube.YoutubeParsingHelper
 
 object PoTokenProviderImpl : PoTokenProvider {
     val TAG = PoTokenProviderImpl::class.simpleName

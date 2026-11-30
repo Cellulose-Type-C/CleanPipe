@@ -1,6 +1,6 @@
 package org.cleanpipe.app.util;
 
-import static org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty;
+import static org.cleanpipe.extractor.utils.Utils.isNullOrEmpty;
 
 import android.content.Context;
 import android.view.LayoutInflater;
@@ -18,15 +18,15 @@ import androidx.collection.SparseArrayCompat;
 
 import org.cleanpipe.app.DownloaderImpl;
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.MediaFormat;
-import org.schabi.newpipe.extractor.NewPipe;
-import org.schabi.newpipe.extractor.downloader.Response;
-import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient;
-import org.schabi.newpipe.extractor.stream.AudioStream;
-import org.schabi.newpipe.extractor.stream.Stream;
-import org.schabi.newpipe.extractor.stream.SubtitlesStream;
-import org.schabi.newpipe.extractor.stream.VideoStream;
-import org.schabi.newpipe.extractor.utils.Utils;
+import org.cleanpipe.extractor.MediaFormat;
+import org.cleanpipe.extractor.NewPipe;
+import org.cleanpipe.extractor.downloader.Response;
+import org.cleanpipe.extractor.services.youtube.YoutubePlayerClient;
+import org.cleanpipe.extractor.stream.AudioStream;
+import org.cleanpipe.extractor.stream.Stream;
+import org.cleanpipe.extractor.stream.SubtitlesStream;
+import org.cleanpipe.extractor.stream.VideoStream;
+import org.cleanpipe.extractor.utils.Utils;
 
 import java.io.Serializable;
 import java.util.Arrays;

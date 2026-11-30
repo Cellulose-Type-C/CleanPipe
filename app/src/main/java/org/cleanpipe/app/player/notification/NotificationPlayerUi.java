@@ -11,7 +11,7 @@ import androidx.annotation.Nullable;
 
 import com.google.android.exoplayer2.Player.RepeatMode;
 
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.player.Player;
 import org.cleanpipe.app.player.helper.PlayerHelper;
 import org.cleanpipe.app.player.ui.PlayerUi;

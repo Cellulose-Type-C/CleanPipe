@@ -20,7 +20,7 @@ import com.google.android.exoplayer2.Player.RepeatMode;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.player.Player;
 import org.cleanpipe.app.player.notification.NotificationActionData;
 import org.cleanpipe.app.player.notification.NotificationConstants;

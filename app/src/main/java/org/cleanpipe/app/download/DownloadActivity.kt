@@ -27,6 +27,7 @@ import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.R
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.ThemeHelper
+import org.cleanpipe.extractor.NewPipe
 import org.cleanpipe.ui.R as UiR
 import org.cleanpipe.ui.downloads.DownloadAction
 import org.cleanpipe.ui.downloads.DownloadKind
@@ -34,7 +35,6 @@ import org.cleanpipe.ui.downloads.DownloadRow
 import org.cleanpipe.ui.downloads.DownloadStatus
 import org.cleanpipe.ui.downloads.DownloadViews
 import org.cleanpipe.ui.downloads.DownloadsState
-import org.schabi.newpipe.extractor.NewPipe
 import us.shandian.giga.get.DownloadMission
 import us.shandian.giga.get.FinishedMission
 import us.shandian.giga.get.Mission

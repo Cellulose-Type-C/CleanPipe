@@ -42,6 +42,8 @@ import org.cleanpipe.app.local.subscription.workers.SubscriptionImportWorker
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.NavigationHelper
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.exceptions.ParsingException
 import org.cleanpipe.subscriptions.Channel
 import org.cleanpipe.subscriptions.ChannelGroup
 import org.cleanpipe.subscriptions.FollowResult
@@ -51,8 +53,6 @@ import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.feed.SubscriptionFeed
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.theme.UiTheme
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.exceptions.ParsingException
 
 /**
  * Plugs the app's subscriptions, feed groups, import workers and screens into the new

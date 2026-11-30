@@ -1,10 +1,10 @@
 package org.cleanpipe.app.player.playqueue;
 
 
-import org.schabi.newpipe.extractor.Page;
-import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo;
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.Page;
+import org.cleanpipe.extractor.channel.tabs.ChannelTabInfo;
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.app.util.ExtractorHelper;
 
 import java.util.Collections;

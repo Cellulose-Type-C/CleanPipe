@@ -3,7 +3,7 @@ package org.cleanpipe.app.info_list
 import android.util.Log
 import com.xwray.groupie.GroupieAdapter
 import kotlin.math.max
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /**
  * Custom RecyclerView.Adapter/GroupieAdapter for [StreamSegmentItem] for handling selection state.

@@ -12,7 +12,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.ServiceList;
+import org.cleanpipe.extractor.ServiceList;
 
 /**
  * Util class that provides methods which are related to the Kodi Media Center and its Kore app.

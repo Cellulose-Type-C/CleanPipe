@@ -9,8 +9,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.cleanpipe.app.DownloaderImpl;
-import org.schabi.newpipe.extractor.NewPipe;
-import org.schabi.newpipe.extractor.services.youtube.YoutubePlayerClient;
+import org.cleanpipe.extractor.NewPipe;
+import org.cleanpipe.extractor.services.youtube.YoutubePlayerClient;
 
 import java.io.File;
 import java.io.FileNotFoundException;

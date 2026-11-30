@@ -24,12 +24,12 @@ import org.cleanpipe.videopage.data.CommentsRepository
 import org.cleanpipe.videopage.data.StreamRepository
 import org.cleanpipe.videopage.data.channelUrl
 import org.cleanpipe.videopage.playback.PlaybackEngine
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.Page
-import org.schabi.newpipe.extractor.StreamingService
-import org.schabi.newpipe.extractor.stream.StreamExtractor
-import org.schabi.newpipe.extractor.stream.StreamInfo
-import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.StreamingService
+import org.cleanpipe.extractor.stream.StreamExtractor
+import org.cleanpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal sealed interface DetailsState {
     data object Loading : DetailsState

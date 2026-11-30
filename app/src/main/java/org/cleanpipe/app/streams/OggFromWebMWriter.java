@@ -8,7 +8,7 @@ import android.util.Pair;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.app.streams.WebMReader.Cluster;
 import org.cleanpipe.app.streams.WebMReader.Segment;
 import org.cleanpipe.app.streams.WebMReader.SimpleBlock;

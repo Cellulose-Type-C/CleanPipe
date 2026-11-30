@@ -31,11 +31,11 @@ import com.google.android.exoplayer2.ui.AspectRatioFrameLayout.ResizeMode;
 import com.google.android.exoplayer2.ui.CaptionStyleCompat;
 
 import org.cleanpipe.app.R;
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.extractor.stream.SubtitlesStream;
-import org.schabi.newpipe.extractor.utils.Utils;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.stream.SubtitlesStream;
+import org.cleanpipe.extractor.utils.Utils;
 import org.cleanpipe.app.player.Player;
 import org.cleanpipe.app.player.playqueue.PlayQueue;
 import org.cleanpipe.app.player.playqueue.PlayQueueItem;

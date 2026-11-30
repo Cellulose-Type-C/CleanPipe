@@ -2,7 +2,7 @@ package org.cleanpipe.app.youtubeaccount
 
 import java.io.File
 import java.io.IOException
-import org.schabi.newpipe.extractor.services.youtube.YoutubePreprocessedPlayerStore
+import org.cleanpipe.extractor.services.youtube.YoutubePreprocessedPlayerStore
 
 /**
  * Keeps what the YouTube extractor makes from the JavaScript players, which takes long to make,

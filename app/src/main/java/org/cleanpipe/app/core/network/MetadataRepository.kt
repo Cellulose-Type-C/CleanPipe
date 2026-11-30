@@ -1,6 +1,6 @@
 package org.cleanpipe.app.core.network
 
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /** Shared boundary for stream metadata; playback recovery must bypass cached data. */
 interface MetadataRepository {

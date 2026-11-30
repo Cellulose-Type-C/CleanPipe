@@ -24,7 +24,7 @@ import androidx.core.content.FileProvider;
 import org.cleanpipe.app.BuildConfig;
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.RouterActivity;
-import org.schabi.newpipe.extractor.Image;
+import org.cleanpipe.extractor.Image;
 import org.cleanpipe.app.util.image.ImageStrategy;
 
 import java.nio.file.Files;

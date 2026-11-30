@@ -24,7 +24,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.cleanpipe.app.R
 import org.cleanpipe.app.databinding.ActivityYoutubeLoginBinding
 import org.cleanpipe.app.util.ThemeHelper
-import org.schabi.newpipe.extractor.exceptions.NotSignedInException
+import org.cleanpipe.extractor.exceptions.NotSignedInException
 
 /**
  * Lets the user sign in to YouTube on the page of Google, and keeps the session which results.

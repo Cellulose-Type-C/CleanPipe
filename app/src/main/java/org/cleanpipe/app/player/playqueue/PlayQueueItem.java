@@ -3,10 +3,10 @@ package org.cleanpipe.app.player.playqueue;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.schabi.newpipe.extractor.Image;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
-import org.schabi.newpipe.extractor.stream.StreamType;
+import org.cleanpipe.extractor.Image;
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.stream.StreamType;
 import org.cleanpipe.app.util.ExtractorHelper;
 
 import java.io.Serializable;

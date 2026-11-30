@@ -7,7 +7,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.job
 import org.cleanpipe.videopage.VideoPage
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 /**
  * Loads [StreamInfo]. Requests for the same video share one network call, so a prefetch started

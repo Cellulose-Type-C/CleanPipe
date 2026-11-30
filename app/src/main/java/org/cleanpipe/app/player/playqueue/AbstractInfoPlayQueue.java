@@ -5,11 +5,11 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.ListExtractor;
-import org.schabi.newpipe.extractor.ListInfo;
-import org.schabi.newpipe.extractor.Page;
-import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.ListExtractor;
+import org.cleanpipe.extractor.ListInfo;
+import org.cleanpipe.extractor.Page;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 
 import java.util.List;
 import java.util.stream.Collectors;

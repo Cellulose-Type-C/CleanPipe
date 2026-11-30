@@ -1,9 +1,9 @@
 package org.cleanpipe.app.fragments.list.videos;
 
-import org.schabi.newpipe.extractor.InfoItem;
-import org.schabi.newpipe.extractor.ListInfo;
-import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
-import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.InfoItem;
+import org.cleanpipe.extractor.ListInfo;
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler;
+import org.cleanpipe.extractor.stream.StreamInfo;
 
 import java.util.ArrayList;
 import java.util.Collections;

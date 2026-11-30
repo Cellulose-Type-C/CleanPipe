@@ -67,8 +67,8 @@ import org.cleanpipe.videopage.ui.sections.MiniPlayerBar
 import org.cleanpipe.videopage.ui.sections.PlayerArea
 import org.cleanpipe.videopage.ui.sections.PlayerMenus
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
-import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
-import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
+import org.cleanpipe.extractor.exceptions.ReCaptchaException
+import org.cleanpipe.extractor.exceptions.SignInConfirmNotBotException
 
 // The floating video card: right aligned, 16:9 video above a compact control row.
 private val MINI_WIDTH = 184.dp

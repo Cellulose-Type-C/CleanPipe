@@ -11,8 +11,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.util.InfoCache
+import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.videopage.VideoPage
-import org.schabi.newpipe.extractor.ServiceList
 
 /**
  * The account of the user, set up with the real storage, keystore and extractor. The rest of the

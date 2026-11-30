@@ -38,9 +38,9 @@ import org.cleanpipe.ui.platform.showToast
 import org.cleanpipe.ui.theme.UiTheme
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.ServiceList
-import org.schabi.newpipe.extractor.StreamingService
+import org.cleanpipe.extractor.NewPipe
+import org.cleanpipe.extractor.ServiceList
+import org.cleanpipe.extractor.StreamingService
 
 @Serializable
 private data class BackupSubscription(

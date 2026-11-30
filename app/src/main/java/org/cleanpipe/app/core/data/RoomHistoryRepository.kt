@@ -10,7 +10,7 @@ import org.cleanpipe.app.core.settings.AppPreferences
 import org.cleanpipe.app.database.history.model.StreamHistoryEntity
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.database.stream.model.StreamStateEntity
-import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.cleanpipe.extractor.stream.StreamInfo
 
 class RoomHistoryRepository(
     context: Context,

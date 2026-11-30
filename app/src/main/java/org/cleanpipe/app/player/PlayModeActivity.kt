@@ -292,11 +292,11 @@ class PlayModeActivity : AppCompatActivity() {
         val snapshot = VideoPagePlayback.snapshot.value
         if (snapshot.items.isEmpty()) return
         val items = snapshot.items.map { item ->
-            org.schabi.newpipe.extractor.stream.StreamInfoItem(
+            org.cleanpipe.extractor.stream.StreamInfoItem(
                 item.serviceId,
                 item.url,
                 item.title,
-                org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM
+                org.cleanpipe.extractor.stream.StreamType.VIDEO_STREAM
             ).apply {
                 uploaderName = item.uploader
                 duration = item.durationSeconds

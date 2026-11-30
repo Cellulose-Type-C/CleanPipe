@@ -65,6 +65,60 @@ CleanPipe is free, open-source software focused exclusively on YouTube. Core UI 
 ./gradlew :desktopApp:packageDeb
 ```
 
+## Installing the Linux Desktop Package (`.deb`)
+
+The release `.deb` bundles its own Java 21 runtime for `x86_64` (`amd64`) glibc Linux distributions and installs CleanPipe under `/opt/cleanpipe/`. Video playback requires **VLC (`libvlc`)** installed on the host.
+
+### Debian, Ubuntu, Linux Mint, Pop!\_OS, elementary OS
+
+```bash
+sudo apt update
+sudo apt install ./cleanpipe_0.1.0_amd64.deb vlc
+```
+
+Launch **CleanPipe** from your app menu or run `/opt/cleanpipe/bin/CleanPipe`. To uninstall:
+
+```bash
+sudo apt remove cleanpipe
+```
+
+### Fedora, RHEL, Nobara, openSUSE
+
+Install VLC (`libvlc`) and extract the portable `/opt/cleanpipe` bundle directly (or convert with `alien -r`):
+
+* **Fedora** (with [RPM Fusion](https://rpmfusion.org/) enabled):
+  ```bash
+  sudo dnf install vlc xdg-utils binutils
+  ```
+* **openSUSE** (with Packman / VLC repo):
+  ```bash
+  sudo zypper install vlc xdg-utils binutils
+  ```
+
+Then extract and register the desktop entry:
+
+```bash
+mkdir cleanpipe-deb && cd cleanpipe-deb
+ar x ../cleanpipe_0.1.0_amd64.deb
+sudo tar -xf data.tar.* -C /
+cp /opt/cleanpipe/lib/cleanpipe-CleanPipe.desktop ~/.local/share/applications/
+```
+
+### Arch Linux, Manjaro, EndeavourOS, CachyOS
+
+```bash
+sudo pacman -S vlc xdg-utils binutils
+mkdir cleanpipe-deb && cd cleanpipe-deb
+ar x ../cleanpipe_0.1.0_amd64.deb
+sudo tar -xf data.tar.* -C /
+cp /opt/cleanpipe/lib/cleanpipe-CleanPipe.desktop ~/.local/share/applications/
+```
+
+*(Alternatively, AUR users can convert the package with `debtap cleanpipe_0.1.0_amd64.deb` and install with `sudo pacman -U ...`.)*
+
+> [!NOTE]
+> The prebuilt runtime targets `x86_64` (`amd64`) `glibc` distributions. On `musl`-based distributions (such as Alpine Linux) or other architectures (`arm64`), build and run directly from source using `./gradlew :desktopApp:run`.
+
 ## License
 
 [![GNU GPLv3](https://www.gnu.org/graphics/gplv3-127x51.png)](https://www.gnu.org/licenses/gpl-3.0.en.html)

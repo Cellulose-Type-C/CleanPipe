@@ -10,6 +10,9 @@ CleanPipe is free, open-source software focused exclusively on YouTube. Core UI 
 > [!NOTE]
 > CleanPipe is an independent fork of [NewPipe](https://github.com/TeamNewPipe/NewPipe) and is not affiliated with NewPipe, Google, or YouTube.
 
+> [!IMPORTANT]
+> **Android requirement:** CleanPipe for Android requires **Android 10 or newer (API 29+)**. Devices running Android 9 or earlier are not supported.
+
 ## Features
 
 * **Home & Explore**: Topic-based Homeplays with adaptive history personalization, YouTube Explore categories & featured channels, and per-country/location accuracy filtering (`Standard`, `Prefer local`, `Strict local`).
@@ -64,6 +67,14 @@ CleanPipe is free, open-source software focused exclusively on YouTube. Core UI 
 # Build Linux .deb installer (outputs desktopApp/build/compose/binaries/main/deb/)
 ./gradlew :desktopApp:packageDeb
 ```
+
+## Installing on Android
+
+> [!IMPORTANT]
+> CleanPipe for Android **only works on Android 10+ (API 29 or higher)** devices. Older Android versions (Android 9 and below) are not supported.
+
+1. Download the `.apk` from [GitHub Releases](https://github.com/Cellulose-Type-C/CleanPipe/releases).
+2. Enable installation from unknown sources if prompted, then install the APK on an Android 10+ device.
 
 ## Installing the Linux Desktop Package (`.deb`)
 

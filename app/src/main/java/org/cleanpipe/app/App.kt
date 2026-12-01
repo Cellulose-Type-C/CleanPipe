@@ -39,15 +39,13 @@ import org.cleanpipe.app.librarypage.AppLibraryHost
 import org.cleanpipe.app.localization.CountryLocationManager
 import org.cleanpipe.app.newui.AppSubscriptionFeed
 import org.cleanpipe.app.newui.AppVideoActions
-import org.cleanpipe.app.player.AppUpNextHost
+import org.cleanpipe.app.playmode.AppUpNextHost
 import org.cleanpipe.app.searchpage.AppSearchHost
 import org.cleanpipe.app.settings.NewPipeSettings
 import org.cleanpipe.app.subscriptionspage.AppSubscriptionsHost
-import org.cleanpipe.app.util.BridgeStateSaverInitializer
 import org.cleanpipe.app.util.InfoCache
 import org.cleanpipe.app.util.Localization
 import org.cleanpipe.app.util.ServiceHelper
-import org.cleanpipe.app.util.StateSaver
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.util.image.PreferredImageQuality
 import org.cleanpipe.app.util.image.YoutubeThumbnailCacheInterceptor
@@ -63,6 +61,7 @@ import org.cleanpipe.home.Home
 import org.cleanpipe.library.Library
 import org.cleanpipe.search.Search
 import org.cleanpipe.subscriptions.Subscriptions
+import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.upnext.UpNext
 import org.cleanpipe.videopage.VideoPage
 
@@ -131,14 +130,13 @@ open class App :
         CountryLocationManager.syncFromPreferences(this)
         Localization.initPrettyTime(Localization.resolvePrettyTime())
 
-        BridgeStateSaverInitializer.init(this)
-        StateSaver.init(this)
         initNotificationChannels()
 
         ServiceHelper.initServices(this)
 
         // Initialize image loader
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        ColorfulMode.setEnabled(prefs.getBoolean(getString(R.string.colorful_mode_key), false))
         ImageStrategy.setPreferredImageQuality(
             PreferredImageQuality.fromPreferenceKey(
                 this,

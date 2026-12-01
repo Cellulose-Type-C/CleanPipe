@@ -4,6 +4,55 @@
 > This is an implementation plan, not a claim that its phases have been completed.
 > No builds or tests were run while preparing it.
 
+## Current implementation status (2026-11-30)
+
+The source review below is the original baseline. The working tree has since implemented a
+large part of Phase 3 and Phase 5; nothing is committed. Verified state:
+
+- **Playback is Media3-only.** All eight ExoPlayer 2 dependencies, their version-catalog aliases,
+  the ProGuard keep rule, and every `com.google.android.exoplayer2` import are gone. The legacy
+  `Player`, `PlayerService`, `PlayerHolder`, `VideoDetailFragment`, media-browser/media-session,
+  old player UI and player settings tree were deleted; `PlaybackService` (Media3
+  `MediaSessionService`) is the only media service. Watch, Play Mode, Up Next, Now Playing,
+  notifications and PiP share one player and one queue.
+- **Shell/navigation is Kotlin and per-tab.** Java `MainActivity` was replaced by a Kotlin
+  `MainActivity` plus `AppNavigator`, typed `AppRoute`s and `RetainedTabNavigator`, which keeps
+  one retained fragment host and an independent detail back stack per bottom-nav tab. Search
+  Cancel restores prior results or pops only the Search screen.
+- **Popup is native PiP.** `PictureInPicture.kt` enters PiP from the shared player with a real
+  video aspect ratio and defers until video state is ready. `SYSTEM_ALERT_WINDOW`, the overlay
+  permission flow, `MediaButtonReceiver` and stale Android Auto metadata/manifest exposure were
+  removed. External media-client support is intentionally removed (product decision), not
+  silently left half-wired.
+- **Channel-tab deep links were repaired:** `RouterActivity` loads the tab's first page before
+  constructing the queue, so the Media3 queue is no longer empty.
+- **Verification:** `:app:assembleDebug` and focused unit tests pass; the debug APK installs and
+  launches without a fatal error. Visual runtime smoke tests remain blocked because the test
+  device's secure lock screen cannot be dismissed over ADB.
+
+Still outstanding, deliberately not hidden:
+
+- Playlist/channel **continuation past the loaded page** is not implemented in the new Media3
+  queue. The compatibility queue classes are now pure data carriers: their orphaned Rx
+  `fetch()`/observer machinery, Rx event bus and `PlayQueueEvent` were deleted, and only
+  `isComplete()`/continuation tokens remain. Queues are bounded to the items loaded up front.
+  Channel-tab deep links load their first page before building the queue, so they are no longer
+  empty.
+- **Settings remains XML/Java.** The shared Compose `SettingsHomeScreen` is a stub with no-op
+  category clicks and is not reachable from Android. Replacing the 11 preference screens needs a
+  typed catalog, an Android action bridge and the backup/upgrade gate before any deletion.
+- **RxJava is still used in ~55 app source files** (DAOs, feed, dialogs, account helpers). Giga
+  downloads (~32 files) and Java `RouterActivity` remain. These are phase 2/4/6/7 work, not
+  claimed as migrated.
+- Bridge/StateSaver were removed. Fragments/dialogs/activities now use standard `Bundle`
+  state saving directly, and the Bridge/StateSaver dependencies and legacy plugin were dropped.
+- Playback now performs a bounded retry for transient I/O failures (timeout/reset/EOF) from the
+  last position, and an unexpected `MediaSessionService` teardown preserves the queue and player
+  so the session can be recreated instead of killing playback. The popup/PiP helper is defensive
+  against finishing activities and system refusals.
+- User-data files, preference keys, migrations, backup/restore, account and Studio fallback were
+  preserved throughout; no second user-data store was introduced.
+
 ## 1. Objective
 
 Replace the remaining NewPipe Java/XML/RxJava/ExoPlayer 2 implementation with small,
@@ -302,10 +351,9 @@ start by deleting `Player.java` or `VideoDetailFragment`.
   legacy `PlayModeSessionStore` import.
 - 3C.2 done: `PlayModeActivity` is now a thin Kotlin host (lifecycle, lyrics/playlist contracts,
   navigation) for the shared engine; the Java activity is removed.
-- 3C.3 partial: Media3's `MediaSessionService` owns shared playback; audio-session taps route to
-  Play Mode; legacy audio/popup sessions are adopted at Play Mode start. The legacy
-  `PlayerService` remains only for the popup path and old video/main routes. Notification and
-  headset previous/next are advertised by a `ForwardingPlayer` and move the shared queue.
+- 3C.3 done: Media3's `PlaybackService`/`MediaSessionService` is the sole media service. The legacy
+  `PlayerService` and its manifest declaration are deleted. Notification and headset
+  previous/next are advertised by a `ForwardingPlayer` and move the shared queue.
 - 3C.4 done: `AppUpNextHost` reads the shared `StateFlow<Media3Playback.State>` and delegates
   queue actions to Media3; no `PlayerService` binding.
 - 3C.5 done: `NowPlayingCardController` observes the shared state through
@@ -318,12 +366,16 @@ start by deleting `Player.java` or `VideoDetailFragment`.
   notification repeat/shuffle controls are owned by the engine. Session title and position are
   retained, and stale legacy saves are rejected during handoff. Remote playlist/channel
   continuations beyond the loaded page are not yet implemented. Notification queue actions and
-  process-death recovery still need runtime verification.
+  process-death recovery still need runtime verification. Playback uses a stream-specific client
+  without the metadata client's whole-call timeout, audio-only selection is applied when a queue
+  source is built, and an idle failed item retries with fresh metadata from its last position.
 
-#### 3D. Replace popup with Android PiP
+#### 3D. Replace popup with Android PiP — implemented
 
 Per the existing project decision, use Android Picture-in-Picture rather than porting the
-custom `WindowManager` overlay.
+custom `WindowManager` overlay. `PictureInPicture.kt` now requests PiP from any caller, defers
+until the shared player has a usable video size/state, uses the real aspect ratio, and reuses the
+same Media3 player. `SYSTEM_ALERT_WINDOW`, the overlay-permission helper and popup UI are gone.
 
 1. Add an activity/activity mode that can enter PiP using the shared playback session.
 2. Implement aspect ratio, source-rect hints, remote actions, lifecycle behavior, and return
@@ -332,10 +384,12 @@ custom `WindowManager` overlay.
    document unavoidable platform differences.
 4. Remove the overlay-permission flow and `PopupPlayerUi` only when no popup caller remains.
 
-#### 3E. Decide and migrate external media clients
+#### 3E. External media clients — removed (product decision)
 
-The earlier plan proposed dropping Android Auto/TV/D-pad. That is a product decision, not
-a deletion to perform silently.
+Android Auto/TV/D-pad media-browser support was removed: the media-browser package,
+package validator and car metadata were deleted, and no `MediaLibraryService` replacement was
+added. External media clients can no longer browse the library; app playback, notifications and
+headset controls are unaffected. Reintroducing Auto would be a separate product decision.
 
 - If Auto is retained: expose the shared queue through the Media3 `MediaLibraryService`
   with an explicit caller allowlist and read-only repository APIs.
@@ -344,7 +398,11 @@ a deletion to perform silently.
 - If legacy MAIN enqueue remains supported, redirect it to the shared watch player rather
   than the old ExoPlayer 2 MAIN mode.
 
-#### 3F. Remove the old video page and player
+#### 3F. Remove the old video page and player — implemented
+
+The legacy player/detail/UI tree, ExoPlayer 2 dependencies and obsolete player settings are
+deleted; all playback routes go through the Compose video page and the shared Media3 engine.
+The original checklist is retained below as the verification record.
 
 1. Redirect old `openVideoDetailFragment`, `playOnMainPlayer`, and collapsed-player routes
    to the existing Compose video page/shared engine.
@@ -410,7 +468,10 @@ a deletion to perform silently.
   by a deliberately retained Android surface; otherwise remove them.
 - All previous settings and playlist actions remain reachable and behaviorally compatible.
 
-### Phase 5 — Replace shell, navigation, and external routing
+### Phase 5 — Replace shell, navigation, and external routing — partially implemented
+
+The Kotlin shell, retained per-tab hosts, typed routes and video overlay are in place. The
+Compose shell and `DeepLinkHandler` conversion of `RouterActivity` remain outstanding.
 
 1. Implement a Kotlin `MainActivity` with a Compose shell and a single navigation back stack
    per tab. Preserve Home/Explore/Subscriptions/Library state without fragment recreation.
@@ -649,3 +710,4 @@ The modernization is complete only when all of the following are true:
 - Performance is measured against baseline and shows no user-visible regression.
 - Documentation describes the new source of truth for each subsystem, with obsolete legacy
   maps marked historical rather than current.
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                

@@ -8,11 +8,12 @@ import android.content.Intent;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.PreferenceManager;
 
 import org.cleanpipe.app.R;
+import org.cleanpipe.app.settings.SettingsDialogs;
 import org.cleanpipe.extractor.ServiceList;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 
 /**
  * Util class that provides methods which are related to the Kodi Media Center and its Kore app.
@@ -60,12 +61,16 @@ public final class KoreUtils {
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
         if (!tryOpenIntentInApp(context, intent)) {
-            new AlertDialog.Builder(context)
-                    .setMessage(R.string.kore_not_found)
-                    .setPositiveButton(R.string.install, (dialog, which) ->
-                            installKore(context))
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+            SettingsDialogs.showConfirmBox(
+                    context,
+                    context.getString(R.string.kore_not_found),
+                    null,
+                    context.getString(R.string.install),
+                    context.getString(R.string.cancel),
+                    InfoboxDoodle.PLAYBACK,
+                    true,
+                    () -> installKore(context)
+            );
         }
     }
 }

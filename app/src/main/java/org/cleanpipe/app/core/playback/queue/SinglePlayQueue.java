@@ -1,0 +1,39 @@
+package org.cleanpipe.app.core.playback.queue;
+
+import androidx.annotation.NonNull;
+
+import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+public final class SinglePlayQueue extends PlayQueue {
+    public SinglePlayQueue(final StreamInfoItem item) {
+        super(0, List.of(new PlayQueueItem(item)));
+    }
+
+    public SinglePlayQueue(final StreamInfo info) {
+        super(0, List.of(new PlayQueueItem(info)));
+    }
+    public SinglePlayQueue(final PlayQueueItem item) {
+        super(0, List.of(item));
+    }
+    public SinglePlayQueue(final StreamInfo info, final long startPosition) {
+        super(0, List.of(new PlayQueueItem(info)));
+        getItem().setRecoveryPosition(startPosition);
+    }
+
+    public SinglePlayQueue(@NonNull final List<StreamInfoItem> items, final int index) {
+        super(index, playQueueItemsOf(items));
+    }
+
+    private static List<PlayQueueItem> playQueueItemsOf(@NonNull final List<StreamInfoItem> items) {
+        return items.stream().map(PlayQueueItem::new).collect(Collectors.toList());
+    }
+
+    @Override
+    public boolean isComplete() {
+        return true;
+    }
+}

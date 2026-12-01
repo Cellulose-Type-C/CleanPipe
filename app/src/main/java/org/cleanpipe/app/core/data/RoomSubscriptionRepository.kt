@@ -1,8 +1,10 @@
 package org.cleanpipe.app.core.data
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.database.subscription.NotificationMode
 import org.cleanpipe.app.database.subscription.SubscriptionEntity
@@ -16,10 +18,10 @@ class RoomSubscriptionRepository(private val context: Context) : SubscriptionRep
         entity?.let { ChannelRecord(it.notificationMode != NotificationMode.DISABLED) }
     }
 
-    override suspend fun subscribe(info: StreamInfo) {
+    override suspend fun subscribe(info: StreamInfo) = withContext(Dispatchers.IO) {
         val subscriptionUrl = if (!info.subChannelUrl.isNullOrEmpty()) info.subChannelUrl else info.uploaderUrl
-        if (subscriptionUrl == null) return
-        if (dao.findSubscriptionId(info.serviceId, subscriptionUrl) != null) return
+        if (subscriptionUrl.isNullOrEmpty()) return@withContext
+        if (dao.findSubscriptionId(info.serviceId, subscriptionUrl) != null) return@withContext
         val onSubChannel = !info.subChannelUrl.isNullOrEmpty()
         val entity = SubscriptionEntity(
             serviceId = info.serviceId,
@@ -31,17 +33,19 @@ class RoomSubscriptionRepository(private val context: Context) : SubscriptionRep
             subscriberCount = info.uploaderSubscriberCount
         )
         dao.insert(entity)
+        Unit
     }
 
-    override suspend fun unsubscribe(serviceId: Int, channelUrl: String) {
+    override suspend fun unsubscribe(serviceId: Int, channelUrl: String) = withContext(Dispatchers.IO) {
         dao.deleteSubscription(serviceId, channelUrl)
+        Unit
     }
 
     override suspend fun setNotificationsEnabled(
         serviceId: Int,
         channelUrl: String,
         enabled: Boolean
-    ) {
+    ) = withContext(Dispatchers.IO) {
         dao.updateNotificationMode(
             serviceId,
             channelUrl,

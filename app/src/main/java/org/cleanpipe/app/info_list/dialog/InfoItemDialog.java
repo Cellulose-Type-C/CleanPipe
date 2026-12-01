@@ -3,15 +3,12 @@ package org.cleanpipe.app.info_list.dialog;
 import static org.cleanpipe.app.MainActivity.DEBUG;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.os.Build;
 import android.util.Log;
-import android.view.View;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
 
@@ -20,14 +17,17 @@ import org.cleanpipe.app.R;
 import org.cleanpipe.app.error.ErrorInfo;
 import org.cleanpipe.app.error.ErrorUtil;
 import org.cleanpipe.app.error.UserAction;
+import org.cleanpipe.app.settings.SettingsDialogs;
 import org.cleanpipe.extractor.InfoItem;
 import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.extractor.stream.StreamType;
-import org.cleanpipe.app.player.helper.PlayerHolder;
+import org.cleanpipe.ui.components.InfoboxDoodle;
+import org.cleanpipe.videopage.VideoPagePlayback;
 import org.cleanpipe.app.util.StreamTypeUtil;
 import org.cleanpipe.app.util.external_communication.KoreUtils;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -39,46 +39,33 @@ import java.util.stream.Stream;
 public final class InfoItemDialog {
     private static final String TAG = Build.class.getSimpleName();
     /**
-     * Ideally, {@link InfoItemDialog} would extend {@link AlertDialog}.
-     * However, extending {@link AlertDialog} requires many additional lines
+     * Ideally, {@link InfoItemDialog} would extend {@link Dialog}.
+     * However, extending {@link Dialog} requires many additional lines
      * and brings more complexity to this class, especially the constructor.
-     * To circumvent this, an {@link AlertDialog.Builder} is used in the constructor.
-     * Its result is stored in this class variable to allow access via the {@link #show()} method.
+     * To circumvent this, a Compose card dialog is built in the constructor and stored
+     * in this class variable to allow access via the {@link #show()} method.
      */
-    private final AlertDialog dialog;
+    private final Dialog dialog;
 
     private InfoItemDialog(@NonNull final Activity activity,
                            @NonNull final Fragment fragment,
                            @NonNull final StreamInfoItem info,
                            @NonNull final List<StreamDialogEntry> entries) {
 
-        // Create the dialog's title
-        final View bannerView = View.inflate(activity, R.layout.dialog_title, null);
-        bannerView.setSelected(true);
-
-        final TextView titleView = bannerView.findViewById(R.id.itemTitleView);
-        titleView.setText(info.getName());
-
-        final TextView detailsView = bannerView.findViewById(R.id.itemAdditionalDetails);
-        if (info.getUploaderName() != null) {
-            detailsView.setText(info.getUploaderName());
-            detailsView.setVisibility(View.VISIBLE);
-        } else {
-            detailsView.setVisibility(View.GONE);
-        }
-
         // Get the entry's descriptions which are displayed in the dialog
         final String[] items = entries.stream()
                 .map(entry -> entry.getString(activity)).toArray(String[]::new);
 
-        // Call an entry's action / onClick method when the entry is selected.
-        final DialogInterface.OnClickListener action = (d, index) ->
-            entries.get(index).action.onClick(fragment, info);
-
-        dialog = new AlertDialog.Builder(activity)
-                .setCustomTitle(bannerView)
-                .setItems(items, action)
-                .create();
+        dialog = SettingsDialogs.createSingleChoiceBox(
+                activity,
+                info.getName(),
+                info.getUploaderName(),
+                Arrays.asList(items),
+                -1,
+                InfoboxDoodle.PLAYBACK,
+                false,
+                index -> entries.get(index).action.onClick(fragment, info)
+        );
 
     }
 
@@ -252,11 +239,12 @@ public final class InfoItemDialog {
          * @return the current {@link Builder} instance
          */
         public Builder addEnqueueEntriesIfNeeded() {
-            final PlayerHolder holder = PlayerHolder.getInstance();
-            if (holder.isPlayQueueReady()) {
+            final VideoPagePlayback.Snapshot snapshot =
+                    VideoPagePlayback.INSTANCE.getSnapshot().getValue();
+            if (!snapshot.getItems().isEmpty()) {
                 addEntry(StreamDialogDefaultEntry.ENQUEUE);
 
-                if (holder.getQueuePosition() < holder.getQueueSize() - 1) {
+                if (snapshot.getIndex() < snapshot.getItems().size() - 1) {
                     addEntry(StreamDialogDefaultEntry.ENQUEUE_NEXT);
                 }
             }

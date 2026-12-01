@@ -87,11 +87,16 @@ public final class PreferenceSearchResultHighlighter {
             final PreferenceFragmentCompat prefsFragment,
             final Preference prefResult
     ) {
+        final android.app.Activity activity = prefsFragment.getActivity();
+        if (activity == null || !prefsFragment.isAdded()) {
+            return;
+        }
+
         // Get primary color from text for highlight icon
         final TypedValue typedValue = new TypedValue();
-        final Resources.Theme theme = prefsFragment.getActivity().getTheme();
+        final Resources.Theme theme = activity.getTheme();
         theme.resolveAttribute(android.R.attr.textColorPrimary, typedValue, true);
-        final TypedArray arr = prefsFragment.getActivity()
+        final TypedArray arr = activity
                 .obtainStyledAttributes(
                         typedValue.data,
                         new int[]{android.R.attr.textColorPrimary});
@@ -102,15 +107,19 @@ public final class PreferenceSearchResultHighlighter {
         final Drawable oldIcon = prefResult.getIcon();
         final boolean oldSpaceReserved = prefResult.isIconSpaceReserved();
         final Drawable highlightIcon =
-                AppCompatResources.getDrawable(
-                        prefsFragment.requireContext(),
-                        R.drawable.ic_play_arrow);
+                AppCompatResources.getDrawable(activity, R.drawable.ic_play_arrow);
+        if (highlightIcon == null) {
+            return;
+        }
         highlightIcon.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
         prefResult.setIcon(highlightIcon);
 
         prefsFragment.scrollToPreference(prefResult);
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (!prefsFragment.isAdded()) {
+                return;
+            }
             prefResult.setIcon(oldIcon);
             prefResult.setIconSpaceReserved(oldSpaceReserved);
         }, 1000);

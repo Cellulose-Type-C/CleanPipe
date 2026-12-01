@@ -45,8 +45,8 @@ import org.cleanpipe.app.info_list.dialog.InfoItemDialog;
 import org.cleanpipe.app.info_list.dialog.StreamDialogDefaultEntry;
 import org.cleanpipe.app.local.dialog.PlaylistDialog;
 import org.cleanpipe.app.local.playlist.RemotePlaylistManager;
-import org.cleanpipe.app.player.playqueue.PlayQueue;
-import org.cleanpipe.app.player.playqueue.PlaylistPlayQueue;
+import org.cleanpipe.app.core.playback.queue.PlayQueue;
+import org.cleanpipe.app.core.playback.queue.PlaylistPlayQueue;
 import org.cleanpipe.app.util.ExtractorHelper;
 import org.cleanpipe.app.util.Localization;
 import org.cleanpipe.app.util.NavigationHelper;
@@ -249,7 +249,11 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
                                 .stream()
                                 .map(StreamEntity::new)
                                 .collect(Collectors.toList()),
-                        dialog -> dialog.show(getFM(), TAG)
+                        dialog -> {
+                            if (isAdded() && !getFM().isStateSaved()) {
+                                dialog.show(getFM(), TAG);
+                            }
+                        }
                 ));
             }
         } else {
@@ -292,7 +296,8 @@ public class PlaylistFragment extends BaseListInfoFragment<StreamInfoItem, Playl
             if (!TextUtils.isEmpty(result.getUploaderUrl())) {
                 headerBinding.uploaderLayout.setOnClickListener(v -> {
                     try {
-                        NavigationHelper.openChannelFragment(getFM(), result.getServiceId(),
+                        org.cleanpipe.app.core.navigation.AppNavigatorKt.appNavigator(activity)
+                                .openChannel(activity, result.getServiceId(),
                                 result.getUploaderUrl(), result.getUploaderName());
                     } catch (final Exception e) {
                         ErrorUtil.showUiErrorSnackbar(this, "Opening channel fragment", e);

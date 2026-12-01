@@ -3,11 +3,13 @@ package org.cleanpipe.app.settings.migration;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.util.Consumer;
 
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.error.ErrorUtil;
+import org.cleanpipe.app.settings.SettingsDialogs;
+import org.cleanpipe.ui.components.AndroidInfoDialogHandle;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,17 +89,18 @@ public final class MigrationManager {
      * @param message the message of the dialog
      * @return the dialog that can be shown to the user with a custom dismiss listener
      */
-    static AlertDialog createMigrationInfoDialog(@NonNull final Context uiContext,
-                                                 @NonNull final String title,
-                                                 @NonNull final String message) {
-        return new AlertDialog.Builder(uiContext)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(R.string.ok, null)
-                .setOnDismissListener(dialog ->
-                        MigrationManager.onMigrationInfoDismissed(uiContext))
-                .setCancelable(false) // prevents the dialog from being dismissed accidentally
-                .create();
+    static AndroidInfoDialogHandle createMigrationInfoDialog(@NonNull final Context uiContext,
+                                                             @NonNull final String title,
+                                                             @NonNull final String message) {
+        return SettingsDialogs.showMessageBox(
+                uiContext,
+                title,
+                message,
+                uiContext.getString(R.string.ok),
+                InfoboxDoodle.INFO,
+                false,
+                () -> MigrationManager.onMigrationInfoDismissed(uiContext)
+        );
     }
 
 }

@@ -11,6 +11,7 @@ import org.cleanpipe.app.util.Constants;
 import org.cleanpipe.app.util.ThemeHelper;
 import org.cleanpipe.app.util.image.ImageStrategy;
 import org.cleanpipe.app.util.image.PreferredImageQuality;
+import org.cleanpipe.ui.theme.ColorfulMode;
 
 import coil3.SingletonImageLoader;
 
@@ -65,6 +66,14 @@ public class AppearanceSettingsFragment extends BasePreferenceFragment {
             }
             return false;
         });
+
+        final Preference colorfulModePref = findPreference(getString(R.string.colorful_mode_key));
+        if (colorfulModePref != null) {
+            colorfulModePref.setOnPreferenceChangeListener((preference, newValue) -> {
+                ColorfulMode.INSTANCE.setEnabled(Boolean.TRUE.equals(newValue));
+                return true;
+            });
+        }
 
         setupImageQualityPref();
     }

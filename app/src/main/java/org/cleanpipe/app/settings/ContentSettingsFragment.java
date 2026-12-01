@@ -19,7 +19,7 @@ import org.cleanpipe.ui.CountryOption;
 import org.cleanpipe.app.DownloaderImpl;
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.localization.CountryLocationManager;
-import org.cleanpipe.app.player.helper.PlayerHelper;
+import org.cleanpipe.app.playmode.PlayerHelper;
 
 import java.util.List;
 import java.util.Locale;

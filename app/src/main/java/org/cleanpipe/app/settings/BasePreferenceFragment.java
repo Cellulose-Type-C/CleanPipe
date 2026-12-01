@@ -47,6 +47,13 @@ public abstract class BasePreferenceFragment extends PreferenceFragmentCompat {
         ThemeHelper.setTitleToAppCompatActivity(getActivity(), getPreferenceScreen().getTitle());
     }
 
+    @Override
+    public void onDisplayPreferenceDialog(@NonNull final Preference preference) {
+        if (!SettingsDialogs.showPreferenceDialog(this, preference)) {
+            super.onDisplayPreferenceDialog(preference);
+        }
+    }
+
     @NonNull
     public final <T extends Preference> T requirePreference(@StringRes final int resId) {
         final T preference = findPreference(getString(resId));

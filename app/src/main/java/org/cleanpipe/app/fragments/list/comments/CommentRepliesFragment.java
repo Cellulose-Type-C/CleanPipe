@@ -12,8 +12,6 @@ import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.text.HtmlCompat;
 
-import com.evernote.android.state.State;
-
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.databinding.CommentRepliesHeaderBinding;
 import org.cleanpipe.app.error.UserAction;
@@ -24,13 +22,11 @@ import org.cleanpipe.app.info_list.ItemViewMode;
 import org.cleanpipe.app.util.DeviceUtils;
 import org.cleanpipe.app.util.ExtractorHelper;
 import org.cleanpipe.app.util.Localization;
-import org.cleanpipe.app.util.NavigationHelper;
 import org.cleanpipe.app.util.image.CoilHelper;
 import org.cleanpipe.app.util.image.ImageStrategy;
 import org.cleanpipe.app.util.text.TextLinkifier;
 import org.cleanpipe.app.util.text.LongPressLinkMovementMethod;
 
-import java.util.Queue;
 import java.util.function.Supplier;
 
 import io.reactivex.rxjava3.core.Single;
@@ -41,7 +37,7 @@ public final class CommentRepliesFragment
 
     public static final String TAG = CommentRepliesFragment.class.getSimpleName();
 
-    @State
+    private static final String KEY_COMMENT = "comment";
     CommentsInfoItem commentsInfoItem; // the comment to show replies of
     private final CompositeDisposable disposables = new CompositeDisposable();
 
@@ -93,7 +89,10 @@ public final class CommentRepliesFragment
             binding.uploadDate.setText(Localization.relativeTimeOrTextual(
                     getContext(), item.getUploadDate(), item.getTextualUploadDate()));
             binding.authorTouchArea.setOnClickListener(
-                    v -> NavigationHelper.openCommentAuthorIfPresent(requireActivity(), item));
+                    v -> org.cleanpipe.app.core.navigation.AppNavigatorKt
+                            .appNavigator(requireActivity())
+                            .openChannel(requireActivity(), item.getServiceId(),
+                                    item.getUploaderUrl(), item.getUploaderName()));
 
             // setup like count, hearted and pinned
             binding.thumbsUpCount.setText(
@@ -117,20 +116,16 @@ public final class CommentRepliesFragment
     }
 
 
-    /*//////////////////////////////////////////////////////////////////////////
-    // State saving
-    //////////////////////////////////////////////////////////////////////////*/
-
     @Override
-    public void writeTo(final Queue<Object> objectsToSave) {
-        super.writeTo(objectsToSave);
-        objectsToSave.add(commentsInfoItem);
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putSerializable(KEY_COMMENT, commentsInfoItem);
     }
 
     @Override
-    public void readFrom(@NonNull final Queue<Object> savedObjects) throws Exception {
-        super.readFrom(savedObjects);
-        commentsInfoItem = (CommentsInfoItem) savedObjects.poll();
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        commentsInfoItem = (CommentsInfoItem) savedInstanceState.getSerializable(KEY_COMMENT);
     }
 
 

@@ -6,9 +6,10 @@ import android.os.Build;
 import android.util.Log;
 
 import androidx.activity.result.ActivityResultLauncher;
-import androidx.appcompat.app.AlertDialog;
 
 import org.cleanpipe.app.R;
+import org.cleanpipe.app.settings.SettingsDialogs;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 
 /**
  * Helper for when no file-manager/activity was found.
@@ -39,11 +40,13 @@ public final class NoFileManagerSafeGuard {
         }
 
 
-        new AlertDialog.Builder(context)
-                .setTitle(R.string.no_app_to_open_intent)
-                .setMessage(message)
-                .setPositiveButton(R.string.ok, null)
-                .show();
+        SettingsDialogs.showMessageBox(
+                context,
+                context.getString(R.string.no_app_to_open_intent),
+                message,
+                context.getString(R.string.ok),
+                InfoboxDoodle.DOWNLOADS
+        );
     }
 
     /**

@@ -16,7 +16,7 @@ import org.cleanpipe.app.error.ErrorUtil;
 import org.cleanpipe.app.error.UserAction;
 import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.extractor.stream.StreamInfoItem;
-import org.cleanpipe.app.player.playqueue.SinglePlayQueue;
+import org.cleanpipe.app.core.playback.queue.SinglePlayQueue;
 
 import java.util.function.Consumer;
 

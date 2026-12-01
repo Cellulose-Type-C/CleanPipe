@@ -27,7 +27,7 @@
     <string name="sb_no_new_videos_message">When the channels you follow upload something, it shows up here.</string>
 
     <!-- No channels yet -->
-    <string name="sb_empty_title">You\'re not following anyone yet</string>
+    <string name="sb_empty_title">You're not following anyone yet</string>
     <string name="sb_empty_message">Subscribe to a channel and its new videos will be collected here. No account needed, it all stays on this device.</string>
     <string name="sb_find_channels">Find channels in Explore</string>
     <string name="sb_import_subscriptions">Import your subscriptions</string>

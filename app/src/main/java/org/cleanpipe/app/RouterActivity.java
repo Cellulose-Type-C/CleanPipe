@@ -41,10 +41,10 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.preference.PreferenceManager;
 
-import com.evernote.android.state.State;
-import com.livefront.bridge.Bridge;
 
 import org.cleanpipe.app.database.stream.model.StreamEntity;
+import org.cleanpipe.app.settings.SettingsDialogs;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 import org.cleanpipe.app.databinding.ListRadioIconItemBinding;
 import org.cleanpipe.app.databinding.SingleChoiceDialogViewBinding;
 import org.cleanpipe.app.download.DownloadDialogLauncher;
@@ -53,6 +53,7 @@ import org.cleanpipe.app.error.ErrorUtil;
 import org.cleanpipe.app.error.ReCaptchaActivity;
 import org.cleanpipe.app.error.UserAction;
 import org.cleanpipe.extractor.Info;
+import org.cleanpipe.extractor.Page;
 import org.cleanpipe.extractor.NewPipe;
 import org.cleanpipe.extractor.StreamingService;
 import org.cleanpipe.extractor.StreamingService.LinkType;
@@ -61,24 +62,25 @@ import org.cleanpipe.extractor.exceptions.ExtractionException;
 import org.cleanpipe.extractor.linkhandler.ListLinkHandler;
 import org.cleanpipe.extractor.playlist.PlaylistInfo;
 import org.cleanpipe.extractor.stream.StreamInfo;
+import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.app.local.dialog.PlaylistDialog;
-import org.cleanpipe.app.player.PlayerType;
-import org.cleanpipe.app.player.helper.PlayerHelper;
-import org.cleanpipe.app.player.helper.PlayerHolder;
-import org.cleanpipe.app.player.playqueue.ChannelTabPlayQueue;
-import org.cleanpipe.app.player.playqueue.PlayQueue;
-import org.cleanpipe.app.player.playqueue.PlaylistPlayQueue;
-import org.cleanpipe.app.player.playqueue.SinglePlayQueue;
+import org.cleanpipe.app.playmode.PlayerHelper;
+import org.cleanpipe.app.core.playback.queue.ChannelTabPlayQueue;
+import org.cleanpipe.app.core.playback.queue.PlayQueue;
+import org.cleanpipe.app.core.playback.queue.PlaylistPlayQueue;
+import org.cleanpipe.app.core.playback.queue.SinglePlayQueue;
 import org.cleanpipe.app.util.ChannelTabHelper;
 import org.cleanpipe.app.util.Constants;
 import org.cleanpipe.app.util.DeviceUtils;
 import org.cleanpipe.app.util.ExtractorHelper;
+import org.cleanpipe.app.util.PlayModeHelper;
 import org.cleanpipe.app.util.NavigationHelper;
 import org.cleanpipe.app.util.PermissionHelper;
 import org.cleanpipe.app.util.ThemeHelper;
 import org.cleanpipe.app.util.external_communication.ShareUtils;
 import org.cleanpipe.app.util.urlfinder.UrlFinder;
 import org.cleanpipe.app.views.FocusOverlayView;
+import org.cleanpipe.ui.components.AndroidInfoDialogHandle;
 
 import java.io.Serializable;
 import java.lang.ref.Reference;
@@ -88,6 +90,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Observable;
@@ -101,11 +104,13 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
  */
 public class RouterActivity extends AppCompatActivity {
     protected final CompositeDisposable disposables = new CompositeDisposable();
-    @State
+    private static final String KEY_SERVICE_ID = "currentServiceId";
+    private static final String KEY_LINK_TYPE = "currentLinkType";
+    private static final String KEY_RADIO_POSITION = "selectedRadioPosition";
+    private static final String KEY_URL = "currentUrl";
+
     protected int currentServiceId = -1;
-    @State
     protected LinkType currentLinkType;
-    @State
     protected int selectedRadioPosition = -1;
     protected int selectedPreviously = -1;
     protected String currentUrl;
@@ -113,6 +118,7 @@ public class RouterActivity extends AppCompatActivity {
     private boolean selectionIsDownload = false;
     private boolean selectionIsAddToPlaylist = false;
     private AlertDialog alertDialogChoice = null;
+    private AndroidInfoDialogHandle unsupportedUrlDialog = null;
     private FragmentManager.FragmentLifecycleCallbacks dismissListener = null;
 
     @Override
@@ -141,7 +147,13 @@ public class RouterActivity extends AppCompatActivity {
         getWindow().setAttributes(params);
 
         super.onCreate(savedInstanceState);
-        Bridge.restoreInstanceState(this, savedInstanceState);
+        if (savedInstanceState != null) {
+            currentServiceId = savedInstanceState.getInt(KEY_SERVICE_ID, -1);
+            final String linkType = savedInstanceState.getString(KEY_LINK_TYPE);
+            currentLinkType = linkType == null ? null : LinkType.valueOf(linkType);
+            selectedRadioPosition = savedInstanceState.getInt(KEY_RADIO_POSITION, -1);
+            currentUrl = savedInstanceState.getString(KEY_URL);
+        }
 
         // FragmentManager will take care to recreate (Playlist|Download)Dialog when screen rotates
         // We used to .setOnDismissListener(dialog -> finish()); when creating these DialogFragments
@@ -181,12 +193,19 @@ public class RouterActivity extends AppCompatActivity {
         if (alertDialogChoice != null) {
             alertDialogChoice.dismiss();
         }
+        if (unsupportedUrlDialog != null) {
+            unsupportedUrlDialog.dismiss();
+            unsupportedUrlDialog = null;
+        }
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
+        outState.putInt(KEY_SERVICE_ID, currentServiceId);
+        outState.putString(KEY_LINK_TYPE, currentLinkType == null ? null : currentLinkType.name());
+        outState.putInt(KEY_RADIO_POSITION, selectedRadioPosition);
+        outState.putString(KEY_URL, currentUrl);
     }
 
     @Override
@@ -282,17 +301,21 @@ public class RouterActivity extends AppCompatActivity {
 
     protected void showUnsupportedUrlDialog(final String url) {
         final Context context = getThemeWrapperContext();
-        new AlertDialog.Builder(context)
-                .setTitle(R.string.unsupported_url)
-                .setMessage(R.string.unsupported_url_dialog_message)
-                .setIcon(R.drawable.ic_share)
-                .setPositiveButton(R.string.open_in_browser,
-                        (dialog, which) -> ShareUtils.openUrlInBrowser(this, url))
-                .setNegativeButton(R.string.share,
-                        (dialog, which) -> ShareUtils.shareText(this, "", url)) // no subject
-                .setNeutralButton(R.string.cancel, null)
-                .setOnDismissListener(dialog -> finish())
-                .show();
+        unsupportedUrlDialog = SettingsDialogs.showThreeButtonBox(
+                context,
+                getString(R.string.unsupported_url),
+                getString(R.string.unsupported_url_dialog_message),
+                getString(R.string.open_in_browser),
+                () -> ShareUtils.openUrlInBrowser(this, url),
+                getString(R.string.share),
+                () -> ShareUtils.shareText(this, "", url),
+                getString(R.string.cancel),
+                () -> { },
+                InfoboxDoodle.CAUTION,
+                true,
+                true,
+                this::finish
+        );
     }
 
     protected void onSuccess() {
@@ -541,7 +564,8 @@ public class RouterActivity extends AppCompatActivity {
             // Enqueue is only shown if the current queue is not empty.
             // However, if the playqueue or the player is cleared after this item was chosen and
             // while the item is extracted, it will automatically fall back to background player.
-            if (PlayerHolder.getInstance().getQueueSize() > 0) {
+            if (!org.cleanpipe.videopage.VideoPagePlayback.INSTANCE.getSnapshot()
+                    .getValue().getItems().isEmpty()) {
                 returnedItems.add(new AdapterChoiceItem(getString(R.string.enqueue_key),
                         getString(R.string.enqueue_stream), R.drawable.ic_add));
             }
@@ -616,16 +640,10 @@ public class RouterActivity extends AppCompatActivity {
                     .apply();
         }
 
-        if (selectedChoiceKey.equals(getString(R.string.popup_player_key))
-                && !PermissionHelper.isPopupEnabledElseAsk(this)) {
-            finish();
-            return;
-        }
-
         if (selectedChoiceKey.equals(getString(R.string.download_key))) {
+            selectionIsDownload = true;
             if (PermissionHelper.checkStoragePermissions(this,
                     PermissionHelper.DOWNLOAD_DIALOG_REQUEST_CODE)) {
-                selectionIsDownload = true;
                 openDownloadDialog();
             }
             return;
@@ -684,8 +702,8 @@ public class RouterActivity extends AppCompatActivity {
         }
 
         // ...the player is not running or in normal Video-mode/type
-        final PlayerType playerType = PlayerHolder.getInstance().getType();
-        return playerType == null || playerType == PlayerType.MAIN;
+        return !org.cleanpipe.videopage.VideoPagePlayback.INSTANCE.getSnapshot()
+                .getValue().getAudioMode();
     }
 
     public static class PersistentFragment extends Fragment {
@@ -953,16 +971,20 @@ public class RouterActivity extends AppCompatActivity {
             if (single != null) {
                 final UserAction finalUserAction = userAction;
                 final Consumer<Info> resultHandler = getResultHandler(choice);
-                fetcher = single
+                final Disposable[] outerFetch = new Disposable[1];
+                outerFetch[0] = single
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(info -> {
                             resultHandler.accept(info);
-                            if (fetcher != null) {
-                                fetcher.dispose();
+                            // Dispose only the head request: a channel tab installs a second
+                            // subscription in fetcher to load its first page.
+                            if (outerFetch[0] != null) {
+                                outerFetch[0].dispose();
                             }
                         }, throwable -> handleError(this, new ErrorInfo(throwable, finalUserAction,
                                 choice.url + " opened with " + choice.playerChoice,
                                 choice.serviceId, choice.url)));
+                fetcher = outerFetch[0];
             }
         }
 
@@ -995,27 +1017,56 @@ public class RouterActivity extends AppCompatActivity {
                             .filter(ChannelTabHelper::isStreamsTab)
                             .findFirst();
 
-                    if (playableTab.isPresent()) {
-                        playQueue = new ChannelTabPlayQueue(info.getServiceId(), playableTab.get());
-                    } else {
+                    if (!playableTab.isPresent()) {
                         return; // there is no playable tab
                     }
+                    // A channel tab starts empty: load its first page before building the queue,
+                    // otherwise the modern Media3 queue has no items to play at all.
+                    final ListLinkHandler tab = playableTab.get();
+                    final int serviceId = info.getServiceId();
+                    fetcher = ExtractorHelper.getChannelTab(serviceId, tab, false)
+                            .subscribeOn(Schedulers.io())
+                            .observeOn(AndroidSchedulers.mainThread())
+                            .subscribe(tabInfo -> {
+                                final List<StreamInfoItem> streams = tabInfo.getRelatedItems()
+                                        .stream()
+                                        .filter(StreamInfoItem.class::isInstance)
+                                        .map(StreamInfoItem.class::cast)
+                                        .collect(Collectors.toList());
+                                final Page nextPage = tabInfo.getNextPage();
+                                dispatchQueue(choice, new ChannelTabPlayQueue(
+                                        serviceId, tab, nextPage, streams, 0));
+                                if (fetcher != null) {
+                                    fetcher.dispose();
+                                }
+                            }, throwable -> handleError(this, new ErrorInfo(throwable,
+                                    UserAction.REQUESTED_CHANNEL, tab.getUrl(),
+                                    serviceId, choice.url)));
+                    return;
                 } else if (info instanceof PlaylistInfo) {
                     playQueue = new PlaylistPlayQueue((PlaylistInfo) info);
                 } else {
                     return;
                 }
-
-                if (choice.playerChoice.equals(videoPlayerKey)) {
-                    NavigationHelper.playOnMainPlayer(this, playQueue, false);
-                } else if (choice.playerChoice.equals(backgroundPlayerKey)) {
-                    NavigationHelper.playInPlayMode(this, playQueue, true);
-                } else if (choice.playerChoice.equals(popupPlayerKey)) {
-                    NavigationHelper.playOnPopupPlayer(this, playQueue, true);
-                } else if (choice.playerChoice.equals(getString(R.string.enqueue_key))) {
-                    NavigationHelper.enqueueOnPlayer(this, playQueue);
-                }
+                dispatchQueue(choice, playQueue);
             };
+        }
+
+        // Sends a fully loaded queue to the chosen player, without touching legacy player UI.
+        private void dispatchQueue(final Choice choice, final PlayQueue playQueue) {
+            final String videoPlayerKey = getString(R.string.video_player_key);
+            final String backgroundPlayerKey = getString(R.string.background_player_key);
+            final String popupPlayerKey = getString(R.string.popup_player_key);
+            if (choice.playerChoice.equals(videoPlayerKey)) {
+                org.cleanpipe.videopage.VideoPage.INSTANCE.openQueue(this,
+                        PlayModeHelper.toRequests(playQueue), playQueue.getIndex());
+            } else if (choice.playerChoice.equals(backgroundPlayerKey)) {
+                NavigationHelper.playInPlayMode(this, playQueue, true);
+            } else if (choice.playerChoice.equals(popupPlayerKey)) {
+                NavigationHelper.playOnPopupPlayer(this, playQueue, true);
+            } else if (choice.playerChoice.equals(getString(R.string.enqueue_key))) {
+                NavigationHelper.enqueueOnPlayer(this, playQueue);
+            }
         }
 
         @Override

@@ -3,7 +3,6 @@ package org.cleanpipe.app.youtubeaccount
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.CountDownTimer
-import android.text.method.LinkMovementMethod
 import android.view.MenuItem
 import android.view.View
 import android.webkit.CookieManager
@@ -11,9 +10,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import java.net.URI
 import java.net.URISyntaxException
@@ -23,8 +20,12 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.cleanpipe.app.R
 import org.cleanpipe.app.databinding.ActivityYoutubeLoginBinding
+import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.extractor.exceptions.NotSignedInException
+import org.cleanpipe.ui.components.AndroidInfoDialogHandle
+import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.showInfoBoxDialog
 
 /**
  * Lets the user sign in to YouTube on the page of Google, and keeps the session which results.
@@ -38,7 +39,7 @@ class YoutubeLoginActivity : AppCompatActivity() {
     private val background = Executors.newSingleThreadExecutor()
     private var checking = false
     private var warningTimer: CountDownTimer? = null
-    private var warningDialog: AlertDialog? = null
+    private var warningDialog: AndroidInfoDialogHandle? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,43 +76,39 @@ class YoutubeLoginActivity : AppCompatActivity() {
     }
 
     private fun showWarningDialog() {
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.youtube_account_warning_title)
-            .setMessage(getText(R.string.youtube_account_warning_message))
-            .setPositiveButton(R.string.youtube_account_continue) { _, _ -> startLogin() }
-            .setNegativeButton(R.string.youtube_account_not_now) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
-            .show()
-        warningDialog = dialog
-        dialog.findViewById<TextView>(android.R.id.message)?.movementMethod =
-            LinkMovementMethod.getInstance()
-
-        val continueButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        continueButton.isEnabled = false
-        continueButton.text =
-            getString(R.string.youtube_account_continue_countdown, WARNING_COUNTDOWN_SECONDS)
+        val handle = showInfoBoxDialog(
+            context = this,
+            theme = uiTheme(this),
+            title = getString(R.string.youtube_account_warning_title),
+            message = getText(R.string.youtube_account_warning_message),
+            primaryLabel = getString(R.string.youtube_account_continue_countdown, WARNING_COUNTDOWN_SECONDS),
+            onPrimary = ::startLogin,
+            doodle = InfoboxDoodle.CAUTION,
+            primaryEnabled = false,
+            secondaryLabel = getString(R.string.youtube_account_not_now),
+            onSecondary = ::finish,
+            onCancel = ::finish,
+            onDismiss = {
+                warningTimer?.cancel()
+                warningTimer = null
+                warningDialog = null
+            }
+        )
+        warningDialog = handle
 
         warningTimer?.cancel()
         val timer = object : CountDownTimer(WARNING_COUNTDOWN_SECONDS * 1000L, 1000L) {
             override fun onTick(millisUntilFinished: Long) {
                 val secondsLeft = ((millisUntilFinished + 999L) / 1000L).toInt().coerceAtLeast(1)
-                continueButton.text =
-                    getString(R.string.youtube_account_continue_countdown, secondsLeft)
+                handle.primaryLabel = getString(R.string.youtube_account_continue_countdown, secondsLeft)
             }
 
             override fun onFinish() {
-                continueButton.setText(R.string.youtube_account_continue)
-                continueButton.isEnabled = true
+                handle.primaryLabel = getString(R.string.youtube_account_continue)
+                handle.primaryEnabled = true
             }
         }
         warningTimer = timer
-        dialog.setOnDismissListener {
-            warningTimer?.cancel()
-            warningTimer = null
-            if (warningDialog === dialog) {
-                warningDialog = null
-            }
-        }
         timer.start()
     }
 
@@ -184,13 +181,18 @@ class YoutubeLoginActivity : AppCompatActivity() {
         }
 
         val rejected = failure is NotSignedInException
-        AlertDialog.Builder(this)
-            .setTitle(if (rejected) R.string.youtube_account_rejected_title else R.string.youtube_account_network_title)
-            .setMessage(if (rejected) R.string.youtube_account_rejected_message else R.string.youtube_account_network_message)
-            .setPositiveButton(R.string.youtube_account_try_again) { _, _ -> startLogin() }
-            .setNegativeButton(R.string.youtube_account_close) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
-            .show()
+        showInfoBoxDialog(
+            context = this,
+            theme = uiTheme(this),
+            title = getString(if (rejected) R.string.youtube_account_rejected_title else R.string.youtube_account_network_title),
+            message = getString(if (rejected) R.string.youtube_account_rejected_message else R.string.youtube_account_network_message),
+            primaryLabel = getString(R.string.youtube_account_try_again),
+            onPrimary = ::startLogin,
+            doodle = InfoboxDoodle.OFFLINE,
+            secondaryLabel = getString(R.string.youtube_account_close),
+            onSecondary = ::finish,
+            onCancel = ::finish
+        )
     }
 
     @Deprecated("Deprecated in Java")

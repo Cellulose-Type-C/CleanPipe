@@ -74,6 +74,8 @@ import org.cleanpipe.ui.components.ConfirmDialog
 import org.cleanpipe.ui.components.EmptyState
 import org.cleanpipe.ui.components.IconAction
 import org.cleanpipe.ui.components.InfoBanner
+import org.cleanpipe.ui.components.InfoBoxDialog
+import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.MenuItem
 import org.cleanpipe.ui.components.OverflowMenu
 import org.cleanpipe.ui.components.Skeleton
@@ -87,6 +89,7 @@ import org.cleanpipe.ui.relativeTimeText
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 import org.cleanpipe.ui.totalDurationText
 import org.cleanpipe.upnext.ListenedSongEntry
 import org.cleanpipe.upnext.PlayModePlaylistItem
@@ -99,8 +102,12 @@ import org.cleanpipe.upnext.resources.pm_delete
 import org.cleanpipe.upnext.resources.pm_delete_playlist
 import org.cleanpipe.upnext.resources.pm_delete_playlist_message
 import org.cleanpipe.upnext.resources.pm_delete_playlist_title
+import org.cleanpipe.upnext.resources.pm_help
 import org.cleanpipe.upnext.resources.pm_history_off_message
 import org.cleanpipe.upnext.resources.pm_history_off_title
+import org.cleanpipe.upnext.resources.pm_intro_body
+import org.cleanpipe.upnext.resources.pm_intro_got_it
+import org.cleanpipe.upnext.resources.pm_intro_title
 import org.cleanpipe.upnext.resources.pm_listened_ago
 import org.cleanpipe.upnext.resources.pm_listened_empty_message
 import org.cleanpipe.upnext.resources.pm_listened_empty_title
@@ -123,6 +130,9 @@ import org.cleanpipe.upnext.resources.pm_search
 import org.cleanpipe.upnext.resources.pm_search_listened
 import org.cleanpipe.upnext.resources.pm_search_playlists
 import org.cleanpipe.upnext.resources.pm_settings
+import org.cleanpipe.upnext.resources.pm_songs_how_it_works
+import org.cleanpipe.upnext.resources.pm_songs_info_body
+import org.cleanpipe.upnext.resources.pm_songs_info_title
 import org.cleanpipe.upnext.resources.pm_sort_az
 import org.cleanpipe.upnext.resources.pm_sort_history
 import org.cleanpipe.upnext.resources.pm_sort_oldest
@@ -147,12 +157,15 @@ internal class UpNextActions(
     val playSong: (ListenedSongEntry) -> Unit,
     val removeSong: (ListenedSongEntry) -> Unit,
     val openSettings: () -> Unit,
+    val markPlayModeIntroSeen: () -> Unit = {},
+    val markSongsIntroSeen: () -> Unit = {},
     val videoActions: VideoActions
 )
 
 private enum class PlayModeSection { PLAYLISTS, SONGS }
 private enum class PlaylistSort { RECENTS, AZ, TRACKS }
 private enum class SongSort { HISTORY, OLDEST }
+private enum class IntroDialogKind { PLAY_MODE, SONGS_LISTENED }
 
 private sealed interface PlaylistDialogState {
     data object Create : PlaylistDialogState
@@ -211,7 +224,8 @@ internal fun UpNextContent(
     actions: UpNextActions,
     fragment: PlatformFragment
 ) {
-    val palette = playModePalette(LocalUiColors.current)
+    val colors = LocalUiColors.current
+    val palette = playModePalette(colors)
     var section by rememberSaveable { mutableStateOf(PlayModeSection.PLAYLISTS) }
     var playlistSort by rememberSaveable { mutableStateOf(PlaylistSort.RECENTS) }
     var songSort by rememberSaveable { mutableStateOf(SongSort.HISTORY) }
@@ -220,6 +234,19 @@ internal fun UpNextContent(
     var query by rememberSaveable { mutableStateOf("") }
     var dialog by remember { mutableStateOf<PlaylistDialogState?>(null) }
     var songMenuFor by remember { mutableStateOf<ListenedSongEntry?>(null) }
+    var introDialog by remember { mutableStateOf<IntroDialogKind?>(null) }
+
+    LaunchedEffect(state.playlists != null, state.playModeIntroSeen) {
+        if (state.playlists != null && !state.playModeIntroSeen && introDialog == null) {
+            introDialog = IntroDialogKind.PLAY_MODE
+        }
+    }
+
+    LaunchedEffect(section, state.songs != null, state.songsIntroSeen) {
+        if (section == PlayModeSection.SONGS && state.songs != null && !state.songsIntroSeen && introDialog == null) {
+            introDialog = IntroDialogKind.SONGS_LISTENED
+        }
+    }
 
     PlatformBackHandler(enabled = searching) {
         searching = false
@@ -229,7 +256,7 @@ internal fun UpNextContent(
     Column(
         Modifier
             .fillMaxSize()
-            .background(palette.bg)
+            .colorfulSmokeBackground(palette.bg, colors.isDark)
     ) {
         if (searching) {
             PlayModeSearchBar(
@@ -251,6 +278,13 @@ internal fun UpNextContent(
         } else {
             PlayModeHeader(
                 palette = palette,
+                onHelp = {
+                    introDialog = if (section == PlayModeSection.SONGS) {
+                        IntroDialogKind.SONGS_LISTENED
+                    } else {
+                        IntroDialogKind.PLAY_MODE
+                    }
+                },
                 onSearch = { searching = true },
                 onCreatePlaylist = { dialog = PlaylistDialogState.Create }
             )
@@ -279,7 +313,8 @@ internal fun UpNextContent(
                     songSort = if (songSort == SongSort.HISTORY) SongSort.OLDEST else SongSort.HISTORY
                 }
             },
-            onToggleGrid = { gridView = !gridView }
+            onToggleGrid = { gridView = !gridView },
+            onSongsHelp = { introDialog = IntroDialogKind.SONGS_LISTENED }
         )
 
         when (section) {
@@ -335,11 +370,55 @@ internal fun UpNextContent(
         onRename = actions.renamePlaylist,
         onDelete = actions.deletePlaylist
     )
+
+    when (introDialog) {
+        null -> Unit
+        IntroDialogKind.PLAY_MODE -> InfoBoxDialog(
+            title = stringResource(Res.string.pm_intro_title),
+            message = stringResource(Res.string.pm_intro_body),
+            doodle = InfoboxDoodle.PLAYBACK,
+            primaryLabel = stringResource(Res.string.pm_intro_got_it),
+            onPrimary = {
+                actions.markPlayModeIntroSeen()
+                introDialog = null
+            },
+            secondaryLabel = stringResource(Res.string.pm_tab_listened),
+            onSecondary = {
+                actions.markPlayModeIntroSeen()
+                introDialog = IntroDialogKind.SONGS_LISTENED
+            },
+            onDismiss = {
+                actions.markPlayModeIntroSeen()
+                introDialog = null
+            }
+        )
+        IntroDialogKind.SONGS_LISTENED -> InfoBoxDialog(
+            title = stringResource(Res.string.pm_songs_info_title),
+            message = stringResource(Res.string.pm_songs_info_body),
+            doodle = InfoboxDoodle.HISTORY,
+            primaryLabel = stringResource(Res.string.pm_intro_got_it),
+            onPrimary = {
+                actions.markSongsIntroSeen()
+                introDialog = null
+            },
+            secondaryLabel = if (!state.historyEnabled) stringResource(Res.string.pm_settings) else null,
+            onSecondary = {
+                actions.markSongsIntroSeen()
+                introDialog = null
+                actions.openSettings()
+            },
+            onDismiss = {
+                actions.markSongsIntroSeen()
+                introDialog = null
+            }
+        )
+    }
 }
 
 @Composable
 private fun PlayModeHeader(
     palette: PlayModePalette,
+    onHelp: () -> Unit,
     onSearch: () -> Unit,
     onCreatePlaylist: () -> Unit
 ) {
@@ -358,7 +437,7 @@ private fun PlayModeHeader(
                 .background(palette.accent)
         ) {
             Icon(
-                UiIcons.Play,
+                UiIcons.Music,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(16.dp)
@@ -375,6 +454,14 @@ private fun PlayModeHeader(
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() }
+        )
+        IconAction(
+            icon = UiIcons.About,
+            description = stringResource(Res.string.pm_help),
+            tint = palette.ink2,
+            onClick = onHelp,
+            size = 44.dp,
+            iconSize = 20.dp
         )
         IconAction(
             icon = UiIcons.Search,
@@ -524,7 +611,8 @@ private fun SortBar(
     gridView: Boolean,
     palette: PlayModePalette,
     onCycleSort: () -> Unit,
-    onToggleGrid: () -> Unit
+    onToggleGrid: () -> Unit,
+    onSongsHelp: () -> Unit
 ) {
     val label = if (section == PlayModeSection.PLAYLISTS) {
         when (playlistSort) {
@@ -577,6 +665,30 @@ private fun SortBar(
                 size = 44.dp,
                 iconSize = 20.dp
             )
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .padding(end = 8.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(role = Role.Button, onClick = onSongsHelp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    UiIcons.About,
+                    contentDescription = null,
+                    tint = palette.ink2,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = stringResource(Res.string.pm_songs_how_it_works),
+                    color = palette.ink2,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -988,6 +1100,7 @@ private fun ListenedSongsSection(
                     message = stringResource(Res.string.pm_history_off_message),
                     actionLabel = stringResource(Res.string.pm_settings),
                     onAction = onOpenSettings,
+                    doodle = InfoboxDoodle.HISTORY,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                 )
             }

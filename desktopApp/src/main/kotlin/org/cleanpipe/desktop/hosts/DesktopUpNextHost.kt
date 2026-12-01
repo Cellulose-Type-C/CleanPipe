@@ -44,8 +44,9 @@ internal class DesktopUpNextHost(
             combine(
                 db.observePlaylists(),
                 db.observePlaylistDurations(),
-                db.observePlayModeHistory()
-            ) { playlists, durations, history ->
+                db.observePlayModeHistory(),
+                settings.state
+            ) { playlists, durations, history, appSettings ->
                 UpNextState(
                     playlists = playlists.map { summary ->
                         val bookmark = summary.bookmark
@@ -62,10 +63,20 @@ internal class DesktopUpNextHost(
                         )
                     },
                     songs = history.map { ListenedSongEntry(it.video, it.watchedAt) },
-                    historyEnabled = settings.current.keepWatchHistory
+                    historyEnabled = appSettings.keepWatchHistory,
+                    playModeIntroSeen = appSettings.playModeIntroSeen,
+                    songsIntroSeen = appSettings.playModeSongsIntroSeen
                 )
             }.collect { mutableState.value = it }
         }
+    }
+
+    override fun markPlayModeIntroSeen() {
+        settings.update { it.copy(playModeIntroSeen = true) }
+    }
+
+    override fun markSongsIntroSeen() {
+        settings.update { it.copy(playModeSongsIntroSeen = true) }
     }
 
     override fun stop() {

@@ -1,6 +1,6 @@
 package org.cleanpipe.app.info_list.dialog;
 
-import static org.cleanpipe.app.util.NavigationHelper.openChannelFragment;
+import static org.cleanpipe.app.core.navigation.AppNavigatorKt.appNavigator;
 import static org.cleanpipe.app.util.SparseItemUtil.fetchItemInfoIfSparse;
 import static org.cleanpipe.app.util.SparseItemUtil.fetchUploaderUrlIfSparse;
 
@@ -47,7 +47,9 @@ import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 public enum StreamDialogDefaultEntry {
     SHOW_CHANNEL_DETAILS(R.string.show_channel_details, (fragment, item) ->
             fetchUploaderUrlIfSparse(fragment.requireContext(), item.getServiceId(), item.getUrl(),
-                    item.getUploaderUrl(), url -> openChannelFragment(fragment, item, url))
+                    item.getUploaderUrl(), url -> appNavigator(fragment.requireActivity())
+                    .openChannel(
+                    fragment.requireActivity(), item.getServiceId(), url, item.getUploaderName()))
     ),
 
     /**
@@ -77,8 +79,9 @@ public enum StreamDialogDefaultEntry {
 
     START_HERE_ON_POPUP(R.string.start_here_on_popup, (fragment, item) -> {
             final Context ctx = fragment.requireContext().getApplicationContext();
+            final Context hostCtx = fragment.getActivity() != null ? fragment.getActivity() : ctx;
             fetchItemInfoIfSparse(ctx, item, singlePlayQueue ->
-                NavigationHelper.playOnPopupPlayer(ctx, singlePlayQueue, true));
+                NavigationHelper.playOnPopupPlayer(hostCtx, singlePlayQueue, true));
     }),
 
     SET_AS_PLAYLIST_THUMBNAIL(R.string.set_as_playlist_thumbnail, (fragment, item) -> {
@@ -99,12 +102,18 @@ public enum StreamDialogDefaultEntry {
         PlaylistDialog.createCorrespondingDialog(
                 fragment.getContext(),
                 List.of(new StreamEntity(item)),
-                dialog -> dialog.show(
-                        fragment.getParentFragmentManager(),
-                        "StreamDialogEntry@"
-                                + (dialog instanceof PlaylistAppendDialog ? "append" : "create")
-                                + "_playlist"
-                )
+                dialog -> {
+                    if (!fragment.isAdded()
+                            || fragment.getParentFragmentManager().isStateSaved()) {
+                        return;
+                    }
+                    dialog.show(
+                            fragment.getParentFragmentManager(),
+                            "StreamDialogEntry@"
+                                    + (dialog instanceof PlaylistAppendDialog ? "append" : "create")
+                                    + "_playlist"
+                    );
+                }
         )
     ),
 
@@ -128,7 +137,11 @@ public enum StreamDialogDefaultEntry {
     MARK_AS_WATCHED(R.string.mark_as_watched, (fragment, item) ->
         new HistoryRecordManager(fragment.getContext())
                 .markAsWatched(item)
+                .observeOn(AndroidSchedulers.mainThread())
                 .doOnError(error -> {
+                    if (!fragment.isAdded()) {
+                        return;
+                    }
                     ErrorUtil.showSnackbar(
                             fragment.requireContext(),
                             new ErrorInfo(
@@ -139,7 +152,6 @@ public enum StreamDialogDefaultEntry {
                     );
                 })
                 .onErrorComplete()
-                .observeOn(AndroidSchedulers.mainThread())
                 .subscribe()
     );
 

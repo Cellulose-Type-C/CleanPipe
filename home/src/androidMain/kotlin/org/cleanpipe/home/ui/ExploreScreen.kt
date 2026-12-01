@@ -17,7 +17,7 @@ import org.cleanpipe.ui.components.VideoRowActions
 import org.cleanpipe.ui.menu.VideoMenuSheet
 import org.cleanpipe.ui.theme.UiTheme
 
-/** The Explore tab: lists YouTube puts together, such as Trending, Music, Gaming and Live. */
+/** The Explore tab: calm, SFW categories such as Podcasts, News, Travel, Lofi & Focus, and Channels. */
 class ExploreScreen : ComposeScreen() {
     // Tab roots share one ViewModel per process: switching tabs must not rebuild the
     // screen state, which made every switch flash a skeleton and re-subscribe its flows.
@@ -41,6 +41,7 @@ class ExploreScreen : ComposeScreen() {
             relaxCountryFilter = { host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) },
             select = viewModel::select,
             retry = viewModel::retry,
+            refresh = viewModel::refresh,
             loadMore = viewModel::loadMore,
             openChannel = { host.openChannel(requireActivity(), it.serviceId, it.url, it.name) },
             videos = VideoRowActions(

@@ -151,10 +151,40 @@ actual suspend fun loadAmbientColor(coilContext: coil3.PlatformContext, url: Str
         ).image
     }.getOrNull() ?: return null
     val bitmap = result.toBitmap()
+    if (bitmap.width <= 0 || bitmap.height <= 0) return null
     val pixel = Bitmap.createScaledBitmap(bitmap, 1, 1, true).getPixel(0, 0)
     val hsv = floatArrayOf(0f, 0f, 0f)
     android.graphics.Color.colorToHSV(pixel, hsv)
     hsv[1] = hsv[1].coerceIn(0.10f, 0.42f)
     hsv[2] = hsv[2].coerceIn(0.16f, 0.50f)
     return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+actual suspend fun loadAmbientSamples(coilContext: coil3.PlatformContext, url: String): IntArray? {
+    val result = runCatching {
+        SingletonImageLoader.get(coilContext).execute(
+            ImageRequest.Builder(coilContext)
+                .data(url)
+                .allowHardware(false)
+                .size(48, 48)
+                .build()
+        ).image
+    }.getOrNull() ?: return null
+    val bitmap = result.toBitmap()
+    val width = bitmap.width
+    val height = bitmap.height
+    if (width <= 0 || height <= 0) return null
+    val stepX = (width / 10).coerceAtLeast(1)
+    val stepY = (height / 10).coerceAtLeast(1)
+    val samples = ArrayList<Int>(120)
+    var y = 0
+    while (y < height) {
+        var x = 0
+        while (x < width) {
+            samples.add(bitmap.getPixel(x, y))
+            x += stepX
+        }
+        y += stepY
+    }
+    return samples.toIntArray()
 }

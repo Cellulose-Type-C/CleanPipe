@@ -28,9 +28,10 @@ import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.rx3.awaitSingle
 import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
-import org.cleanpipe.app.MainActivity
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
+import org.cleanpipe.app.core.navigation.AppTab
+import org.cleanpipe.app.core.navigation.appNavigator
 import org.cleanpipe.app.database.subscription.NotificationMode
 import org.cleanpipe.app.database.subscription.SubscriptionEntity
 import org.cleanpipe.app.local.feed.FeedDatabaseManager
@@ -41,7 +42,6 @@ import org.cleanpipe.app.local.subscription.workers.SubscriptionImportInput
 import org.cleanpipe.app.local.subscription.workers.SubscriptionImportWorker
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.ExtractorHelper
-import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.extractor.exceptions.ParsingException
 import org.cleanpipe.subscriptions.Channel
@@ -166,21 +166,22 @@ class AppSubscriptionsHost(
 
     override fun openChannel(activity: Activity, channel: Channel) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openChannelFragment(fragmentActivity.supportFragmentManager, channel.serviceId, channel.url, channel.name)
+        fragmentActivity.appNavigator().openChannel(fragmentActivity, channel.serviceId, channel.url, channel.name)
     }
 
     override fun openSearch(activity: Activity) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openSearchFragment(fragmentActivity.supportFragmentManager, youtube.serviceId, "")
+        fragmentActivity.appNavigator().openSearch(fragmentActivity, youtube.serviceId)
     }
 
     override fun openExplore(activity: Activity) {
-        (activity as? MainActivity)?.selectBottomTab(R.id.bottom_nav_explore)
+        val fragmentActivity = activity as? FragmentActivity ?: return
+        fragmentActivity.appNavigator().selectTab(fragmentActivity, AppTab.EXPLORE)
     }
 
     override fun showScreen(activity: Activity, screen: Fragment) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.showScreen(fragmentActivity.supportFragmentManager, screen)
+        fragmentActivity.appNavigator().showScreen(fragmentActivity, screen)
     }
 
     private fun SubscriptionEntity.toChannel(): Channel? {

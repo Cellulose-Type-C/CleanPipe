@@ -55,12 +55,5 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
-        <PreferenceScreen
-            android:fragment="org.cleanpipe.app.settings.ExoPlayerSettingsFragment"
-            android:key="@string/exoplayer_settings_key"
-            android:summary="@string/settings_category_exoplayer_summary"
-            android:title="@string/settings_category_exoplayer_title"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
     </PreferenceCategory>
 </PreferenceScreen>

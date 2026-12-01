@@ -121,12 +121,11 @@ class SearchScreen : Fragment() {
         }
     }
 
-    /** Leaves the typing back to the results, or leaves the screen. */
+    /** Leaves typing back to the results, or closes only this Search screen. */
     private fun leave() {
         if (viewModel.stopEditing()) return
-        // The app's own Back handling decides what is underneath (and whether to close the app).
-        @Suppress("DEPRECATION")
-        requireActivity().onBackPressed()
+        // Do not use Activity.onBackPressed(): an expanded video page would consume it first.
+        parentFragmentManager.popBackStack()
     }
 
     private fun voiceIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)

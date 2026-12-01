@@ -14,7 +14,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 import androidx.preference.SwitchPreferenceCompat;
 
@@ -24,6 +23,7 @@ import org.cleanpipe.app.R;
 import org.cleanpipe.app.streams.io.NoFileManagerSafeGuard;
 import org.cleanpipe.app.streams.io.StoredDirectoryHelper;
 import org.cleanpipe.app.util.FilePickerActivityHelper;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 
 import java.io.File;
 import java.io.IOException;
@@ -160,11 +160,13 @@ public class DownloadSettingsFragment extends BasePreferenceFragment {
     }
 
     private void showMessageDialog(@StringRes final int title, @StringRes final int message) {
-        new AlertDialog.Builder(ctx)
-                .setTitle(title)
-                .setMessage(message)
-                .setPositiveButton(getString(R.string.ok), null)
-                .show();
+        SettingsDialogs.showMessageBox(
+                ctx,
+                getString(title),
+                getString(message),
+                getString(R.string.ok),
+                InfoboxDoodle.DOWNLOADS
+        );
     }
 
     @Override

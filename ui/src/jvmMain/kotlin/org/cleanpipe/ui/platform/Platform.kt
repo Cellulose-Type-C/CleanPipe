@@ -204,3 +204,31 @@ actual suspend fun loadAmbientColor(coilContext: coil3.PlatformContext, url: Str
     val rgb = java.awt.Color.HSBtoRGB(hsv[0], s, v)
     return Color(rgb)
 }
+
+actual suspend fun loadAmbientSamples(coilContext: coil3.PlatformContext, url: String): IntArray? {
+    val result = runCatching {
+        SingletonImageLoader.get(coilContext).execute(
+            ImageRequest.Builder(coilContext)
+                .data(url)
+                .size(48, 48)
+                .build()
+        ).image
+    }.getOrNull() ?: return null
+    val bitmap = result.toBitmap()
+    val width = bitmap.width
+    val height = bitmap.height
+    if (width <= 0 || height <= 0) return null
+    val stepX = (width / 10).coerceAtLeast(1)
+    val stepY = (height / 10).coerceAtLeast(1)
+    val samples = ArrayList<Int>(120)
+    var y = 0
+    while (y < height) {
+        var x = 0
+        while (x < width) {
+            samples.add(bitmap.getColor(x, y))
+            x += stepX
+        }
+        y += stepY
+    }
+    return samples.toIntArray()
+}

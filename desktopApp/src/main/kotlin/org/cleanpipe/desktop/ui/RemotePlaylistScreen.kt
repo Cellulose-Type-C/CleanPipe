@@ -59,6 +59,7 @@ import org.cleanpipe.ui.platform.showToast
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.videopage.data.Images
 import org.cleanpipe.extractor.NewPipe
 import org.cleanpipe.extractor.Page
@@ -155,7 +156,7 @@ internal fun RemotePlaylistScreen(
                     }
                 }) {
                     Icon(
-                        if (bookmarked) UiIcons.ThumbUpFilled else UiIcons.Save,
+                        if (bookmarked) UiIcons.Bookmark else UiIcons.Save,
                         contentDescription = "Bookmark playlist",
                         tint = if (bookmarked) colors.accent else colors.textPrimary
                     )

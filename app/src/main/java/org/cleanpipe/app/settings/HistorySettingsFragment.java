@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.preference.Preference;
 
 import org.cleanpipe.app.DownloaderImpl;
@@ -17,6 +16,7 @@ import org.cleanpipe.app.error.ReCaptchaActivity;
 import org.cleanpipe.app.error.UserAction;
 import org.cleanpipe.app.local.history.HistoryRecordManager;
 import org.cleanpipe.app.util.InfoCache;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -132,36 +132,49 @@ public class HistorySettingsFragment extends BasePreferenceFragment {
     public static void openDeleteWatchHistoryDialog(@NonNull final Context context,
                                                     final HistoryRecordManager recordManager,
                                                     final CompositeDisposable disposables) {
-        new AlertDialog.Builder(context)
-                .setTitle(R.string.delete_view_history_alert)
-                .setNegativeButton(R.string.cancel, ((dialog, which) -> dialog.dismiss()))
-                .setPositiveButton(R.string.delete, ((dialog, which) -> {
+        SettingsDialogs.showConfirmBox(
+                context,
+                context.getString(R.string.delete_view_history_alert),
+                null,
+                context.getString(R.string.delete),
+                context.getString(R.string.cancel),
+                InfoboxDoodle.HISTORY,
+                true,
+                () -> {
                     disposables.add(getDeletePlaybackStatesDisposable(context, recordManager));
                     disposables.add(getWholeStreamHistoryDisposable(context, recordManager));
                     disposables.add(getRemoveOrphanedRecordsDisposable(context, recordManager));
-                }))
-                .show();
+                }
+        );
     }
 
     public static void openDeletePlaybackStatesDialog(@NonNull final Context context,
                                                       final HistoryRecordManager recordManager,
                                                       final CompositeDisposable disposables) {
-        new AlertDialog.Builder(context)
-                .setTitle(R.string.delete_playback_states_alert)
-                .setNegativeButton(R.string.cancel, ((dialog, which) -> dialog.dismiss()))
-                .setPositiveButton(R.string.delete, ((dialog, which) ->
-                        disposables.add(getDeletePlaybackStatesDisposable(context, recordManager))))
-                .show();
+        SettingsDialogs.showConfirmBox(
+                context,
+                context.getString(R.string.delete_playback_states_alert),
+                null,
+                context.getString(R.string.delete),
+                context.getString(R.string.cancel),
+                InfoboxDoodle.HISTORY,
+                true,
+                () -> disposables.add(getDeletePlaybackStatesDisposable(context, recordManager))
+        );
     }
 
     public static void openDeleteSearchHistoryDialog(@NonNull final Context context,
                                                      final HistoryRecordManager recordManager,
                                                      final CompositeDisposable disposables) {
-        new AlertDialog.Builder(context)
-                .setTitle(R.string.delete_search_history_alert)
-                .setNegativeButton(R.string.cancel, ((dialog, which) -> dialog.dismiss()))
-                .setPositiveButton(R.string.delete, ((dialog, which) ->
-                        disposables.add(getDeleteSearchHistoryDisposable(context, recordManager))))
-                .show();
+        SettingsDialogs.showConfirmBox(
+                context,
+                context.getString(R.string.delete_search_history_alert),
+                null,
+                context.getString(R.string.delete),
+                context.getString(R.string.cancel),
+                InfoboxDoodle.HISTORY,
+                true,
+                () -> disposables.add(getDeleteSearchHistoryDisposable(context, recordManager))
+        );
     }
 }

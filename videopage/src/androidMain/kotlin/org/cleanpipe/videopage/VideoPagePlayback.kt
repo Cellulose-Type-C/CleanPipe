@@ -33,6 +33,11 @@ object VideoPagePlayback {
 
     fun existingPlayer(): Player? = SharedPlayback.existingPlayer()
 
+    fun currentRequest(): VideoRequest? = SharedPlayback.currentRequest()
+
+    /** Full extractor data for the loaded track, including its real stream type. */
+    fun currentStreamInfo(): StreamInfo? = SharedPlayback.currentStreamInfo()
+
     fun isInUse(): Boolean = SharedPlayback.isInUse()
 
     fun isLive(): Boolean = SharedPlayback.isLive()
@@ -76,6 +81,14 @@ object VideoPagePlayback {
 
     fun playIndex(index: Int) {
         SharedPlayback.playIndex(index)
+    }
+
+    fun skipToNext() {
+        SharedPlayback.skipToNext()
+    }
+
+    fun skipToPrevious() {
+        SharedPlayback.skipToPrevious()
     }
 
     fun removeAt(index: Int) {

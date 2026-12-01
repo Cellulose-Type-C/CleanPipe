@@ -20,11 +20,11 @@ import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.rx3.rxSingle
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
+import org.cleanpipe.app.core.playback.queue.PlayQueueItem
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.local.playlist.LocalPlaylistManager
 import org.cleanpipe.app.newui.toStreamInfoItem
 import org.cleanpipe.app.newui.toVideoItem
-import org.cleanpipe.app.player.playqueue.PlayQueueItem
 import org.cleanpipe.library.LovedVideos
 import org.cleanpipe.library.R
 import org.cleanpipe.ui.VideoItem
@@ -106,13 +106,13 @@ class LovedVideosStore private constructor(context: Context) : LovedVideos {
         }
     }
 
-    /** Observes [url] for [org.cleanpipe.app.player.PlayModeActivity]. */
+    /** Observes [url] for [org.cleanpipe.app.playmode.PlayModeActivity]. */
     fun observeIsLoved(url: String): Flowable<Boolean> = isLoved(url)
         .asFlowable()
         .onBackpressureLatest()
         .subscribeOn(Schedulers.io())
 
-    /** Toggles [item] for [org.cleanpipe.app.player.PlayModeActivity]; returns the new state. */
+    /** Toggles [item] for [org.cleanpipe.app.playmode.PlayModeActivity]; returns the new state. */
     fun toggleRx(item: PlayQueueItem): Single<Boolean> = rxSingle(Dispatchers.IO) {
         toggle(StreamEntity(item))
     }

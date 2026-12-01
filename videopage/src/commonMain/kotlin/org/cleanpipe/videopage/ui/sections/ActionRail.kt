@@ -17,9 +17,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import org.cleanpipe.ui.components.CleanDropdownMenu
+import org.cleanpipe.ui.components.InfoboxDoodle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +86,7 @@ internal fun ActionRail(
             onDislike = actions.onDislike
         )
         ActionPill(PageIcons.Share, stringResource(Res.string.vp_share), actions.onShare)
-        ActionPill(PageIcons.Headphones, stringResource(Res.string.vp_play_mode), actions.onPlayMode)
+        ActionPill(PageIcons.Music, stringResource(Res.string.vp_play_mode), actions.onPlayMode)
         if (model.playModeActive) {
             ActionPill(PageIcons.PlaylistAdd, stringResource(Res.string.vp_add_in_queue), actions.onEnqueuePlayMode)
         }
@@ -263,11 +264,13 @@ private fun MoreMenu(
     canEnqueue: Boolean
 ) {
     val colors = LocalPageColors.current
-    DropdownMenu(
+    CleanDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
+        doodle = InfoboxDoodle.PLAYBACK,
         containerColor = colors.sheet,
-        shape = RoundedCornerShape(14.dp)
+        borderColor = colors.divider,
+        titleColor = colors.textPrimary
     ) {
         DropdownMenuItem(
             text = {

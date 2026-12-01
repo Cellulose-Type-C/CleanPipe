@@ -11,7 +11,6 @@ import org.cleanpipe.home.resources.hm_feed_failed_message
 import org.cleanpipe.home.resources.hm_feed_failed_title
 import org.cleanpipe.home.resources.hm_feed_refresh_failed_message
 import org.cleanpipe.home.resources.hm_feed_refresh_failed_title
-import org.cleanpipe.home.resources.hm_go_to_explore
 import org.cleanpipe.home.resources.hm_homeplays_choose
 import org.cleanpipe.home.resources.hm_homeplays_edit
 import org.cleanpipe.home.resources.hm_homeplays_message
@@ -70,6 +69,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -109,7 +109,9 @@ import org.cleanpipe.ui.components.VideoCard
 import org.cleanpipe.ui.components.VideoCardSkeleton
 import org.cleanpipe.ui.components.VideoRowActions
 import org.cleanpipe.ui.theme.LocalUiColors
+import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 
 private val BAR_HEIGHT = 56.dp
 
@@ -118,7 +120,6 @@ internal class HomeActions(
     val search: () -> Unit,
     val relaxCountryFilter: () -> Unit,
     val settings: () -> Unit,
-    val explore: () -> Unit,
     val turnOn: () -> Unit,
     val startSetup: () -> Unit,
     val editInterests: () -> Unit,
@@ -173,10 +174,11 @@ internal fun HomeContent(
     val hasList = state is HomeUiState.Feed && survey == null
     LaunchedEffect(hasList) { if (!hasList) barOffset.floatValue = 0f }
 
+    val colorfulOn by ColorfulMode.enabled.collectAsState()
     Box(
         Modifier
             .fillMaxSize()
-            .background(colors.page)
+            .colorfulSmokeBackground(colors.page, colors.isDark)
             .then(if (hasList) Modifier.nestedScroll(tuckBar) else Modifier)
     ) {
         val belowBar = Modifier.fillMaxSize().padding(top = BAR_HEIGHT)
@@ -225,7 +227,7 @@ internal fun HomeContent(
         Column(
             Modifier
                 .offset { IntOffset(0, barOffset.floatValue.roundToInt()) }
-                .background(colors.page)
+                .background(if (colorfulOn) colors.page.copy(alpha = 0.72f) else colors.page)
         ) {
             HomeTopBar(state, actions, surveying = survey != null)
             when (state) {
@@ -248,33 +250,17 @@ private fun HomeLanding(state: HomeUiState.Off, actions: HomeActions, modifier: 
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 24.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(CircleShape)
+                .background(colors.card)
+                .clickable(onClickLabel = stringResource(Res.string.hm_search), role = Role.Button, onClick = actions.search)
+                .padding(horizontal = 20.dp)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(colors.card)
-                    .clickable(onClickLabel = stringResource(Res.string.hm_go_to_explore), role = Role.Button, onClick = actions.explore)
-            ) {
-                Icon(UiIcons.Compass, contentDescription = stringResource(Res.string.hm_go_to_explore), tint = colors.textPrimary, modifier = Modifier.size(24.dp))
-            }
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .clip(CircleShape)
-                    .background(colors.card)
-                    .clickable(onClickLabel = stringResource(Res.string.hm_search), role = Role.Button, onClick = actions.search)
-                    .padding(horizontal = 20.dp)
-            ) {
-                Text(stringResource(Res.string.hm_search_hint), color = colors.textTertiary, fontSize = 16.sp, maxLines = 1)
-            }
+            Text(stringResource(Res.string.hm_search_hint), color = colors.textTertiary, fontSize = 16.sp, maxLines = 1)
         }
         Spacer(Modifier.height(20.dp))
         if (state.legacy) {

@@ -16,7 +16,7 @@
     <string name="pm_delete">Delete</string>
     <string name="pm_delete_playlist">Delete playlist</string>
     <string name="pm_delete_playlist_title">Delete playlist?</string>
-    <string name="pm_delete_playlist_message">Delete \"%1$s\"? The videos stay on YouTube.</string>
+    <string name="pm_delete_playlist_message">Delete "%1$s"? The videos stay on YouTube.</string>
     <string name="pm_remove_from_library">Remove from library</string>
     <string name="pm_play_in_play_mode">Play in Play mode</string>
     <string name="pm_open_playlist">Open playlist</string>
@@ -44,5 +44,12 @@
     <string name="pm_history_off_title">Watch history is paused</string>
     <string name="pm_history_off_message">Turn on history in Settings to keep track of songs you listen to.</string>
     <string name="pm_settings">Settings</string>
-    <string name="pm_no_match">No results for \"%1$s\"</string>
+    <string name="pm_no_match">No results for "%1$s"</string>
+    <string name="pm_help">About Play mode</string>
+    <string name="pm_songs_how_it_works">How it works</string>
+    <string name="pm_intro_got_it">Got it</string>
+    <string name="pm_intro_title">Welcome to Play Mode</string>
+    <string name="pm_intro_body">Listen to playlists and videos like a dedicated music player with background playback, lyrics, and queue controls.\n\n• Tap any playlist to start listening in audio-first Play Mode.\n• Open any video in CleanPipe and tap Play Mode to switch its playback here.\n• Tracks you listen to are saved under Songs I listened so you can replay them anytime.</string>
+    <string name="pm_songs_info_title">How "Songs I listened" works</string>
+    <string name="pm_songs_info_body">Every track or video you open or queue in Play Mode is logged here automatically and grouped by day.\n\n• Regular video watches outside Play Mode stay in Library → History, keeping this tab focused on Play Mode.\n• Tap any song to replay it right away, or use ⋮ to remove an entry.\n• Saving listens follows your Watch history setting in Settings.</string>
 </resources>

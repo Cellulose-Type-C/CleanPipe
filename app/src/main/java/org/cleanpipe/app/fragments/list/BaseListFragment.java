@@ -28,23 +28,18 @@ import org.cleanpipe.app.fragments.OnScrollBelowItemsListener;
 import org.cleanpipe.app.info_list.InfoListAdapter;
 import org.cleanpipe.app.info_list.ItemViewMode;
 import org.cleanpipe.app.info_list.dialog.InfoItemDialog;
-import org.cleanpipe.app.util.NavigationHelper;
 import org.cleanpipe.app.util.OnClickGesture;
-import org.cleanpipe.app.util.StateSaver;
 import org.cleanpipe.app.util.ThemeHelper;
 import org.cleanpipe.app.views.SuperScrollLayoutManager;
 
-import java.util.List;
-import java.util.Queue;
 import java.util.function.Supplier;
 
 public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
-        implements ListViewContract<I, N>, StateSaver.WriteRead,
-        SharedPreferences.OnSharedPreferenceChangeListener {
+        implements ListViewContract<I, N>, SharedPreferences.OnSharedPreferenceChangeListener {
     private static final int LIST_MODE_UPDATE_FLAG = 0x32;
-    protected org.cleanpipe.app.util.SavedState savedState;
+    private static final String KEY_LIST_ITEMS = "listItems";
+    private static final String KEY_FOCUSED_POSITION = "focusedPosition";
 
-    private boolean useDefaultStateSaving = true;
     private int updateFlags = 0;
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -79,9 +74,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (useDefaultStateSaving) {
-            StateSaver.onDestroy(savedState);
-        }
         PreferenceManager.getDefaultSharedPreferences(activity)
                 .unregisterOnSharedPreferenceChangeListener(this);
     }
@@ -102,22 +94,6 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     // State Saving
     //////////////////////////////////////////////////////////////////////////*/
 
-    /**
-     * If the default implementation of {@link StateSaver.WriteRead} should be used.
-     *
-     * @param useDefaultStateSaving Whether the default implementation should be used
-     * @see StateSaver
-     */
-    public void setUseDefaultStateSaving(final boolean useDefaultStateSaving) {
-        this.useDefaultStateSaving = useDefaultStateSaving;
-    }
-
-    @Override
-    public String generateSuffix() {
-        // Naive solution, but it's good for now (the items don't change)
-        return "." + infoListAdapter.getItemsList().size() + ".list";
-    }
-
     private int getFocusedPosition() {
         try {
             final View focusedItem = itemsList.getFocusedChild();
@@ -129,30 +105,8 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         }
     }
 
-    @Override
-    public void writeTo(final Queue<Object> objectsToSave) {
-        if (!useDefaultStateSaving) {
-            return;
-        }
-
-        objectsToSave.add(infoListAdapter.getItemsList());
-        objectsToSave.add(getFocusedPosition());
-    }
-
-    @Override
-    @SuppressWarnings("unchecked")
-    public void readFrom(@NonNull final Queue<Object> savedObjects) throws Exception {
-        if (!useDefaultStateSaving) {
-            return;
-        }
-
-        infoListAdapter.getItemsList().clear();
-        infoListAdapter.getItemsList().addAll((List<InfoItem>) savedObjects.poll());
-        restoreFocus((Integer) savedObjects.poll());
-    }
-
     private void restoreFocus(final Integer position) {
-        if (position == null || position < 0) {
+        if (itemsList == null || position == null || position < 0) {
             return;
         }
 
@@ -169,18 +123,24 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
     @Override
     public void onSaveInstanceState(@NonNull final Bundle bundle) {
         super.onSaveInstanceState(bundle);
-        if (useDefaultStateSaving) {
-            savedState = StateSaver
-                    .tryToSave(activity.isChangingConfigurations(), savedState, bundle, this);
-        }
+        bundle.putSerializable(
+                KEY_LIST_ITEMS,
+                new java.util.ArrayList<>(infoListAdapter.getItemsList())
+        );
+        bundle.putInt(KEY_FOCUSED_POSITION, getFocusedPosition());
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     protected void onRestoreInstanceState(@NonNull final Bundle bundle) {
         super.onRestoreInstanceState(bundle);
-        if (useDefaultStateSaving) {
-            savedState = StateSaver.tryToRestore(bundle, this);
+        final java.util.List<InfoItem> items =
+                (java.util.List<InfoItem>) bundle.getSerializable(KEY_LIST_ITEMS);
+        if (items != null) {
+            infoListAdapter.getItemsList().clear();
+            infoListAdapter.getItemsList().addAll(items);
         }
+        focusedPosition = bundle.getInt(KEY_FOCUSED_POSITION, -1);
     }
 
     @Override
@@ -271,7 +231,8 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         infoListAdapter.setOnChannelSelectedListener(selectedItem -> {
             try {
                 onItemSelected(selectedItem);
-                NavigationHelper.openChannelFragment(getFM(), selectedItem.getServiceId(),
+                org.cleanpipe.app.core.navigation.AppNavigatorKt.appNavigator(activity)
+                        .openChannel(activity, selectedItem.getServiceId(),
                         selectedItem.getUrl(), selectedItem.getName());
             } catch (final Exception e) {
                 ErrorUtil.showUiErrorSnackbar(this, "Opening channel fragment", e);
@@ -281,7 +242,8 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
         infoListAdapter.setOnPlaylistSelectedListener(selectedItem -> {
             try {
                 onItemSelected(selectedItem);
-                NavigationHelper.openPlaylistFragment(getFM(), selectedItem.getServiceId(),
+                org.cleanpipe.app.core.navigation.AppNavigatorKt.appNavigator(activity)
+                        .openPlaylist(activity, selectedItem.getServiceId(),
                         selectedItem.getUrl(), selectedItem.getName());
             } catch (final Exception e) {
                 ErrorUtil.showUiErrorSnackbar(this, "Opening playlist fragment", e);
@@ -378,7 +340,8 @@ public abstract class BaseListFragment<I, N> extends BaseStateFragment<I>
 
     private void onStreamSelected(final StreamInfoItem selectedItem) {
         onItemSelected(selectedItem);
-        NavigationHelper.openVideoPage(requireContext(), selectedItem);
+        org.cleanpipe.videopage.VideoPage.INSTANCE.open(requireContext(),
+                org.cleanpipe.videopage.VideoRequest.Companion.of(selectedItem, -1));
     }
 
     protected void onScrollToBottom() {

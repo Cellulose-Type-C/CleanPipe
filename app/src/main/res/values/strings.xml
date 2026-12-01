@@ -107,6 +107,8 @@
     <string name="theme_title">Theme</string>
     <string name="night_theme_title">Night theme</string>
     <string name="accent_color_title">Accent colour</string>
+    <string name="colorful_mode_title">Colorful mode</string>
+    <string name="colorful_mode_summary">Add ambient glow near video playback and moving live smoke in Home, Explore, Subscriptions, and PM</string>
     <string name="brand_name" translatable="false">CleanPipe</string>
     <string name="accent_red_title">Red</string>
     <string name="bottom_nav_home">Home</string>

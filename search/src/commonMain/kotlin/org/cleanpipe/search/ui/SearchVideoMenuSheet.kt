@@ -242,7 +242,7 @@ private fun PlayInPlayModeCard(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            UiIcons.Background,
+            UiIcons.Music,
             contentDescription = null,
             tint = onAccent,
             modifier = Modifier.size(24.dp)

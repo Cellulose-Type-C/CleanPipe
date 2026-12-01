@@ -3,20 +3,21 @@ package org.cleanpipe.app;
 import static org.cleanpipe.app.util.external_communication.ShareUtils.shareText;
 
 import android.content.Context;
-import android.view.ContextThemeWrapper;
 import android.view.View;
-import android.widget.PopupMenu;
 
 import androidx.fragment.app.FragmentManager;
 
 import org.cleanpipe.app.database.stream.model.StreamEntity;
 import org.cleanpipe.app.download.DownloadDialogLauncher;
 import org.cleanpipe.app.local.dialog.PlaylistDialog;
-import org.cleanpipe.app.player.playqueue.PlayQueue;
-import org.cleanpipe.app.player.playqueue.PlayQueueItem;
+import org.cleanpipe.app.core.playback.queue.PlayQueue;
+import org.cleanpipe.app.core.playback.queue.PlayQueueItem;
+import org.cleanpipe.app.settings.SettingsDialogs;
 import org.cleanpipe.app.util.NavigationHelper;
 import org.cleanpipe.app.util.SparseItemUtil;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class QueueItemMenuUtil {
@@ -29,58 +30,49 @@ public final class QueueItemMenuUtil {
                                      final boolean hideDetails,
                                      final FragmentManager fragmentManager,
                                      final Context context) {
-        final ContextThemeWrapper themeWrapper =
-                new ContextThemeWrapper(context, R.style.DarkPopupMenu);
+        final List<String> labels = new ArrayList<>();
+        final List<Runnable> actions = new ArrayList<>();
 
-        final PopupMenu popupMenu = new PopupMenu(themeWrapper, view);
-        popupMenu.inflate(R.menu.menu_play_queue_item);
+        labels.add(context.getString(R.string.play_queue_remove));
+        actions.add(() -> playQueue.remove(playQueue.indexOf(item)));
 
-        if (hideDetails) {
-            popupMenu.getMenu().findItem(R.id.menu_item_details).setVisible(false);
+        if (!hideDetails) {
+            labels.add(context.getString(R.string.play_queue_stream_detail));
+            actions.add(() -> NavigationHelper.openVideoDetail(context, item.getServiceId(),
+                    item.getUrl(), item.getTitle(), null, false));
         }
 
-        popupMenu.setOnMenuItemClickListener(menuItem -> {
-            final int itemId = menuItem.getItemId();
-            if (itemId == R.id.menu_item_remove) {
-                final int index = playQueue.indexOf(item);
-                playQueue.remove(index);
-                return true;
-            } else if (itemId == R.id.menu_item_details) {
-                // playQueue is null since we don't want any queue change
-                NavigationHelper.openVideoDetail(context, item.getServiceId(),
-                        item.getUrl(), item.getTitle(), null,
-                        false);
-                return true;
-            } else if (itemId == R.id.menu_item_append_playlist) {
-                PlaylistDialog.createCorrespondingDialog(
-                        context,
-                        List.of(new StreamEntity(item)),
-                        dialog -> dialog.show(
-                                fragmentManager,
-                                "QueueItemMenuUtil@append_playlist"
-                        )
-                );
+        labels.add(context.getString(R.string.add_to_playlist));
+        actions.add(() -> PlaylistDialog.createCorrespondingDialog(
+                context,
+                List.of(new StreamEntity(item)),
+                dialog -> dialog.show(fragmentManager, "QueueItemMenuUtil@append_playlist")
+        ));
 
-                return true;
-            } else if (itemId == R.id.menu_item_channel_details) {
-                SparseItemUtil.fetchUploaderUrlIfSparse(context, item.getServiceId(),
-                        item.getUrl(), item.getUploaderUrl(),
-                        // Use an intent: the queue menu can also be used outside a fragment.
-                        uploaderUrl -> NavigationHelper.openChannelFragmentUsingIntent(
-                                context, item.getServiceId(), uploaderUrl, item.getUploader()
-                        ));
-                return true;
-            } else if (itemId == R.id.menu_item_share) {
-                shareText(context, item.getTitle(), item.getUrl(),
-                        item.getThumbnails());
-                return true;
-            } else if (itemId == R.id.menu_item_download) {
-                DownloadDialogLauncher.show(fragmentManager, item.getServiceId(), item.getUrl());
-                return true;
-            }
-            return false;
-        });
+        labels.add(context.getString(R.string.show_channel_details));
+        actions.add(() -> SparseItemUtil.fetchUploaderUrlIfSparse(context, item.getServiceId(),
+                item.getUrl(), item.getUploaderUrl(),
+                uploaderUrl -> NavigationHelper.openChannelFragmentUsingIntent(
+                        context, item.getServiceId(), uploaderUrl, item.getUploader()
+                )));
 
-        popupMenu.show();
+        labels.add(context.getString(R.string.share));
+        actions.add(() -> shareText(context, item.getTitle(), item.getUrl(),
+                item.getThumbnails()));
+
+        labels.add(context.getString(R.string.download));
+        actions.add(() -> DownloadDialogLauncher.show(fragmentManager, item.getServiceId(),
+                item.getUrl()));
+
+        SettingsDialogs.createSingleChoiceBox(
+                context,
+                item.getTitle(),
+                item.getUploader(),
+                labels,
+                -1,
+                InfoboxDoodle.PLAYBACK,
+                true,
+                index -> actions.get(index).run()
+        );
     }
 }

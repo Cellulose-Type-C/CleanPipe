@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.cleanpipe.library.PlaylistSummary
 import org.cleanpipe.ui.Formats
+import org.cleanpipe.ui.components.CleanDropdownMenu
+import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.MenuItem
 import org.cleanpipe.ui.components.PlaylistCover
 import org.cleanpipe.ui.theme.LocalUiColors
@@ -82,15 +82,14 @@ internal fun PlaylistRow(playlist: PlaylistSummary, onOpen: () -> Unit, menu: Li
                 }
             }
         }
-        DropdownMenu(
+        CleanDropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
-            containerColor = colors.sheet,
-            shape = RoundedCornerShape(12.dp)
+            doodle = InfoboxDoodle.PLAYLIST
         ) {
             menu.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp) },
+                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
                     onClick = {
                         menuOpen = false
                         item.onClick()

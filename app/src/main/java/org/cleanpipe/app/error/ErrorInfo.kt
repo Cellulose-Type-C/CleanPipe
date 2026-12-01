@@ -4,15 +4,13 @@ import android.content.Context
 import android.os.Parcelable
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
-import com.google.android.exoplayer2.ExoPlaybackException
-import com.google.android.exoplayer2.upstream.HttpDataSource
-import com.google.android.exoplayer2.upstream.Loader
+import androidx.media3.common.PlaybackException
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.upstream.Loader
 import java.net.UnknownHostException
 import kotlinx.parcelize.Parcelize
 import org.cleanpipe.app.R
 import org.cleanpipe.app.ktx.isNetworkRelated
-import org.cleanpipe.app.player.mediasource.FailedMediaSource
-import org.cleanpipe.app.player.resolver.PlaybackResolver
 import org.cleanpipe.app.util.text.getText
 import org.cleanpipe.extractor.Info
 import org.cleanpipe.extractor.ServiceList
@@ -180,7 +178,7 @@ class ErrorInfo private constructor(
             return when {
                 // player exceptions
                 // some may be IOException, so do these checks before isNetworkRelated!
-                throwable is ExoPlaybackException -> {
+                throwable is PlaybackException -> {
                     val cause = throwable.cause
                     when {
                         cause is HttpDataSource.InvalidResponseCodeException -> {
@@ -195,25 +193,21 @@ class ErrorInfo private constructor(
                             }
                         }
 
+                        // Unwrap the extractor failure instead of recursing on the same
+                        // PlaybackException, which would loop forever and overflow the stack.
                         cause is Loader.UnexpectedLoaderException && cause.cause is ExtractionException ->
-                            getMessage(throwable, action, serviceId)
+                            getMessage(cause.cause, action, serviceId)
 
-                        throwable.type == ExoPlaybackException.TYPE_SOURCE ->
+                        throwable.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ->
                             ErrorMessage(R.string.player_stream_failure)
 
-                        throwable.type == ExoPlaybackException.TYPE_UNEXPECTED ->
+                        throwable.errorCode == PlaybackException.ERROR_CODE_UNSPECIFIED ->
                             ErrorMessage(R.string.player_recoverable_failure)
 
                         else ->
                             ErrorMessage(R.string.player_unrecoverable_failure)
                     }
                 }
-
-                throwable is FailedMediaSource.FailedMediaSourceException ->
-                    getMessage(throwable.cause, action, serviceId)
-
-                throwable is PlaybackResolver.ResolverException ->
-                    ErrorMessage(R.string.player_stream_failure)
 
                 // content not available exceptions
                 throwable is AccountTerminatedException ->

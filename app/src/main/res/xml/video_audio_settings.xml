@@ -170,30 +170,6 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
-        <ListPreference
-            android:defaultValue="@string/default_popup_resolution_value"
-            android:entries="@array/resolution_list_description"
-            android:entryValues="@array/resolution_list_values"
-            android:key="@string/default_popup_resolution_key"
-            android:title="@string/default_popup_resolution_title"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false"
-            app:useSimpleSummaryProvider="true" />
 
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="@string/popup_remember_size_pos_key"
-            android:summary="@string/popup_remember_size_pos_summary"
-            android:title="@string/popup_remember_size_pos_title"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
-
-        <PreferenceScreen
-            android:fragment="org.cleanpipe.app.settings.PlayerNotificationSettingsFragment"
-            android:key="@string/player_notification_screen_key"
-            android:summary="@string/settings_category_player_notification_summary"
-            android:title="@string/settings_category_player_notification_title"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
     </PreferenceCategory>
 </PreferenceScreen>

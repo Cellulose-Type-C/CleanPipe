@@ -41,6 +41,8 @@ class UpNextScreen : ComposeScreen() {
             playSong = { host.playSong(activity, it) },
             removeSong = { entry -> scope.launch { host.removeSongFromHistory(entry) } },
             openSettings = { host.openSettings(activity) },
+            markPlayModeIntroSeen = { host.markPlayModeIntroSeen() },
+            markSongsIntroSeen = { host.markSongsIntroSeen() },
             videoActions = host.videoActions
         )
         UpNextContent(state, actions, this)

@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Color
 import org.cleanpipe.search.SearchTheme
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiColors
+import org.cleanpipe.ui.theme.YouTubeShapes
+import org.cleanpipe.ui.theme.cleanPipeTypography
 
 /**
  * The screen's colors, named after where they are used in the design. The values match the video
@@ -146,10 +148,11 @@ internal fun SearchScreenTheme(theme: SearchTheme, accent: Color, content: @Comp
         accent = colors.accent,
         onAccent = colors.onAccent
     )
+    val typography = cleanPipeTypography()
     CompositionLocalProvider(
         LocalSearchColors provides colors,
         LocalUiColors provides uiColors
     ) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, shapes = YouTubeShapes, typography = typography, content = content)
     }
 }

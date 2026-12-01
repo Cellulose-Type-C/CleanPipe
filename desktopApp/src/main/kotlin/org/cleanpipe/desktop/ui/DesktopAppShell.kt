@@ -437,19 +437,19 @@ private fun DesktopNavRail(
         NavigationRailItem(
             selected = !hasBackStack && active == TopTab.SUBSCRIPTIONS,
             onClick = { onSelect(TopTab.SUBSCRIPTIONS) },
-            icon = { Icon(UiIcons.Bell, contentDescription = "Subscriptions") },
+            icon = { Icon(UiIcons.Bookmark, contentDescription = "Subscriptions") },
             label = { Text("Subs") }
         )
         NavigationRailItem(
             selected = !hasBackStack && active == TopTab.PLAY_MODE,
             onClick = { onSelect(TopTab.PLAY_MODE) },
-            icon = { Icon(UiIcons.Background, contentDescription = "Play Mode") },
+            icon = { Icon(UiIcons.Music, contentDescription = "Play Mode") },
             label = { Text("Play Mode") }
         )
         NavigationRailItem(
             selected = !hasBackStack && active == TopTab.LIBRARY,
             onClick = { onSelect(TopTab.LIBRARY) },
-            icon = { Icon(UiIcons.PlaylistStack, contentDescription = "Library") },
+            icon = { Icon(UiIcons.Folder, contentDescription = "Library") },
             label = { Text("Library") }
         )
         Spacer(Modifier.weight(1f))
@@ -490,19 +490,19 @@ private fun DesktopBottomBar(
         NavigationBarItem(
             selected = active == TopTab.SUBSCRIPTIONS,
             onClick = { onSelect(TopTab.SUBSCRIPTIONS) },
-            icon = { Icon(UiIcons.Bell, contentDescription = "Subscriptions") },
+            icon = { Icon(UiIcons.Bookmark, contentDescription = "Subscriptions") },
             label = { Text("Subs") }
         )
         NavigationBarItem(
             selected = active == TopTab.PLAY_MODE,
             onClick = { onSelect(TopTab.PLAY_MODE) },
-            icon = { Icon(UiIcons.Background, contentDescription = "Play Mode") },
+            icon = { Icon(UiIcons.Music, contentDescription = "Play Mode") },
             label = { Text("Play Mode") }
         )
         NavigationBarItem(
             selected = active == TopTab.LIBRARY,
             onClick = { onSelect(TopTab.LIBRARY) },
-            icon = { Icon(UiIcons.PlaylistStack, contentDescription = "Library") },
+            icon = { Icon(UiIcons.Folder, contentDescription = "Library") },
             label = { Text("Library") }
         )
     }
@@ -522,11 +522,11 @@ private fun PlayModeMiniBar(
     onClose: () -> Unit
 ) {
     val colors = LocalUiColors.current
-    val barBackground = if (colors.isDark) Color(0xFF161513) else Color(0xFFF5F1E8)
+    val barBackground = if (colors.isDark) colors.card else Color(0xFFF5F1E8)
     val dividerColor = if (colors.isDark) Color(0x14F5F1E8) else Color(0x14111111)
     val primaryText = if (colors.isDark) Color(0xFFF5F1E8) else Color(0xFF111111)
     val secondaryText = if (colors.isDark) Color(0xFFA39E92) else Color(0xFF6B665C)
-    val accentColor = if (colors.isDark) Color(0xFFFF5A4A) else Color(0xFFE8392B)
+    val accentColor = colors.accent
     val trackColor = if (colors.isDark) Color(0x26F5F1E8) else Color(0x1F111111)
     val artworkBg = if (colors.isDark) Color(0xFF2A2825) else Color(0xFFE0DACB)
     val progress = if (durationMs > 0L) {
@@ -575,7 +575,7 @@ private fun PlayModeMiniBar(
                         .background(artworkBg)
                 ) {
                     Icon(
-                        UiIcons.Background,
+                        UiIcons.Music,
                         contentDescription = null,
                         tint = secondaryText,
                         modifier = Modifier.size(20.dp)
@@ -629,7 +629,7 @@ private fun PlayModeMiniBar(
                         Icon(
                             imageVector = if (playing) UiIcons.Pause else UiIcons.Play,
                             contentDescription = if (playing) "Pause" else "Play",
-                            tint = Color.White,
+                            tint = colors.onAccent,
                             modifier = Modifier.size(22.dp)
                         )
                     }

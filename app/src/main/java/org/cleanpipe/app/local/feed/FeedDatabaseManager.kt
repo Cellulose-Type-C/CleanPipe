@@ -10,7 +10,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
-import org.cleanpipe.app.MainActivity.DEBUG
+import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.database.feed.model.FeedEntity
 import org.cleanpipe.app.database.feed.model.FeedGroupEntity
@@ -132,7 +132,7 @@ class FeedDatabaseManager(context: Context) {
     fun clear() {
         feedTable.deleteAll()
         val deletedOrphans = streamTable.deleteOrphans()
-        if (DEBUG) {
+        if (BuildConfig.DEBUG) {
             Log.d(
                 this::class.java.simpleName,
                 "clear() → streamTable.deleteOrphans() → $deletedOrphans"

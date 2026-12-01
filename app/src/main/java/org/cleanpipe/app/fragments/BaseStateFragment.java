@@ -13,8 +13,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
-import com.evernote.android.state.State;
-
 import org.cleanpipe.app.BaseFragment;
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.error.ErrorInfo;
@@ -25,7 +23,9 @@ import org.cleanpipe.app.util.InfoCache;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public abstract class BaseStateFragment<I> extends BaseFragment implements ViewContract<I> {
-    @State
+    private static final String KEY_WAS_LOADING = "wasLoading";
+    private static final String KEY_LAST_ERROR = "lastPanelError";
+
     protected AtomicBoolean wasLoading = new AtomicBoolean();
     protected AtomicBoolean isLoading = new AtomicBoolean();
 
@@ -38,7 +38,6 @@ public abstract class BaseStateFragment<I> extends BaseFragment implements ViewC
 
     private ErrorPanelHelper errorPanelHelper;
     @Nullable
-    @State
     protected ErrorInfo lastPanelError = null;
 
     @Override
@@ -59,6 +58,20 @@ public abstract class BaseStateFragment<I> extends BaseFragment implements ViewC
         if (lastPanelError != null) {
             showError(lastPanelError);
         }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(KEY_WAS_LOADING, wasLoading.get());
+        outState.putParcelable(KEY_LAST_ERROR, lastPanelError);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        wasLoading.set(savedInstanceState.getBoolean(KEY_WAS_LOADING, false));
+        lastPanelError = savedInstanceState.getParcelable(KEY_LAST_ERROR);
     }
 
     /*//////////////////////////////////////////////////////////////////////////

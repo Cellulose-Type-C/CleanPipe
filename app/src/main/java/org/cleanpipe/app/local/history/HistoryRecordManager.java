@@ -43,7 +43,7 @@ import org.cleanpipe.app.database.stream.model.StreamStateEntity;
 import org.cleanpipe.extractor.InfoItem;
 import org.cleanpipe.extractor.stream.StreamInfo;
 import org.cleanpipe.extractor.stream.StreamInfoItem;
-import org.cleanpipe.app.player.playqueue.PlayQueueItem;
+import org.cleanpipe.app.core.playback.queue.PlayQueueItem;
 import org.cleanpipe.app.util.ExtractorHelper;
 
 import java.time.OffsetDateTime;

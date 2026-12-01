@@ -48,7 +48,7 @@
     <string name="ui_lyrics">Lyrics</string>
     <string name="ui_lyrics_instrumental">Instrumental track</string>
     <string name="ui_lyrics_not_found">No lyrics found for this track</string>
-    <string name="ui_lyrics_error">Couldn\'t load lyrics. Check your connection and try again.</string>
+    <string name="ui_lyrics_error">Couldn't load lyrics. Check your connection and try again.</string>
     <string name="ui_lyrics_idle">Lyrics will load when a track is playing</string>
     <string name="ui_lyrics_loading">Loading lyrics</string>
     <string name="ui_retry">Retry</string>
@@ -162,7 +162,7 @@
     <string name="ui_country_mode_prefer">Prefer local</string>
     <string name="ui_country_mode_strict">Strict local</string>
     <string name="ui_country_mode_strict_short">SM</string>
-    <string name="ui_country_mode_standard_desc">Uses YouTube\'s region parameter only (fastest).</string>
+    <string name="ui_country_mode_standard_desc">Uses YouTube's region parameter only (fastest).</string>
     <string name="ui_country_mode_prefer_desc">Moves channels from the chosen country to the top.</string>
     <string name="ui_country_mode_strict_desc">Filters to videos from channels based in the chosen country.</string>
     <string name="ui_country_match_language">Match language &amp; timezone signals</string>

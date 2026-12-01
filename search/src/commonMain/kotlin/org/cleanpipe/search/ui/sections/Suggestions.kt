@@ -44,6 +44,7 @@ import org.cleanpipe.search.ui.Suggestion
 import org.cleanpipe.search.ui.components.IconAction
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
+import org.cleanpipe.ui.theme.colorfulPageBackground
 
 /**
  * What shows while typing: past searches (clock icon, swipe to remove) and then the service's

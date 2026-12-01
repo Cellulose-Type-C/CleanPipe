@@ -16,6 +16,7 @@ import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
+import org.cleanpipe.app.core.navigation.appNavigator
 import org.cleanpipe.app.database.playlist.PlaylistMetadataEntry
 import org.cleanpipe.app.database.playlist.PlaylistStreamEntry
 import org.cleanpipe.app.database.playlist.model.PlaylistEntity
@@ -30,7 +31,6 @@ import org.cleanpipe.app.loved.LovedVideosStore
 import org.cleanpipe.app.newui.toVideoItem
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.newui.watchedFraction
-import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.library.Bookmark
 import org.cleanpipe.library.HistoryEntry
@@ -59,29 +59,29 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
 
     override fun showScreen(activity: Activity, screen: Fragment) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.showScreen(fragmentActivity.supportFragmentManager, screen)
+        fragmentActivity.appNavigator().showScreen(fragmentActivity, screen)
     }
 
     override fun openSearch(activity: Activity) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openSearchFragment(fragmentActivity.supportFragmentManager, ServiceList.YouTube.serviceId, "")
+        fragmentActivity.appNavigator().openSearch(fragmentActivity, ServiceList.YouTube.serviceId)
     }
 
     override fun openDownloads(activity: Activity) {
-        NavigationHelper.openDownloads(activity)
+        activity.startActivity(android.content.Intent(activity, org.cleanpipe.app.download.DownloadActivity::class.java))
     }
 
     override fun openSettings(activity: Activity) {
-        NavigationHelper.openSettings(activity)
+        activity.startActivity(android.content.Intent(activity, org.cleanpipe.app.settings.SettingsActivity::class.java))
     }
 
     override fun openAbout(activity: Activity) {
-        NavigationHelper.openAbout(activity)
+        org.cleanpipe.app.util.NavigationHelper.openAbout(activity)
     }
 
     override fun openRemotePlaylist(activity: Activity, serviceId: Int, url: String, name: String) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openPlaylistFragment(fragmentActivity.supportFragmentManager, serviceId, url, name)
+        fragmentActivity.appNavigator().openPlaylist(fragmentActivity, serviceId, url, name)
     }
 
     private class History(private val context: Context) : WatchHistory {

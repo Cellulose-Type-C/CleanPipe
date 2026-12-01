@@ -16,9 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import org.cleanpipe.ui.components.ConfirmDialog
+import org.cleanpipe.ui.components.InfoboxDoodle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +42,7 @@ import org.cleanpipe.search.ui.sections.SearchTopBar
 import org.cleanpipe.search.ui.sections.SuggestionList
 import org.cleanpipe.search.ui.sections.TypeChips
 import org.cleanpipe.search.ui.theme.LocalSearchColors
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.components.CountryPickerSheet
@@ -116,6 +116,10 @@ internal fun SearchContent(
             onQueryChange = viewModel::updateQuery,
             onSubmit = actions.submit,
             onBack = actions.back,
+            onCancel = {
+                keyboard?.hide()
+                if (!viewModel.stopEditing()) actions.back()
+            },
             onStartEditing = viewModel::startEditing,
             onClear = viewModel::clearQuery,
             onVoiceSearch = actions.voiceSearch
@@ -215,24 +219,13 @@ internal fun SearchContent(
     )
 
     if (confirmClearHistory) {
-        AlertDialog(
-            onDismissRequest = { confirmClearHistory = false },
-            containerColor = colors.sheet,
-            titleContentColor = colors.textPrimary,
-            textContentColor = colors.textSecondary,
-            title = { Text(stringResource(Res.string.sp_clear_history_title)) },
-            text = { Text(stringResource(Res.string.sp_clear_history_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClearHistory = false
-                    viewModel.clearHistory()
-                }) { Text(stringResource(Res.string.sp_clear_all), color = colors.accent) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClearHistory = false }) {
-                    Text(stringResource(Res.string.sp_cancel), color = colors.textPrimary)
-                }
-            }
+        ConfirmDialog(
+            title = stringResource(Res.string.sp_clear_history_title),
+            message = stringResource(Res.string.sp_clear_history_body),
+            confirmLabel = stringResource(Res.string.sp_clear_all),
+            doodle = InfoboxDoodle.HISTORY,
+            onConfirm = { viewModel.clearHistory() },
+            onDismiss = { confirmClearHistory = false }
         )
     }
 }

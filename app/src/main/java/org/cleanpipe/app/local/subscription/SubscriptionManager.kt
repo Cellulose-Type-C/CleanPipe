@@ -85,10 +85,12 @@ class SubscriptionManager(context: Context) {
                 Completable.fromAction {
                     entity.notificationMode = mode
                     subscriptionTable().update(entity)
-                }.apply {
+                }.let { base ->
                     if (mode != NotificationMode.DISABLED) {
                         // notifications have just been enabled, mark all streams as "old"
-                        andThen(rememberAllStreams(entity))
+                        base.andThen(rememberAllStreams(entity))
+                    } else {
+                        base
                     }
                 }
             }

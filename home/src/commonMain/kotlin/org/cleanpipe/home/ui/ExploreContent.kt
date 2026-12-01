@@ -9,6 +9,12 @@ import org.cleanpipe.home.resources.ex_failed_title
 import org.cleanpipe.home.resources.ex_retry
 import org.cleanpipe.home.resources.ex_search
 import org.cleanpipe.home.resources.ex_subscribers
+import org.cleanpipe.home.resources.ex_tab_channels
+import org.cleanpipe.home.resources.ex_tab_documentaries
+import org.cleanpipe.home.resources.ex_tab_lofi
+import org.cleanpipe.home.resources.ex_tab_news
+import org.cleanpipe.home.resources.ex_tab_podcasts
+import org.cleanpipe.home.resources.ex_tab_travel
 import org.cleanpipe.home.resources.ex_title
 import org.cleanpipe.home.resources.hm_country_filtered_channels_message
 import org.cleanpipe.home.resources.hm_country_filtered_message
@@ -32,9 +38,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -49,7 +59,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.cleanpipe.home.ExploreCatalog
 import org.cleanpipe.home.ExploreChannel
+import org.cleanpipe.home.ExploreKiosk
 import org.cleanpipe.ui.Formats
 import org.cleanpipe.ui.components.Avatar
 import org.cleanpipe.ui.components.CountryPillButton
@@ -63,7 +75,9 @@ import org.cleanpipe.ui.components.VideoCardSkeleton
 import org.cleanpipe.ui.components.VideoRowActions
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ExploreContent(
     state: ExploreState,
@@ -72,12 +86,13 @@ internal fun ExploreContent(
     relaxCountryFilter: () -> Unit,
     select: (String) -> Unit,
     retry: () -> Unit,
+    refresh: () -> Unit,
     loadMore: () -> Unit,
     openChannel: (ExploreChannel) -> Unit,
     videos: VideoRowActions
 ) {
     val colors = LocalUiColors.current
-    Column(Modifier.fillMaxSize().background(colors.page)) {
+    Column(Modifier.fillMaxSize().colorfulSmokeBackground(colors.page, colors.isDark)) {
         ScreenTopBar(stringResource(Res.string.ex_title)) {
             if (state.country.enabled) {
                 CountryPillButton(
@@ -107,7 +122,7 @@ internal fun ExploreContent(
                             .padding(horizontal = 16.dp)
                     ) {
                         Text(
-                            kiosk.label,
+                            kioskLabel(kiosk),
                             color = if (isSelected) colors.page else colors.chipText,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -145,27 +160,44 @@ internal fun ExploreContent(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
-                    if (list.filteredOutCount > 0) {
-                        item(key = "country-filter", contentType = "banner") {
-                            InfoBanner(
-                                icon = UiIcons.Globe,
-                                title = stringResource(Res.string.hm_country_filtered_title, state.country.displayName),
-                                message = pluralStringResource(
-                                    Res.plurals.hm_country_filtered_channels_message,
-                                    list.filteredOutCount,
-                                    list.filteredOutCount
-                                ),
-                                actionLabel = stringResource(Res.string.hm_country_relax),
-                                onAction = relaxCountryFilter,
-                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)
-                            )
+                val pullState = rememberPullToRefreshState()
+                PullToRefreshBox(
+                    isRefreshing = list.refreshing,
+                    onRefresh = refresh,
+                    state = pullState,
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullState,
+                            isRefreshing = list.refreshing,
+                            containerColor = colors.sheet,
+                            color = colors.accent,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
+                    },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
+                        if (list.filteredOutCount > 0) {
+                            item(key = "country-filter", contentType = "banner") {
+                                InfoBanner(
+                                    icon = UiIcons.Globe,
+                                    title = stringResource(Res.string.hm_country_filtered_title, state.country.displayName),
+                                    message = pluralStringResource(
+                                        Res.plurals.hm_country_filtered_channels_message,
+                                        list.filteredOutCount,
+                                        list.filteredOutCount
+                                    ),
+                                    actionLabel = stringResource(Res.string.hm_country_relax),
+                                    onAction = relaxCountryFilter,
+                                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)
+                                )
+                            }
                         }
-                    }
-                    list.groups.forEach { group ->
-                        item(key = "group-" + group.title, contentType = "group") { SectionHeader(group.title) }
-                        items(group.channels, key = { group.title + "/" + it.url }, contentType = { "channel" }) { channel ->
-                            ChannelRow(channel) { openChannel(channel) }
+                        list.groups.forEach { group ->
+                            item(key = "group-" + group.title, contentType = "group") { SectionHeader(group.title) }
+                            items(group.channels, key = { group.title + "/" + it.url }, contentType = { "channel" }) { channel ->
+                                ChannelRow(channel) { openChannel(channel) }
+                            }
                         }
                     }
                 }
@@ -188,35 +220,63 @@ internal fun ExploreContent(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
-                    if (list.filteredOutCount > 0) {
-                        item(key = "country-filter", contentType = "banner") {
-                            InfoBanner(
-                                icon = UiIcons.Globe,
-                                title = stringResource(Res.string.hm_country_filtered_title, state.country.displayName),
-                                message = pluralStringResource(
-                                    Res.plurals.hm_country_filtered_message,
-                                    list.filteredOutCount,
-                                    list.filteredOutCount
-                                ),
-                                actionLabel = stringResource(Res.string.hm_country_relax),
-                                onAction = relaxCountryFilter,
-                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
-                            )
+                val pullState = rememberPullToRefreshState()
+                PullToRefreshBox(
+                    isRefreshing = list.refreshing,
+                    onRefresh = refresh,
+                    state = pullState,
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullState,
+                            isRefreshing = list.refreshing,
+                            containerColor = colors.sheet,
+                            color = colors.accent,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
+                    },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
+                        if (list.filteredOutCount > 0) {
+                            item(key = "country-filter", contentType = "banner") {
+                                InfoBanner(
+                                    icon = UiIcons.Globe,
+                                    title = stringResource(Res.string.hm_country_filtered_title, state.country.displayName),
+                                    message = pluralStringResource(
+                                        Res.plurals.hm_country_filtered_message,
+                                        list.filteredOutCount,
+                                        list.filteredOutCount
+                                    ),
+                                    actionLabel = stringResource(Res.string.hm_country_relax),
+                                    onAction = relaxCountryFilter,
+                                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                                )
+                            }
                         }
-                    }
-                    items(list.videos, key = { it.url }, contentType = { "video" }) { video ->
-                        VideoCard(video, videos)
-                    }
-                    if (list.more != More.NONE) {
-                        item(key = "more", contentType = "more") {
-                            MoreFooter(list.more, loadMore)
+                        items(list.videos, key = { it.url }, contentType = { "video" }) { video ->
+                            VideoCard(video, videos)
+                        }
+                        if (list.more != More.NONE) {
+                            item(key = "more", contentType = "more") {
+                                MoreFooter(list.more, loadMore)
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun kioskLabel(kiosk: ExploreKiosk): String = when (kiosk.id) {
+    ExploreCatalog.PODCASTS_ID -> stringResource(Res.string.ex_tab_podcasts)
+    ExploreCatalog.NEWS_ID -> stringResource(Res.string.ex_tab_news)
+    ExploreCatalog.TRAVEL_ID -> stringResource(Res.string.ex_tab_travel)
+    ExploreCatalog.LOFI_ID -> stringResource(Res.string.ex_tab_lofi)
+    ExploreCatalog.DOCUMENTARIES_ID -> stringResource(Res.string.ex_tab_documentaries)
+    ExploreCatalog.CHANNELS_ID -> stringResource(Res.string.ex_tab_channels)
+    else -> kiosk.label
 }
 
 /**

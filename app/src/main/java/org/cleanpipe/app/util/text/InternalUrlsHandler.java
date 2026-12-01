@@ -1,8 +1,6 @@
 package org.cleanpipe.app.util.text;
 
 import android.content.Context;
-import android.content.Intent;
-import androidx.core.content.ContextCompat;
 
 import androidx.annotation.NonNull;
 import org.cleanpipe.extractor.NewPipe;
@@ -10,7 +8,6 @@ import org.cleanpipe.extractor.StreamingService;
 import org.cleanpipe.extractor.exceptions.ExtractionException;
 import org.cleanpipe.extractor.exceptions.ParsingException;
 import org.cleanpipe.extractor.linkhandler.LinkHandlerFactory;
-import org.cleanpipe.app.player.TimestampChangeData;
 import org.cleanpipe.app.util.NavigationHelper;
 
 import java.util.regex.Matcher;
@@ -90,13 +87,11 @@ public final class InternalUrlsHandler {
             return false;
         }
 
-        final Intent intent = NavigationHelper.getPlayerTimestampIntent(context,
-                new TimestampChangeData(
-                        service.getServiceId(),
-                        cleanUrl,
-                        seconds
-                ));
-        ContextCompat.startForegroundService(context, intent);
+        final org.cleanpipe.videopage.VideoRequest request =
+                new org.cleanpipe.videopage.VideoRequest(
+                        service.getServiceId(), cleanUrl, "", null, null, null, null, -1,
+                        seconds * 1000L);
+        org.cleanpipe.videopage.VideoPage.INSTANCE.open(context, request);
 
         return true;
     }

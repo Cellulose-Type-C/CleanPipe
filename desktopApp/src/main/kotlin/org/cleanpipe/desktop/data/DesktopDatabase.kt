@@ -1348,7 +1348,7 @@ internal class DesktopDatabase(dbFile: File = DesktopPaths.databaseFile) {
         withDb { conn ->
             conn.prepareStatement(
                 """
-                SELECT s.*, ss.progress_ms
+                SELECT s.*, ss.progress_ms, l.id AS loved_id
                 FROM loved_videos l
                 JOIN streams s ON s.service_id = l.service_id AND s.url = l.url
                 LEFT JOIN stream_state ss ON ss.service_id = l.service_id AND ss.url = l.url
@@ -1356,7 +1356,7 @@ internal class DesktopDatabase(dbFile: File = DesktopPaths.databaseFile) {
                 """.trimIndent()
             ).use { ps ->
                 ps.executeQuery().use { rs ->
-                    buildList { while (rs.next()) add(rs.readVideoItem()) }
+                    buildList { while (rs.next()) add(rs.readVideoItem(localId = rs.getLong("loved_id"))) }
                 }
             }
         }

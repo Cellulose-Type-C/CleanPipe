@@ -238,6 +238,19 @@ public final class SettingMigrations {
         }
     };
 
+    private static final Migration MIGRATION_12_13 = new Migration(12, 13) {
+        @Override
+        protected void migrate(@NonNull final Context context) {
+            final String autoplayKey = context.getString(R.string.autoplay_key);
+            final String wifiOnlyKey = context.getString(R.string.autoplay_wifi_key);
+            if (wifiOnlyKey.equals(sp.getString(autoplayKey, ""))) {
+                sp.edit()
+                        .putString(autoplayKey, context.getString(R.string.autoplay_always_key))
+                        .apply();
+            }
+        }
+    };
+
     /**
      * List of all implemented migrations.
      * <p>
@@ -257,12 +270,13 @@ public final class SettingMigrations {
             MIGRATION_9_10,
             MIGRATION_10_11,
             MIGRATION_11_12,
+            MIGRATION_12_13,
     };
 
     /**
      * Version number for preferences. Must be incremented every time a migration is necessary.
      */
-    private static final int VERSION = 12;
+    private static final int VERSION = 13;
 
 
     static void runMigrationsIfNeeded(@NonNull final Context context) {

@@ -87,6 +87,7 @@ import org.cleanpipe.ui.components.IconAction
 import org.cleanpipe.ui.components.TextAction
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulPageBackground
 
 /** The three-step Homeplays survey and its review. */
 @Composable

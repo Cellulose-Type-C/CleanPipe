@@ -38,9 +38,7 @@ public final class SettingsResourceRegistry {
         add(DownloadSettingsFragment.class, R.xml.download_settings);
         add(HistorySettingsFragment.class, R.xml.history_settings);
         add(NotificationsSettingsFragment.class, R.xml.notifications_settings);
-        add(PlayerNotificationSettingsFragment.class, R.xml.player_notification_settings);
         add(VideoAudioSettingsFragment.class, R.xml.video_audio_settings);
-        add(ExoPlayerSettingsFragment.class, R.xml.exoplayer_settings);
         add(BackupRestoreSettingsFragment.class, R.xml.backup_restore_settings);
         add(YoutubeAccountSettingsFragment.class, R.xml.youtube_account_settings);
     }

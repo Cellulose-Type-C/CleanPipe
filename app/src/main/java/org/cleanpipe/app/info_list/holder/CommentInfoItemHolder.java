@@ -25,7 +25,6 @@ import org.cleanpipe.app.info_list.InfoItemBuilder;
 import org.cleanpipe.app.local.history.HistoryRecordManager;
 import org.cleanpipe.app.util.DeviceUtils;
 import org.cleanpipe.app.util.Localization;
-import org.cleanpipe.app.util.NavigationHelper;
 import org.cleanpipe.app.util.external_communication.ShareUtils;
 import org.cleanpipe.app.util.image.CoilHelper;
 import org.cleanpipe.app.util.image.ImageStrategy;
@@ -173,13 +172,17 @@ public class CommentInfoItemHolder extends InfoItemHolder {
     }
 
     private void openCommentAuthor(@NonNull final CommentsInfoItem item) {
-        NavigationHelper.openCommentAuthorIfPresent((FragmentActivity) itemBuilder.getContext(),
-                item);
+        org.cleanpipe.app.core.navigation.AppNavigatorKt.appNavigator(
+                        (FragmentActivity) itemBuilder.getContext())
+                .openChannel((FragmentActivity) itemBuilder.getContext(), item.getServiceId(),
+                        item.getUploaderUrl(), item.getUploaderName());
     }
 
     private void openCommentReplies(@NonNull final CommentsInfoItem item) {
-        NavigationHelper.openCommentRepliesFragment((FragmentActivity) itemBuilder.getContext(),
-                item);
+        org.cleanpipe.app.core.navigation.AppNavigatorKt.appNavigator(
+                        (FragmentActivity) itemBuilder.getContext())
+                .open((FragmentActivity) itemBuilder.getContext(),
+                        new org.cleanpipe.app.core.navigation.AppRoute.Comments(item));
     }
 
     private void allowLinkFocus() {

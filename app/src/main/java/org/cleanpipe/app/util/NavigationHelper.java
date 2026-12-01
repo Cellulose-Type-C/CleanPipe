@@ -1,9 +1,7 @@
 package org.cleanpipe.app.util;
 
-import static android.text.TextUtils.isEmpty;
 import static org.cleanpipe.app.util.ListHelper.getUrlAndNonTorrentStreams;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -13,57 +11,35 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
-import androidx.fragment.app.Fragment;
-import androidx.fragment.app.FragmentActivity;
-import androidx.fragment.app.FragmentManager;
-import androidx.fragment.app.FragmentTransaction;
 
 import com.jakewharton.processphoenix.ProcessPhoenix;
 
 import org.cleanpipe.shared.extensions.ContextKt;
 import org.cleanpipe.shared.navigation.Destination;
 
-import org.cleanpipe.channel.ChannelPage;
-import org.cleanpipe.home.Home;
-import org.cleanpipe.search.Search;
-import org.cleanpipe.videopage.VideoPage;
-import org.cleanpipe.videopage.VideoRequest;
 import org.cleanpipe.app.MainActivity;
 import org.cleanpipe.app.NewPipeDatabase;
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.RouterActivity;
 import org.cleanpipe.app.download.DownloadActivity;
-import org.cleanpipe.app.error.ErrorUtil;
+import org.cleanpipe.app.settings.SettingsDialogs;
 import org.cleanpipe.extractor.NewPipe;
 import org.cleanpipe.extractor.StreamingService;
-import org.cleanpipe.extractor.comments.CommentsInfoItem;
 import org.cleanpipe.extractor.exceptions.ExtractionException;
 import org.cleanpipe.extractor.stream.AudioStream;
 import org.cleanpipe.extractor.stream.DeliveryMethod;
+import org.cleanpipe.ui.components.InfoboxDoodle;
 import org.cleanpipe.extractor.stream.Stream;
 import org.cleanpipe.extractor.stream.StreamInfo;
-import org.cleanpipe.extractor.stream.StreamInfoItem;
 import org.cleanpipe.extractor.stream.VideoStream;
-import org.cleanpipe.app.fragments.detail.VideoDetailFragment;
-import org.cleanpipe.app.fragments.list.comments.CommentRepliesFragment;
-import org.cleanpipe.app.fragments.list.playlist.PlaylistFragment;
-import org.cleanpipe.app.player.PlayModeActivity;
-import org.cleanpipe.app.player.Player;
-import org.cleanpipe.app.player.PlayerIntentType;
-import org.cleanpipe.app.player.PlayerService;
-import org.cleanpipe.app.player.PlayerType;
-import org.cleanpipe.app.player.TimestampChangeData;
-import org.cleanpipe.app.player.helper.PlayerHolder;
-import org.cleanpipe.app.player.playqueue.PlayQueue;
-import org.cleanpipe.app.player.playqueue.PlayQueueItem;
+
+import org.cleanpipe.app.playmode.PlayModeActivity;
+import org.cleanpipe.app.core.playback.Media3Playback;
+import org.cleanpipe.app.core.playback.queue.PlayQueue;
 import org.cleanpipe.app.settings.SettingsActivity;
 import org.cleanpipe.app.util.external_communication.ShareUtils;
 
 import java.util.List;
-import java.util.Optional;
 
 public final class NavigationHelper {
     /** Back stack name of Home, the root every other tab sits on. */
@@ -81,187 +57,65 @@ public final class NavigationHelper {
     }
 
     /*//////////////////////////////////////////////////////////////////////////
-    // Players
+    // Playback actions used by playlist/share compatibility entry points
     //////////////////////////////////////////////////////////////////////////*/
-    /* INTENT */
-    @NonNull
-    public static <T> Intent getPlayerIntent(@NonNull final Context context,
-                                             @NonNull final Class<T> targetClazz,
-                                             @Nullable final PlayQueue playQueue,
-                                             @NonNull final PlayerIntentType playerIntentType) {
-        final String cacheKey = Optional.ofNullable(playQueue)
-                .map(queue -> SerializedCache.getInstance().put(queue, PlayQueue.class))
-                .orElse(null);
-        return new Intent(context, targetClazz)
-                .putExtra(Player.PLAY_QUEUE_KEY, cacheKey)
-                .putExtra(Player.PLAYER_TYPE, PlayerType.MAIN)
-                .putExtra(PlayerService.SHOULD_START_FOREGROUND_EXTRA, true)
-                .putExtra(Player.PLAYER_INTENT_TYPE, playerIntentType);
-    }
-
-    @NonNull
-    public static Intent getPlayerTimestampIntent(@NonNull final Context context,
-                                                  @NonNull final TimestampChangeData data) {
-        return new Intent(context, PlayerService.class)
-                .putExtra(Player.PLAYER_INTENT_TYPE, PlayerIntentType.TimestampChange)
-                .putExtra(Player.PLAYER_INTENT_DATA, data);
-    }
-
-    @NonNull
-    public static <T> Intent getPlayerEnqueueNextIntent(@NonNull final Context context,
-                                                        @NonNull final Class<T> targetClazz,
-                                                        @Nullable final PlayQueue playQueue) {
-        return getPlayerIntent(context, targetClazz, playQueue, PlayerIntentType.EnqueueNext)
-                // see comment in `getPlayerEnqueueIntent` as to why `resumePlayback` is false
-                .putExtra(Player.RESUME_PLAYBACK, false);
-    }
-
-    /* PLAY */
-    public static void playOnMainPlayer(final AppCompatActivity activity,
-                                        @NonNull final PlayQueue playQueue) {
-        final PlayQueueItem item = playQueue.getItem();
-        if (item != null) {
-            openVideoDetailFragment(activity, activity.getSupportFragmentManager(),
-                    item.getServiceId(), item.getUrl(), item.getTitle(), playQueue,
-                    false);
-        }
-    }
 
     public static void playOnMainPlayer(final Context context,
-                                        @NonNull final PlayQueue playQueue,
+                                        @NonNull final PlayQueue queue,
                                         final boolean switchingPlayers) {
-        final PlayQueueItem item = playQueue.getItem();
-        if (item != null) {
-            openVideoDetail(context,
-                    item.getServiceId(), item.getUrl(), item.getTitle(), playQueue,
-                    switchingPlayers);
+        final java.util.List<org.cleanpipe.videopage.VideoRequest> requests =
+                org.cleanpipe.app.util.PlayModeHelper.toRequests(queue);
+        if (!requests.isEmpty()) {
+            org.cleanpipe.videopage.VideoPage.INSTANCE.openQueue(context, requests,
+                    Math.max(0, Math.min(queue.getIndex(), requests.size() - 1)));
         }
     }
 
     public static void playOnPopupPlayer(final Context context,
-                                         final PlayQueue queue,
+                                         @NonNull final PlayQueue queue,
                                          final boolean resumePlayback) {
-        if (!PermissionHelper.isPopupEnabledElseAsk(context)) {
-            return;
+        final java.util.List<org.cleanpipe.videopage.VideoRequest> requests =
+                org.cleanpipe.app.util.PlayModeHelper.toRequests(queue);
+        if (!requests.isEmpty()) {
+            org.cleanpipe.videopage.VideoPopup.INSTANCE.openQueue(
+                    context,
+                    requests,
+                    Math.max(0, Math.min(queue.getIndex(), requests.size() - 1))
+            );
         }
-
-        Toast.makeText(context, R.string.popup_playing_toast, Toast.LENGTH_SHORT).show();
-
-        final var intent = getPlayerIntent(context, PlayerService.class, queue,
-                PlayerIntentType.AllOthers)
-                .putExtra(Player.PLAYER_TYPE, PlayerType.POPUP)
-                .putExtra(Player.RESUME_PLAYBACK, resumePlayback);
-        ContextCompat.startForegroundService(context, intent);
     }
 
     public static void playOnBackgroundPlayer(final Context context,
-                                              final PlayQueue queue,
+                                              @NonNull final PlayQueue queue,
                                               final boolean resumePlayback) {
-        Toast.makeText(context, R.string.background_player_playing_toast, Toast.LENGTH_SHORT)
-                .show();
-        playOnAudioPlayer(context, queue, resumePlayback);
+        PlayModeHelper.play(queue, context, resumePlayback, true);
     }
 
-    /**
-     * Starts playing the queue on the audio-only player, without any toast.
-     *
-     * @param context        the context to start the player service with
-     * @param queue          the queue to play
-     * @param resumePlayback whether to resume from the last saved position
-     */
-    public static void playOnAudioPlayer(final Context context,
-                                         final PlayQueue queue,
-                                         final boolean resumePlayback) {
-        playOnAudioPlayer(context, queue, resumePlayback, true);
-    }
-
-    /**
-     * Loads the queue into the audio-only player, without any toast.
-     *
-     * @param context        the context to start the player service with
-     * @param queue          the queue to load
-     * @param resumePlayback whether to resume from the last saved position
-     * @param playWhenReady  whether to start playing, or only load the queue paused
-     */
-    public static void playOnAudioPlayer(final Context context,
-                                         final PlayQueue queue,
-                                         final boolean resumePlayback,
-                                         final boolean playWhenReady) {
-        final Intent intent = getPlayerIntent(context, PlayerService.class, queue,
-                PlayerIntentType.AllOthers)
-                .putExtra(Player.PLAYER_TYPE, PlayerType.AUDIO)
-                .putExtra(Player.RESUME_PLAYBACK, resumePlayback)
-                .putExtra(Player.PLAY_WHEN_READY, playWhenReady);
-        ContextCompat.startForegroundService(context, intent);
-    }
-
-    /**
-     * Plays the queue as audio and opens the Play Mode screen. This is what the app's
-     * "Play mode" buttons do (they replace the old "Background" buttons).
-     *
-     * @param context        the context to start the player and the screen with
-     * @param queue          the queue to play
-     * @param resumePlayback whether to resume from the last saved position
-     */
     public static void playInPlayMode(final Context context,
-                                      final PlayQueue queue,
+                                      @NonNull final PlayQueue queue,
                                       final boolean resumePlayback) {
-        PlayModeHelper.play(context, queue, resumePlayback);
-        openPlayMode(context, true);
+        PlayModeHelper.play(queue, context, resumePlayback, true);
+        context.startActivity(getPlayModeActivityIntent(context));
     }
 
-    /* ENQUEUE */
     public static void enqueueOnPlayer(final Context context,
-                                       final PlayQueue queue,
-                                       final PlayerType playerType) {
-        if (playerType == PlayerType.POPUP && !PermissionHelper.isPopupEnabledElseAsk(context)) {
+                                       @NonNull final PlayQueue queue) {
+        if (queue.isEmpty()) {
             return;
         }
-
-        if (playerType == PlayerType.AUDIO && PlayModeHelper.enqueue(context, queue)) {
-            Toast.makeText(context, R.string.enqueued, Toast.LENGTH_SHORT).show();
-            return;
+        if (Media3Playback.INSTANCE.isAudioActive()) {
+            PlayModeHelper.enqueueInPlayMode(queue, context);
+        } else {
+            org.cleanpipe.app.util.PlayModeHelper.toRequests(queue).forEach(request ->
+                    org.cleanpipe.videopage.VideoPage.INSTANCE.enqueue(context, request));
         }
-
         Toast.makeText(context, R.string.enqueued, Toast.LENGTH_SHORT).show();
-
-        // when enqueueing `resumePlayback` is always `false` since:
-        // - if there is a video already playing, the value of `resumePlayback` just doesn't make
-        //   any difference.
-        // - if there is nothing already playing, it is useful for the enqueue action to have a
-        //   slightly different behaviour than the normal play action: the latter resumes playback,
-        //   the former doesn't. (note that enqueue can be triggered when nothing is playing only
-        //   by long pressing the video detail fragment, playlist or channel controls
-        final Intent intent = getPlayerIntent(context, PlayerService.class, queue,
-                PlayerIntentType.Enqueue)
-                .putExtra(Player.RESUME_PLAYBACK, false)
-                .putExtra(Player.PLAYER_TYPE, playerType);
-        ContextCompat.startForegroundService(context, intent);
     }
 
-    public static void enqueueOnPlayer(final Context context, final PlayQueue queue) {
-        PlayerType playerType = PlayerHolder.getInstance().getType();
-        if (playerType == null) {
-            Log.e(TAG, "Enqueueing but no player is open; defaulting to background player");
-            playerType = PlayerType.AUDIO;
-        }
-        enqueueOnPlayer(context, queue, playerType);
-    }
-
-    /* ENQUEUE NEXT */
-    public static void enqueueNextOnPlayer(final Context context, final PlayQueue queue) {
-        PlayerType playerType = PlayerHolder.getInstance().getType();
-        if (playerType == null) {
-            Log.e(TAG, "Enqueueing next but no player is open; defaulting to background player");
-            playerType = PlayerType.AUDIO;
-        }
+    public static void enqueueNextOnPlayer(final Context context,
+                                           @NonNull final PlayQueue queue) {
+        PlayModeHelper.enqueueNext(queue, context);
         Toast.makeText(context, R.string.enqueued_next, Toast.LENGTH_SHORT).show();
-        if (playerType == PlayerType.AUDIO && PlayModeHelper.enqueueNext(context, queue)) {
-            return;
-        }
-        final Intent intent = getPlayerEnqueueNextIntent(context, PlayerService.class, queue)
-                .putExtra(Player.PLAYER_TYPE, playerType);
-        ContextCompat.startForegroundService(context, intent);
     }
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -372,14 +226,18 @@ public final class NavigationHelper {
                                                      @NonNull final Intent intent) {
         if (!ShareUtils.tryOpenIntentInApp(context, intent)) {
             if (context instanceof Activity) {
-                new AlertDialog.Builder(context)
-                        .setMessage(R.string.no_player_found)
-                        .setPositiveButton(R.string.install, (dialog, which) ->
-                                ShareUtils.installApp(context,
-                                        context.getString(R.string.vlc_package)))
-                        .setNegativeButton(R.string.cancel, (dialog, which) ->
-                                Log.i("NavigationHelper", "You unlocked a secret unicorn."))
-                        .show();
+                SettingsDialogs.showConfirmBox(
+                        context,
+                        context.getString(R.string.no_player_found),
+                        null,
+                        context.getString(R.string.install),
+                        context.getString(R.string.cancel),
+                        InfoboxDoodle.PLAYBACK,
+                        true,
+                        () -> ShareUtils.installApp(context,
+                                context.getString(R.string.vlc_package)),
+                        () -> Log.i("NavigationHelper", "You unlocked a secret unicorn.")
+                );
             } else {
                 Toast.makeText(context, R.string.no_player_found_toast, Toast.LENGTH_LONG).show();
             }
@@ -387,239 +245,8 @@ public final class NavigationHelper {
     }
 
     /*//////////////////////////////////////////////////////////////////////////
-    // Through FragmentManager
+    // Content entry points retained while their legacy callers are migrated
     //////////////////////////////////////////////////////////////////////////*/
-
-    @SuppressLint("CommitTransaction")
-    private static FragmentTransaction defaultTransaction(final FragmentManager fragmentManager) {
-        return fragmentManager.beginTransaction()
-                .setCustomAnimations(R.animator.custom_fade_in, R.animator.custom_fade_out,
-                        R.animator.custom_fade_in, R.animator.custom_fade_out);
-    }
-
-    public static void gotoMainFragment(final FragmentManager fragmentManager) {
-        final boolean popped = fragmentManager.popBackStackImmediate(MAIN_FRAGMENT_TAG, 0);
-        if (!popped) {
-            openMainFragment(fragmentManager);
-        }
-    }
-
-    public static void openMainFragment(final FragmentManager fragmentManager) {
-        InfoCache.getInstance().trimCache();
-
-        fragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, Home.INSTANCE.newScreen())
-                .addToBackStack(MAIN_FRAGMENT_TAG)
-                .commit();
-    }
-
-    /**
-     * Shows a bottom navigation tab. Every tab sits right on top of Home, so Back from any tab
-     * returns there, and switching tabs never piles screens up.
-     *
-     * @param fragmentManager the activity's fragment manager
-     * @param tab             the tab's screen
-     * @param tag             the tab's back stack name
-     */
-    public static void openTab(final FragmentManager fragmentManager, final Fragment tab,
-                               final String tag) {
-        gotoMainFragment(fragmentManager);
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, tab)
-                .addToBackStack(tag)
-                .commit();
-    }
-
-    /**
-     * Shows a screen on top of the current one; Back returns.
-     *
-     * @param fragmentManager the activity's fragment manager
-     * @param screen          the screen to show
-     */
-    public static void showScreen(final FragmentManager fragmentManager, final Fragment screen) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, screen)
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static boolean tryGotoSearchFragment(final FragmentManager fragmentManager) {
-        if (MainActivity.DEBUG) {
-            for (int i = 0; i < fragmentManager.getBackStackEntryCount(); i++) {
-                Log.d("NavigationHelper", "tryGoToSearchFragment() [" + i + "]"
-                        + " = [" + fragmentManager.getBackStackEntryAt(i) + "]");
-            }
-        }
-
-        return fragmentManager.popBackStackImmediate(SEARCH_FRAGMENT_TAG, 0);
-    }
-
-    public static void openSearchFragment(final FragmentManager fragmentManager,
-                                          final int serviceId, final String searchString) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, Search.INSTANCE.newScreen(serviceId, searchString))
-                .addToBackStack(SEARCH_FRAGMENT_TAG)
-                .commit();
-    }
-
-    public static void sendPlayerStartedEvent(final Context context) {
-        context.sendBroadcast(new Intent(VideoDetailFragment.ACTION_PLAYER_STARTED));
-    }
-
-    public static void showMiniPlayer(final FragmentManager fragmentManager) {
-        final VideoDetailFragment instance = VideoDetailFragment.getInstanceInCollapsedState();
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_player_holder, instance)
-                .runOnCommit(() -> sendPlayerStartedEvent(instance.requireActivity()))
-                .commitAllowingStateLoss();
-    }
-
-    /**
-     * Opens the video page. The page lives in its own activity now; the fragment manager and the
-     * player-switching flag are only kept so the existing callers don't change.
-     *
-     * @param context          the context to start the page from
-     * @param fragmentManager  unused
-     * @param serviceId        the service of the video
-     * @param url              the URL of the video
-     * @param title            the title of the video, shown while it loads
-     * @param playQueue        the queue of the player handing over, if any (used to continue
-     *                         from its position)
-     * @param switchingPlayers unused
-     */
-    public static void openVideoDetailFragment(@NonNull final Context context,
-                                               @NonNull final FragmentManager fragmentManager,
-                                               final int serviceId,
-                                               @Nullable final String url,
-                                               @NonNull final String title,
-                                               @Nullable final PlayQueue playQueue,
-                                               final boolean switchingPlayers) {
-        openVideoPage(context, serviceId, url, title, playQueue);
-    }
-
-    /**
-     * Opens the video page with everything the list item already knows, so the page can show it
-     * instantly while the rest loads.
-     *
-     * @param context the context to start the page from
-     * @param item    the tapped item
-     */
-    public static void openVideoPage(@NonNull final Context context,
-                                     @NonNull final StreamInfoItem item) {
-        VideoPage.INSTANCE.open(context, VideoRequest.Companion.of(item, -1));
-    }
-
-    private static void openVideoPage(@NonNull final Context context,
-                                      final int serviceId,
-                                      @Nullable final String url,
-                                      @NonNull final String title,
-                                      @Nullable final PlayQueue playQueue) {
-        if (isEmpty(url)) {
-            return;
-        }
-        // Coming from another player: continue where that player was.
-        long startPositionMs = -1;
-        final PlayQueueItem current = playQueue == null ? null : playQueue.getItem();
-        if (current != null && url.equals(current.getUrl())
-                && current.getRecoveryPosition() != PlayQueueItem.RECOVERY_UNSET) {
-            startPositionMs = current.getRecoveryPosition();
-        }
-        VideoPage.INSTANCE.open(context, new VideoRequest(serviceId, url, title,
-                null, null, null, null, -1, startPositionMs));
-    }
-
-    public static void openChannelFragment(final FragmentManager fragmentManager,
-                                           final int serviceId, final String url,
-                                           @NonNull final String name) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, ChannelPage.INSTANCE.newScreen(serviceId, url, name))
-                .addToBackStack(null)
-                .commit();
-    }
-
-    public static void openChannelFragment(@NonNull final Fragment fragment,
-                                           @NonNull final StreamInfoItem item,
-                                           final String uploaderUrl) {
-        // For some reason `getParentFragmentManager()` doesn't work, but this does.
-        openChannelFragment(
-                fragment.requireActivity().getSupportFragmentManager(),
-                item.getServiceId(), uploaderUrl, item.getUploaderName());
-    }
-
-    /**
-     * Opens the comment author channel fragment, if the {@link CommentsInfoItem#getUploaderUrl()}
-     * of {@code comment} is non-null. Shows a UI-error snackbar if something goes wrong.
-     *
-     * @param activity the activity with the fragment manager and in which to show the snackbar
-     * @param comment the comment whose uploader/author will be opened
-     */
-    public static void openCommentAuthorIfPresent(@NonNull final FragmentActivity activity,
-                                                  @NonNull final CommentsInfoItem comment) {
-        if (isEmpty(comment.getUploaderUrl())) {
-            return;
-        }
-        try {
-            openChannelFragment(activity.getSupportFragmentManager(), comment.getServiceId(),
-                    comment.getUploaderUrl(), comment.getUploaderName());
-        } catch (final Exception e) {
-            ErrorUtil.showUiErrorSnackbar(activity, "Opening channel fragment", e);
-        }
-    }
-
-    public static void openCommentRepliesFragment(@NonNull final FragmentActivity activity,
-                                                  @NonNull final CommentsInfoItem comment) {
-        closeCommentRepliesFragments(activity);
-        defaultTransaction(activity.getSupportFragmentManager())
-                .replace(R.id.fragment_holder, new CommentRepliesFragment(comment),
-                        CommentRepliesFragment.TAG)
-                .addToBackStack(CommentRepliesFragment.TAG)
-                .commit();
-    }
-
-    /**
-     * Closes all open {@link CommentRepliesFragment}s in {@code activity},
-     * including those that are not at the top of the back stack.
-     * This is needed to prevent multiple open CommentRepliesFragments
-     * Ideally there should only be one since we remove existing before opening a new one.
-     * @param activity the activity in which to close the CommentRepliesFragments
-     */
-    public static void closeCommentRepliesFragments(@NonNull final FragmentActivity activity) {
-        final FragmentManager fm = activity.getSupportFragmentManager();
-
-        // Remove all existing fragment instances tagged as CommentRepliesFragment
-        final FragmentTransaction tx = defaultTransaction(fm);
-        boolean removed = false;
-        for (final Fragment fragment : fm.getFragments()) {
-            if (fragment != null && CommentRepliesFragment.TAG.equals(fragment.getTag())) {
-                tx.remove(fragment);
-                removed = true;
-            }
-        }
-        if (removed) {
-            tx.commit();
-        }
-
-        // Only pop back stack entries named CommentRepliesFragment.TAG if they are at the top.
-        while (fm.getBackStackEntryCount() > 0
-                && CommentRepliesFragment.TAG.equals(
-                        fm.getBackStackEntryAt(fm.getBackStackEntryCount() - 1).getName()
-                    )
-        ) {
-            fm.popBackStackImmediate(CommentRepliesFragment.TAG,
-                    FragmentManager.POP_BACK_STACK_INCLUSIVE);
-        }
-
-    }
-
-    public static void openPlaylistFragment(final FragmentManager fragmentManager,
-                                            final int serviceId, final String url,
-                                            @NonNull final String name) {
-        defaultTransaction(fragmentManager)
-                .replace(R.id.fragment_holder, PlaylistFragment.getInstance(serviceId, url, name))
-                .addToBackStack(null)
-                .commit();
-    }
 
     /*//////////////////////////////////////////////////////////////////////////
     // Through Intents
@@ -640,7 +267,7 @@ public final class NavigationHelper {
                                        @NonNull final String title,
                                        @Nullable final PlayQueue playQueue,
                                        final boolean switchingPlayers) {
-        openVideoPage(context, serviceId, url, title, playQueue);
+        playOnMainPlayer(context, playQueue, switchingPlayers);
     }
 
     /**

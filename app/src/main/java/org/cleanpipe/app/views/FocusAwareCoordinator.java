@@ -30,7 +30,6 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import org.cleanpipe.app.R;
 
 public final class FocusAwareCoordinator extends CoordinatorLayout {
     private final Rect childFocus = new Rect();
@@ -141,12 +140,6 @@ public final class FocusAwareCoordinator extends CoordinatorLayout {
      */
     @Override
     public WindowInsets onApplyWindowInsets(final WindowInsets windowInsets) {
-        final var windowInsetsCompat = WindowInsetsCompat.toWindowInsetsCompat(windowInsets, this);
-        final var insets = windowInsetsCompat.getInsets(WindowInsetsCompat.Type.systemBars());
-        final ViewGroup controls = findViewById(R.id.playbackControlRoot);
-        if (controls != null) {
-            controls.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-        }
         return super.onApplyWindowInsets(windowInsets);
     }
 }

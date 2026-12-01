@@ -45,9 +45,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import org.cleanpipe.ui.components.CleanDropdownMenu
+import org.cleanpipe.ui.components.InfoboxDoodle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,6 +79,7 @@ import org.cleanpipe.ui.components.ScreenTopBar
 import org.cleanpipe.ui.components.TextAction
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 
 /** What the user can do on the channel list. */
 internal class ChannelsActions(
@@ -95,7 +97,7 @@ internal class ChannelsActions(
 @Composable
 internal fun ChannelsContent(state: ChannelsState, actions: ChannelsActions) {
     val colors = LocalUiColors.current
-    Column(Modifier.fillMaxSize().background(colors.page)) {
+    Column(Modifier.fillMaxSize().colorfulSmokeBackground(colors.page, colors.isDark)) {
         ScreenTopBar(stringResource(Res.string.sb_channels), onBack = actions.back) {
             IconAction(UiIcons.ImportExport, stringResource(Res.string.sb_import_export), colors.textPrimary, actions.importExport, iconSize = 22.dp)
         }
@@ -238,11 +240,10 @@ private fun SortRow(state: ChannelsState, actions: ChannelsActions) {
         state.group?.let { group -> TextAction(stringResource(Res.string.sb_edit_group), { actions.editGroup(group) }) }
         Box {
             TextAction(stringResource(Res.string.sb_change), { open = true })
-            DropdownMenu(
+            CleanDropdownMenu(
                 expanded = open,
                 onDismissRequest = { open = false },
-                containerColor = colors.sheet,
-                shape = RoundedCornerShape(12.dp)
+                doodle = InfoboxDoodle.NOTIFICATIONS
             ) {
                 ChannelSort.entries.forEach { sort ->
                     DropdownMenuItem(

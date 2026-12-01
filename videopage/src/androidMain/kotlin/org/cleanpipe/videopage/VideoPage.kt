@@ -10,6 +10,7 @@ import org.cleanpipe.videopage.ui.VideoPageOverlay
 
 actual object VideoPage {
     actual val ACTION_SHOW_PAGE: String = "org.cleanpipe.videopage.SHOW_PAGE"
+    const val EXTRA_OPEN_VIDEO_PAGE: String = "org.cleanpipe.videopage.OPEN_VIDEO_PAGE"
 
     internal actual val host: VideoPageHost
         get() = VideoPageState.host
@@ -27,11 +28,14 @@ actual object VideoPage {
         VideoPageOverlay(activity, container, listener)
 
     actual fun open(context: PlatformContext, request: VideoRequest) {
+        VideoPopup.dismissOverlayOnly()
         prefetch(request.serviceId, request.url)
         PageController.show(request)
         if (PageController.startedLayers == 0) {
             // Nothing can show the page right now (for example from the Play mode screen).
-            val intent = host.mainScreenIntent(context).setAction(ACTION_SHOW_PAGE)
+            val intent = host.mainScreenIntent(context)
+                .setAction(ACTION_SHOW_PAGE)
+                .putExtra(EXTRA_OPEN_VIDEO_PAGE, true)
             if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(intent)
         }

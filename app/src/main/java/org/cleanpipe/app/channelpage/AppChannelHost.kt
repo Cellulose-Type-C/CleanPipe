@@ -18,6 +18,7 @@ import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
+import org.cleanpipe.app.core.navigation.appNavigator
 import org.cleanpipe.app.database.subscription.NotificationMode
 import org.cleanpipe.app.local.feed.FeedDatabaseManager
 import org.cleanpipe.app.local.subscription.SubscriptionManager
@@ -27,7 +28,6 @@ import org.cleanpipe.app.newui.watchedFraction
 import org.cleanpipe.app.subscriptionspage.setChannelNotifications
 import org.cleanpipe.app.util.ChannelTabHelper
 import org.cleanpipe.app.util.ExtractorHelper
-import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.app.util.awaitOnIo
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.channel.ChannelAboutDetails
@@ -181,7 +181,7 @@ class AppChannelHost(
 
     override fun openPlaylist(activity: Activity, playlist: PlaylistItem) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openPlaylistFragment(fragmentActivity.supportFragmentManager, playlist.serviceId, playlist.url, playlist.name)
+        fragmentActivity.appNavigator().openPlaylist(fragmentActivity, playlist.serviceId, playlist.url, playlist.name)
     }
 
     private fun ChannelInfo.toProfile(): ChannelProfile {

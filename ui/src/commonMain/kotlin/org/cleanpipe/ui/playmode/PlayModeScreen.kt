@@ -9,6 +9,8 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -37,9 +39,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.TextPromptDialog
+import org.cleanpipe.ui.theme.AnimatedColorfulPalette
+import org.cleanpipe.ui.theme.ColorfulMode
+import org.cleanpipe.ui.theme.UiScreenTheme
+import org.cleanpipe.ui.theme.UiTheme
+import org.cleanpipe.ui.theme.rememberAnimatedColorfulPalette
+import org.cleanpipe.ui.theme.rememberVideoPalette
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +62,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,7 +86,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -221,6 +234,7 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
         sheet = Sheet.PLAYLISTS
     }
     val ambientColor = rememberAmbientColor(model.thumbnailUrl)
+    val effectiveAccent = accent
 
     Box(
         Modifier
@@ -233,7 +247,7 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
                 )
             )
     ) {
-        BlurredArtworkBackground(model.thumbnailUrl)
+        BlurredArtworkBackground(url = model.thumbnailUrl)
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
@@ -244,7 +258,7 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
                 Landscape(
                     model = model,
                     actions = actions,
-                    accent = accent,
+                    accent = effectiveAccent,
                     onOptions = { sheet = Sheet.OPTIONS },
                     onQueue = { sheet = Sheet.QUEUE },
                     onLyrics = { sheet = Sheet.LYRICS },
@@ -255,7 +269,7 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
                 Portrait(
                     model = model,
                     actions = actions,
-                    accent = accent,
+                    accent = effectiveAccent,
                     onOptions = { sheet = Sheet.OPTIONS },
                     onQueue = { sheet = Sheet.QUEUE },
                     onLyrics = { sheet = Sheet.LYRICS },
@@ -284,19 +298,19 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
         Sheet.SPEED -> SpeedSheet(
             model = model,
             actions = actions,
-            accent = accent,
+            accent = effectiveAccent,
             onDismiss = { sheet = Sheet.NONE }
         )
         Sheet.QUEUE -> QueueSheet(
             model = model,
             actions = actions,
-            accent = accent,
+            accent = effectiveAccent,
             onDismiss = { sheet = Sheet.NONE }
         )
         Sheet.PLAYLISTS -> PlaylistsSheet(
             model = model,
             actions = actions,
-            accent = accent,
+            accent = effectiveAccent,
             forSaving = playlistMode == PlaylistMode.SAVE,
             onDismiss = { sheet = Sheet.NONE },
             onNewPlaylist = {
@@ -307,14 +321,14 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
         Sheet.LYRICS -> LyricsSheet(
             model = model,
             actions = actions,
-            accent = accent,
+            accent = effectiveAccent,
             onDismiss = { sheet = Sheet.NONE }
         )
     }
 
     if (showCreatePlaylist) {
         CreatePlaylistDialog(
-            accent = accent,
+            accent = effectiveAccent,
             onDismiss = { showCreatePlaylist = false },
             onCreate = { name ->
                 actions.createPlaylist(name)
@@ -334,8 +348,8 @@ private fun BlurredArtworkBackground(url: String?) {
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = 1.18f
-                    scaleY = 1.18f
+                    scaleX = 1.20f
+                    scaleY = 1.20f
                 }
                 .blur(42.dp)
         )
@@ -386,7 +400,7 @@ private fun Portrait(
                 if (model.hasItem) {
                     Spacer(Modifier.weight(1f))
                     TrackMetadata(model, onSave, horizontalPadding = 24.dp)
-                    Seek(model, horizontalPadding = 24.dp, topPadding = 18.dp)
+                    Seek(model, accent = accent, onSeek = actions::seekTo, horizontalPadding = 24.dp, topPadding = 18.dp)
                     Controls(model, actions, accent, horizontalPadding = 24.dp)
                     PlayerFooter(actions, onQueue, onLyrics)
                 } else {
@@ -528,7 +542,7 @@ private fun Landscape(
                                 horizontalPadding = 0.dp,
                                 showArtwork = false
                             )
-                            Seek(model, horizontalPadding = 0.dp, topPadding = 12.dp)
+                            Seek(model, accent = accent, onSeek = actions::seekTo, horizontalPadding = 0.dp, topPadding = 12.dp)
                             Controls(model, actions, accent, horizontalPadding = 0.dp)
                         }
                     }
@@ -706,9 +720,13 @@ private fun TrackMetadata(
 @Composable
 private fun Seek(
     model: PlayModeUiModel,
+    accent: Color,
+    onSeek: (Long) -> Unit,
     horizontalPadding: Dp,
     topPadding: Dp
 ) {
+    var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
+    val shownPositionMs = scrubPositionMs ?: model.positionMs
     Column(
         Modifier
             .fillMaxWidth()
@@ -717,11 +735,17 @@ private fun Seek(
         PlayModeSeekBar(
             positionMs = model.positionMs,
             durationMs = model.durationMs,
+            accent = accent,
+            onScrubbing = { scrubPositionMs = it },
+            onSeek = { targetMs ->
+                scrubPositionMs = null
+                onSeek(targetMs)
+            },
             modifier = Modifier.fillMaxWidth()
         )
         Row(Modifier.fillMaxWidth().padding(top = 5.dp)) {
             Text(
-                Formats.duration(model.positionMs / 1000),
+                Formats.duration(shownPositionMs / 1000),
                 color = Muted,
                 fontSize = 11.sp,
                 lineHeight = 14.sp
@@ -741,25 +765,80 @@ private fun Seek(
 private fun PlayModeSeekBar(
     positionMs: Long,
     durationMs: Long,
+    accent: Color,
+    onScrubbing: (Long?) -> Unit,
+    onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fraction = if (durationMs > 0) {
+    var draggingFraction by remember { mutableStateOf<Float?>(null) }
+    var widthPx by remember { mutableStateOf(0f) }
+    val latestDurationMs by rememberUpdatedState(durationMs)
+    val latestOnScrubbing by rememberUpdatedState(onScrubbing)
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val playbackFraction = if (durationMs > 0) {
         (positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
     } else {
         0f
     }
+    val fraction = draggingFraction ?: playbackFraction
     val positionLabel = stringResource(Res.string.ui_playback_position)
 
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(24.dp)
+            .height(32.dp)
+            .onSizeChanged { widthPx = it.width.toFloat() }
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val totalMs = latestDurationMs
+                    if (totalMs > 0L && widthPx > 0f) {
+                        val f = (offset.x / widthPx).coerceIn(0f, 1f)
+                        latestOnSeek((f * totalMs).toLong())
+                    }
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        val totalMs = latestDurationMs
+                        if (totalMs > 0L && widthPx > 0f) {
+                            val f = (offset.x / widthPx).coerceIn(0f, 1f)
+                            draggingFraction = f
+                            latestOnScrubbing((f * totalMs).toLong())
+                        }
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        val totalMs = latestDurationMs
+                        if (totalMs > 0L && widthPx > 0f) {
+                            change.consume()
+                            val f = (change.position.x / widthPx).coerceIn(0f, 1f)
+                            draggingFraction = f
+                            latestOnScrubbing((f * totalMs).toLong())
+                        }
+                    },
+                    onDragEnd = {
+                        val finalFraction = draggingFraction
+                        draggingFraction = null
+                        val totalMs = latestDurationMs
+                        if (finalFraction != null && totalMs > 0L) {
+                            latestOnSeek((finalFraction * totalMs).toLong())
+                        } else {
+                            latestOnScrubbing(null)
+                        }
+                    },
+                    onDragCancel = {
+                        draggingFraction = null
+                        latestOnScrubbing(null)
+                    }
+                )
+            }
             .semantics {
                 contentDescription = positionLabel
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
             }
     ) {
-        val trackHeight = 2.dp.toPx()
+        if (size.width <= 0f) return@Canvas
+        val trackHeight = if (draggingFraction != null) 4.dp.toPx() else 2.5.dp.toPx()
         val centerY = size.height / 2f
         val radius = trackHeight / 2f
         drawRoundRect(
@@ -770,18 +849,20 @@ private fun PlayModeSeekBar(
         )
         if (fraction > 0f) {
             drawRoundRect(
-                color = Color.White,
+                color = accent,
                 topLeft = Offset(0f, centerY - radius),
                 size = Size(size.width * fraction, trackHeight),
                 cornerRadius = CornerRadius(radius, radius)
             )
         }
-        val thumbRadius = 5.dp.toPx()
+        val thumbRadius = if (draggingFraction != null) 7.dp.toPx() else 5.5.dp.toPx()
+        val minThumbX = thumbRadius.coerceAtMost(size.width / 2f)
+        val maxThumbX = (size.width - thumbRadius).coerceAtLeast(minThumbX)
         drawCircle(
-            color = Color.White,
+            color = accent,
             radius = thumbRadius,
             center = Offset(
-                (size.width * fraction).coerceIn(thumbRadius, size.width - thumbRadius),
+                (size.width * fraction).coerceIn(minThumbX, maxThumbX),
                 centerY
             )
         )
@@ -806,7 +887,7 @@ private fun Controls(
         ControlButton(
             icon = UiIcons.Shuffle,
             description = stringResource(Res.string.ui_shuffle),
-            tint = if (model.shuffled) TextPrimary else Muted,
+            tint = if (model.shuffled) accent else Muted,
             active = model.shuffled,
             onClick = actions::toggleShuffle
         )
@@ -818,7 +899,7 @@ private fun Controls(
             size = 52.dp,
             iconSize = 30.dp
         )
-        PlayPauseButton(model, actions)
+        PlayPauseButton(model, actions, accent)
         IconAction(
             icon = PlayModeIcons.Next,
             description = stringResource(Res.string.ui_next),
@@ -840,7 +921,7 @@ private fun Controls(
                     Res.string.ui_repeat
                 }
             ),
-            tint = if (model.repeatMode == PlayModeRepeat.OFF) Muted else TextPrimary,
+            tint = if (model.repeatMode == PlayModeRepeat.OFF) Muted else accent,
             active = model.repeatMode != PlayModeRepeat.OFF,
             onClick = actions::cycleRepeat
         )
@@ -850,7 +931,8 @@ private fun Controls(
 @Composable
 private fun PlayPauseButton(
     model: PlayModeUiModel,
-    actions: PlayModeActions
+    actions: PlayModeActions,
+    accent: Color
 ) {
     val description = stringResource(
         when {
@@ -876,7 +958,7 @@ private fun PlayPauseButton(
                 scaleY = scale
             }
             .clip(CircleShape)
-            .background(PlayModeAccent)
+            .background(accent)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -885,10 +967,11 @@ private fun PlayPauseButton(
             ),
         contentAlignment = Alignment.Center
     ) {
+        val onAccentInk = org.cleanpipe.ui.theme.contrastInkFor(accent)
         if (model.buffering && !model.playing) {
             CircularProgressIndicator(
                 modifier = Modifier.size(28.dp),
-                color = PlayModeInk,
+                color = onAccentInk,
                 strokeWidth = 2.5.dp
             )
         } else {
@@ -899,7 +982,7 @@ private fun PlayPauseButton(
                     else -> PlayModeIcons.Play
                 },
                 contentDescription = description,
-                tint = PlayModeInk,
+                tint = onAccentInk,
                 modifier = Modifier.size(30.dp)
             )
         }
@@ -2224,52 +2307,16 @@ private fun CreatePlaylistDialog(
     onDismiss: () -> Unit,
     onCreate: (String) -> Unit
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SheetBackground,
-        titleContentColor = TextPrimary,
-        textContentColor = TextPrimary,
-        title = {
-            Text(
-                stringResource(Res.string.ui_create_playlist),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(Res.string.ui_playlist_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = accent,
-                    unfocusedBorderColor = Divider,
-                    cursorColor = accent,
-                    focusedLabelColor = accent,
-                    unfocusedLabelColor = Muted
-                )
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onCreate(name.trim()) },
-                enabled = name.isNotBlank()
-            ) {
-                Text(
-                    stringResource(Res.string.ui_create),
-                    color = if (name.isNotBlank()) accent else Muted
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.ui_cancel), color = Muted)
-            }
-        }
-    )
+    UiScreenTheme(UiTheme.DARK, accent) {
+        TextPromptDialog(
+            title = stringResource(Res.string.ui_create_playlist),
+            confirmLabel = stringResource(Res.string.ui_create),
+            onConfirm = onCreate,
+            onDismiss = onDismiss,
+            placeholder = stringResource(Res.string.ui_playlist_name),
+            doodle = InfoboxDoodle.PLAYLIST
+        )
+    }
 }
 
 private fun speedLabel(speed: Float): String {

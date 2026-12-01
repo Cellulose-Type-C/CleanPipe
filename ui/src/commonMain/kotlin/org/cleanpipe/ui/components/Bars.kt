@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -83,21 +82,26 @@ class MenuItem(val label: String, val onClick: () -> Unit)
 
 /** The ⋮ button of a top bar, opening a small menu of [items]. */
 @Composable
-fun OverflowMenu(items: List<MenuItem>, modifier: Modifier = Modifier) {
+fun OverflowMenu(
+    items: List<MenuItem>,
+    modifier: Modifier = Modifier,
+    doodle: InfoboxDoodle? = InfoboxDoodle.INFO,
+    menuTitle: String? = null
+) {
     if (items.isEmpty()) return
     val colors = LocalUiColors.current
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         IconAction(UiIcons.More, stringResource(Res.string.ui_more), colors.textPrimary, { open = true }, iconSize = 22.dp)
-        DropdownMenu(
+        CleanDropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
-            containerColor = colors.sheet,
-            shape = RoundedCornerShape(12.dp)
+            title = menuTitle,
+            doodle = doodle
         ) {
             items.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp) },
+                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
                     onClick = {
                         open = false
                         item.onClick()

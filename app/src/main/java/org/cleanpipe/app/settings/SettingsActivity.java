@@ -20,9 +20,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
-import com.evernote.android.state.State;
 import com.jakewharton.rxbinding4.widget.RxTextView;
-import com.livefront.bridge.Bridge;
 
 import org.cleanpipe.app.MainActivity;
 import org.cleanpipe.app.R;
@@ -78,9 +76,9 @@ public class SettingsActivity extends AppCompatActivity implements
     private EditText searchEditText;
 
     // State
-    @State
+    private static final String KEY_SEARCH_TEXT = "searchText";
+    private static final String KEY_SEARCH_ACTIVE = "wasSearchActive";
     String searchText;
-    @State
     boolean wasSearchActive;
 
     @Override
@@ -89,8 +87,11 @@ public class SettingsActivity extends AppCompatActivity implements
         ThemeHelper.applyAccent(this);
 
         super.onCreate(savedInstanceBundle);
-        Bridge.restoreInstanceState(this, savedInstanceBundle);
         final boolean restored = savedInstanceBundle != null;
+        if (restored) {
+            searchText = savedInstanceBundle.getString(KEY_SEARCH_TEXT);
+            wasSearchActive = savedInstanceBundle.getBoolean(KEY_SEARCH_ACTIVE, false);
+        }
 
         final SettingsLayoutBinding settingsLayoutBinding =
                 SettingsLayoutBinding.inflate(getLayoutInflater());
@@ -121,7 +122,8 @@ public class SettingsActivity extends AppCompatActivity implements
     @Override
     protected void onSaveInstanceState(@NonNull final Bundle outState) {
         super.onSaveInstanceState(outState);
-        Bridge.saveInstanceState(this, outState);
+        outState.putString(KEY_SEARCH_TEXT, searchText);
+        outState.putBoolean(KEY_SEARCH_ACTIVE, wasSearchActive);
     }
 
     @Override
@@ -349,6 +351,7 @@ public class SettingsActivity extends AppCompatActivity implements
 
         // Hide the search
         setSearchActive(false);
+        getSupportFragmentManager().executePendingTransactions();
 
         // -- Highlight the result --
         // Find out which fragment class we need
@@ -366,7 +369,7 @@ public class SettingsActivity extends AppCompatActivity implements
         // Check if the currentFragment is the one which contains the result
         Fragment currentFragment =
                 getSupportFragmentManager().findFragmentById(FRAGMENT_HOLDER_ID);
-        if (!targetedFragmentClass.equals(currentFragment.getClass())) {
+        if (currentFragment == null || !targetedFragmentClass.equals(currentFragment.getClass())) {
             // If it's not the correct one display the correct one
             currentFragment = instantiateFragment(targetedFragmentClass.getName());
             showSettingsFragment(currentFragment);

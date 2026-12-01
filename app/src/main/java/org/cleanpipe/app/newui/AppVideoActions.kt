@@ -5,12 +5,13 @@ import android.util.Log
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import org.cleanpipe.app.R
+import org.cleanpipe.app.core.playback.queue.SinglePlayQueue
 import org.cleanpipe.app.info_list.dialog.StreamDialogDefaultEntry
 import org.cleanpipe.app.local.history.HistoryRecordManager
-import org.cleanpipe.app.player.playqueue.SinglePlayQueue
 import org.cleanpipe.app.util.NavigationHelper
-import org.cleanpipe.app.util.PlayModeHelper
+import org.cleanpipe.app.util.enqueueInPlayMode
 import org.cleanpipe.app.util.external_communication.ShareUtils
+import org.cleanpipe.app.util.play
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.videopage.VideoPage
@@ -40,11 +41,12 @@ class AppVideoActions(context: Context) : VideoActions {
     }
 
     override fun playInPopup(fragment: Fragment, video: VideoItem) {
-        StreamDialogDefaultEntry.START_HERE_ON_POPUP.action.onClick(fragment, video.toStreamInfoItem())
+        val context = fragment.activity ?: fragment.requireContext()
+        org.cleanpipe.videopage.VideoPopup.openQueue(context, listOf(video.toVideoRequest()), 0)
     }
 
     override fun addToQueue(context: Context, video: VideoItem) {
-        val message = if (PlayModeHelper.enqueue(context, SinglePlayQueue(video.toStreamInfoItem()))) {
+        val message = if (SinglePlayQueue(video.toStreamInfoItem()).enqueueInPlayMode(context)) {
             R.string.play_mode_added_to_queue
         } else {
             R.string.play_mode_queue_unavailable

@@ -8,8 +8,6 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.evernote.android.state.State;
-
 import org.cleanpipe.app.R;
 import org.cleanpipe.app.error.ErrorInfo;
 import org.cleanpipe.app.error.UserAction;
@@ -23,7 +21,6 @@ import org.cleanpipe.app.views.NewPipeRecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
@@ -32,11 +29,14 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 
 public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInfo<I>>
         extends BaseListFragment<L, ListExtractor.InfoItemsPage<I>> {
-    @State
+    private static final String KEY_SERVICE_ID = "serviceId";
+    private static final String KEY_NAME = "name";
+    private static final String KEY_URL = "url";
+    private static final String KEY_CURRENT_INFO = "currentInfo";
+    private static final String KEY_NEXT_PAGE = "nextPage";
+
     protected int serviceId = Constants.NO_SERVICE_ID;
-    @State
     protected String name;
-    @State
     protected String url;
 
     private final UserAction errorUserAction;
@@ -91,18 +91,23 @@ public abstract class BaseListInfoFragment<I extends InfoItem, L extends ListInf
     //////////////////////////////////////////////////////////////////////////*/
 
     @Override
-    public void writeTo(final Queue<Object> objectsToSave) {
-        super.writeTo(objectsToSave);
-        objectsToSave.add(currentInfo);
-        objectsToSave.add(currentNextPage);
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_SERVICE_ID, serviceId);
+        outState.putString(KEY_NAME, name);
+        outState.putString(KEY_URL, url);
+        outState.putSerializable(KEY_CURRENT_INFO, currentInfo);
+        outState.putSerializable(KEY_NEXT_PAGE, currentNextPage);
     }
 
     @Override
-    @SuppressWarnings("unchecked")
-    public void readFrom(@NonNull final Queue<Object> savedObjects) throws Exception {
-        super.readFrom(savedObjects);
-        currentInfo = (L) savedObjects.poll();
-        currentNextPage = (Page) savedObjects.poll();
+    protected void onRestoreInstanceState(@NonNull final Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        serviceId = savedInstanceState.getInt(KEY_SERVICE_ID, Constants.NO_SERVICE_ID);
+        name = savedInstanceState.getString(KEY_NAME);
+        url = savedInstanceState.getString(KEY_URL);
+        currentInfo = (L) savedInstanceState.getSerializable(KEY_CURRENT_INFO);
+        currentNextPage = (Page) savedInstanceState.getSerializable(KEY_NEXT_PAGE);
     }
 
     /*//////////////////////////////////////////////////////////////////////////

@@ -18,15 +18,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -72,13 +69,17 @@ import org.cleanpipe.desktop.data.DesktopSettingsStore
 import org.cleanpipe.desktop.network.DesktopDownloader
 import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.components.ConfirmDialog
+import org.cleanpipe.ui.components.InfoBoxDialog
+import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.ScreenTopBar
+import org.cleanpipe.ui.components.SingleChoiceBoxDialog
 import org.cleanpipe.ui.platform.copyToClipboard
 import org.cleanpipe.ui.platform.rememberPlatformContext
 import org.cleanpipe.ui.platform.showToast
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.extractor.NewPipe
 import org.cleanpipe.extractor.localization.ContentCountry
 import org.cleanpipe.extractor.localization.Localization
@@ -323,39 +324,17 @@ internal fun DesktopSettingsScreen(
     }
 
     activeListDialog?.let { dlg ->
-        AlertDialog(
-            onDismissRequest = { activeListDialog = null },
-            title = { Text(dlg.title) },
-            text = {
-                Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                    dlg.options.forEach { (value, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    dlg.onSelect(value)
-                                    activeListDialog = null
-                                }
-                                .padding(horizontal = 4.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = value == dlg.selected,
-                                onClick = {
-                                    dlg.onSelect(value)
-                                    activeListDialog = null
-                                }
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(label, fontSize = 15.sp, color = colors.textPrimary)
-                        }
-                    }
-                }
+        SingleChoiceBoxDialog(
+            title = dlg.title,
+            options = dlg.options.map { it.second },
+            selectedIndex = dlg.options.indexOfFirst { it.first == dlg.selected },
+            onSelect = { idx ->
+                dlg.onSelect(dlg.options[idx].first)
+                activeListDialog = null
             },
-            confirmButton = {
-                TextButton(onClick = { activeListDialog = null }) { Text("Cancel") }
-            }
+            onDismiss = { activeListDialog = null },
+            doodle = doodleForSettingsPage(page, dlg.title),
+            cancelLabel = "Cancel"
         )
     }
 
@@ -371,37 +350,57 @@ internal fun DesktopSettingsScreen(
 
     if (showDiagnostics) {
         val diagnostics by DesktopDiagnosticsLog.lines.collectAsState()
-        AlertDialog(
-            onDismissRequest = { showDiagnostics = false },
-            title = { Text("Diagnostics") },
-            text = {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    val text = if (diagnostics.isEmpty()) {
-                        "Nothing yet. Open a video, then look here."
-                    } else {
-                        diagnostics.joinToString("\n")
-                    }
-                    Text(text, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                }
+        val text = if (diagnostics.isEmpty()) {
+            "Nothing yet. Open a video, then look here."
+        } else {
+            diagnostics.joinToString("\n")
+        }
+        InfoBoxDialog(
+            title = "Diagnostics",
+            message = if (diagnostics.isEmpty()) {
+                "Open a video to record player diagnostics."
+            } else {
+                "Recent player and extractor events:"
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    copyToClipboard(context, "Diagnostics", diagnostics.joinToString("\n"))
-                    showToast(context, "Copied")
-                }) { Text("Copy") }
+            onDismiss = { showDiagnostics = false },
+            doodle = InfoboxDoodle.DIAGNOSTICS,
+            primaryLabel = "Copy",
+            onPrimary = {
+                copyToClipboard(context, "Diagnostics", diagnostics.joinToString("\n"))
+                showToast(context, "Copied")
             },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { DesktopDiagnosticsLog.clear() }) { Text("Clear") }
-                    TextButton(onClick = { showDiagnostics = false }) { Text("Close") }
-                }
-            }
+            secondaryLabel = "Close",
+            onSecondary = { showDiagnostics = false },
+            neutralLabel = if (diagnostics.isNotEmpty()) "Clear" else null,
+            onNeutral = { DesktopDiagnosticsLog.clear() },
+            codeBlock = text
         )
+    }
+}
+
+private fun doodleForSettingsPage(page: SettingsPage, title: String): InfoboxDoodle {
+    val t = title.lowercase()
+    return when {
+        "theme" in t || "night" in t || "accent" in t || "caption" in t -> InfoboxDoodle.APPEARANCE
+        "resolution" in t || "player" in t || "playback" in t || "seek" in t ||
+            "speed" in t || "quality" in t || "audio" in t || "video" in t -> InfoboxDoodle.PLAYBACK
+        "download" in t -> InfoboxDoodle.DOWNLOADS
+        "notification" in t || "feed" in t -> InfoboxDoodle.NOTIFICATIONS
+        "history" in t || "cache" in t -> InfoboxDoodle.HISTORY
+        "backup" in t || "restore" in t || "export" in t || "import" in t -> InfoboxDoodle.BACKUP
+        "country" in t || "language" in t -> InfoboxDoodle.LANGUAGE
+        else -> when (page) {
+            SettingsPage.YOUTUBE_ACCOUNT -> InfoboxDoodle.SIGN_IN
+            SettingsPage.CONTENT -> InfoboxDoodle.LANGUAGE
+            SettingsPage.VIDEO_AUDIO -> InfoboxDoodle.PLAYBACK
+            SettingsPage.DOWNLOADS -> InfoboxDoodle.DOWNLOADS
+            SettingsPage.NOTIFICATIONS -> InfoboxDoodle.NOTIFICATIONS
+            SettingsPage.APPEARANCE -> InfoboxDoodle.APPEARANCE
+            SettingsPage.HISTORY_CACHE -> InfoboxDoodle.HISTORY
+            SettingsPage.BACKUP_RESTORE -> InfoboxDoodle.BACKUP
+            SettingsPage.ADVANCED -> InfoboxDoodle.DIAGNOSTICS
+            SettingsPage.MAIN -> InfoboxDoodle.INFO
+        }
     }
 }
 
@@ -441,7 +440,7 @@ private fun MainSettingsList(onNavigate: (SettingsPage) -> Unit) {
     PreferenceCategoryHeader("Storage and data")
     PreferenceRow(
         title = "Download",
-        icon = UiIcons.FileDownload,
+        icon = UiIcons.Download,
         onClick = { onNavigate(SettingsPage.DOWNLOADS) }
     )
     PreferenceRow(
@@ -878,6 +877,12 @@ private fun AppearanceSettingsPage(
                 }
             )
         }
+    )
+    SwitchPreferenceRow(
+        title = "Colorful mode",
+        summary = "Animate colors across the app, video page, and Play Mode based on what's playing",
+        checked = settings.colorfulMode,
+        onCheckedChange = { enabled -> settingsStore.update { it.copy(colorfulMode = enabled) } }
     )
 
     PreferenceCategoryHeader("Thumbnails and layout")

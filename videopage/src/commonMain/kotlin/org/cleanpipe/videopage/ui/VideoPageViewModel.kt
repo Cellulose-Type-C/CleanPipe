@@ -198,7 +198,10 @@ internal class VideoPageViewModel : ViewModel() {
      * is already playing or a background queue is active. Browsing leaves that queue alone.
      */
     fun open(request: VideoRequest, startPlayback: Boolean = true) {
-        if (_request.value?.url == request.url && _details.value !is DetailsState.Failed) return
+        if (_request.value?.url == request.url &&
+            _details.value !is DetailsState.Failed &&
+            _details.value !is DetailsState.AgeRestricted
+        ) return
         val urlChanged = _request.value?.url != request.url
         _request.value = request
         _details.value = StreamRepository.cached(request.serviceId, request.url)
@@ -295,20 +298,32 @@ internal class VideoPageViewModel : ViewModel() {
 
     fun retryPlayback() {
         val request = _request.value ?: return
-        val info = (_details.value as? DetailsState.Loaded)?.info ?: return
         val position = PlaybackEngine.existingSession()?.currentPosition ?: request.startPositionMs
         _playbackHeld.value = false
         PlaybackEngine.setAudioOnly(false)
-        PlaybackEngine.play(VideoPage.host.context, request, info, position, playWhenReady = true)
+        _details.value = DetailsState.Loading
+        loadDetails(
+            request = request.copy(startPositionMs = if (position > 0) position else request.startPositionMs),
+            startPlayback = true,
+            forceRefresh = true
+        )
     }
 
-    fun playIfIdle() {
+    fun playIfIdle(startPositionMs: Long? = null) {
         val request = _request.value ?: return
         val info = (_details.value as? DetailsState.Loaded)?.info ?: return
         if (PlaybackEngine.nowPlaying.value?.request?.url != request.url) {
             _playbackHeld.value = false
             PlaybackEngine.setAudioOnly(false)
-            PlaybackEngine.play(VideoPage.host.context, request, info, request.startPositionMs, playWhenReady = true)
+            PlaybackEngine.play(
+                VideoPage.host.context,
+                request,
+                info,
+                startPositionMs ?: request.startPositionMs,
+                playWhenReady = true
+            )
+        } else if (startPositionMs != null) {
+            PlaybackEngine.existingSession()?.seekTo(startPositionMs)
         }
     }
 
@@ -380,7 +395,7 @@ internal class VideoPageViewModel : ViewModel() {
     fun toggleSubscription() {
         val info = (_details.value as? DetailsState.Loaded)?.info ?: return
         val current = _subscription.value
-        if (!current.known || current.busy) return
+        if (!current.known || current.busy || info.channelUrl.isNullOrBlank()) return
         _subscription.update { it.copy(busy = true) }
         viewModelScope.launch {
             runCatching {
@@ -390,13 +405,17 @@ internal class VideoPageViewModel : ViewModel() {
                     host.subscriptions.subscribe(info)
                 }
             }.onFailure { _subscription.update { it.copy(busy = false) } }
+            delay(500)
+            if (_subscription.value.busy) {
+                _subscription.update { it.copy(busy = false) }
+            }
         }
     }
 
     fun toggleNotifications() {
         val info = (_details.value as? DetailsState.Loaded)?.info ?: return
         val current = _subscription.value
-        if (!current.subscribed || current.busy) return
+        if (!current.subscribed || current.busy || info.channelUrl.isNullOrBlank()) return
         _subscription.update { it.copy(busy = true) }
         viewModelScope.launch {
             runCatching {
@@ -406,6 +425,10 @@ internal class VideoPageViewModel : ViewModel() {
                     !current.notificationsEnabled
                 )
             }.onFailure { _subscription.update { it.copy(busy = false) } }
+            delay(500)
+            if (_subscription.value.busy) {
+                _subscription.update { it.copy(busy = false) }
+            }
         }
     }
 
@@ -469,7 +492,7 @@ internal class VideoPageViewModel : ViewModel() {
                     if (!stillCurrent()) return@onSuccess
                     _comments.value = CommentsUi(
                         status = if (page.disabled) CommentsUi.Status.DISABLED else CommentsUi.Status.LOADED,
-                        comments = page.comments,
+                        comments = page.comments.distinctBy(Comment::id),
                         nextPage = page.nextPage,
                         totalCount = page.totalCount
                     )

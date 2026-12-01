@@ -42,7 +42,7 @@
     <string name="vp_comments">Comments</string>
     <string name="vp_comments_disabled">Comments are turned off</string>
     <string name="vp_comments_empty">No comments yet</string>
-    <string name="vp_comments_failed">Couldn\'t load comments</string>
+    <string name="vp_comments_failed">Couldn't load comments</string>
     <string name="vp_pinned">Pinned</string>
     <string name="vp_hearted">Hearted by the creator</string>
     <plurals name="vp_view_replies">
@@ -88,14 +88,18 @@
     <string name="vp_minimize">Close video</string>
 
     <!-- Errors -->
-    <string name="vp_load_failed">Couldn\'t load this video</string>
-    <string name="vp_playback_failed">Couldn\'t play this video</string>
+    <string name="vp_load_failed">Couldn't load this video</string>
+    <string name="vp_playback_failed">Couldn't play this video</string>
     <string name="vp_age_restricted_title">Age-restricted video</string>
     <string name="vp_age_restricted_message">It is hidden because age-restricted content is switched off in the settings.</string>
     <string name="vp_retry">Retry</string>
-    <string name="vp_bot_check">YouTube is asking for proof that this isn\'t a bot, which it often does for VPN and shared addresses. Switch the VPN server or turn it off, then retry.</string>
-    <string name="vp_recaptcha_check">YouTube wants you to prove you aren\'t a bot before it serves this video. Solve the check, then retry.</string>
+    <string name="vp_bot_check">YouTube is asking for proof that this isn't a bot, which it often does for VPN and shared addresses. Switch the VPN server or turn it off, then retry.</string>
+    <string name="vp_recaptcha_check">YouTube wants you to prove you aren't a bot before it serves this video. Solve the check, then retry.</string>
     <string name="vp_sign_in">Sign in</string>
     <string name="vp_solve_check">Solve check</string>
     <string name="vp_close">Close</string>
+    <string name="vp_popup_permission_title">Allow floating popup</string>
+    <string name="vp_popup_permission_message">CleanPipe needs permission to display the floating popup video player over other apps.</string>
+    <string name="vp_popup_permission_allow">Allow</string>
+    <string name="vp_cancel">Cancel</string>
 </resources>

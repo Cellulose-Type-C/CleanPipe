@@ -37,13 +37,13 @@
     <!-- Search in the channel -->
     <string name="ch_search_hint">Search %1$s</string>
     <string name="ch_search_prompt">Type what you are looking for in %1$s, then press search.</string>
-    <string name="ch_search_empty">Nothing in this channel matches \"%1$s\".</string>
+    <string name="ch_search_empty">Nothing in this channel matches "%1$s".</string>
     <string name="ch_search_clear">Clear</string>
 
     <!-- Lists -->
     <string name="ch_empty_videos">This channel has no videos here yet.</string>
     <string name="ch_empty_playlists">This channel has no playlists.</string>
-    <string name="ch_list_failed">Couldn\'t load this list.</string>
+    <string name="ch_list_failed">Couldn't load this list.</string>
     <string name="ch_retry">Retry</string>
 
     <!-- About -->
@@ -58,7 +58,7 @@
     <string name="ch_about_links">Links</string>
 
     <!-- Page that could not load -->
-    <string name="ch_failed_title">Couldn\'t load this channel</string>
+    <string name="ch_failed_title">Couldn't load this channel</string>
     <string name="ch_failed_message">Check your connection and try again.</string>
 
     <!-- Subscription sheet -->
@@ -72,8 +72,8 @@
     <string name="ch_unsubscribe">Unsubscribe</string>
 
     <!-- Problems -->
-    <string name="ch_subscribe_failed">Couldn\'t subscribe. Check your connection.</string>
-    <string name="ch_unsubscribe_failed">Couldn\'t unsubscribe.</string>
-    <string name="ch_notifications_failed">Couldn\'t change the notifications.</string>
-    <string name="ch_group_failed">Couldn\'t change the group.</string>
+    <string name="ch_subscribe_failed">Couldn't subscribe. Check your connection.</string>
+    <string name="ch_unsubscribe_failed">Couldn't unsubscribe.</string>
+    <string name="ch_notifications_failed">Couldn't change the notifications.</string>
+    <string name="ch_group_failed">Couldn't change the group.</string>
 </resources>

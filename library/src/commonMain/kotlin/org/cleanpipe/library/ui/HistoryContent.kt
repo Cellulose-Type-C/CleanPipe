@@ -89,6 +89,7 @@ import org.cleanpipe.ui.platform.PlatformBackHandler
 import org.cleanpipe.ui.platform.PlatformFragment
 import org.cleanpipe.ui.platform.rememberPlatformContext
 import org.cleanpipe.ui.theme.LocalUiColors
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.ui.theme.UiIcons
 import org.jetbrains.compose.resources.stringResource
 

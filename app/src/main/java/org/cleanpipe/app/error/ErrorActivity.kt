@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Menu
 import android.view.MenuItem
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
@@ -22,10 +21,13 @@ import java.time.format.DateTimeFormatter
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.R
 import org.cleanpipe.app.databinding.ActivityErrorBinding
+import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.Localization
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.external_communication.ShareUtils
 import org.cleanpipe.app.util.text.setTextWithLinks
+import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.showInfoBoxDialog
 
 /**
  * This activity is used to show error details and allow reporting them in various ways.
@@ -134,15 +136,13 @@ class ErrorActivity : AppCompatActivity() {
     }
 
     private fun openPrivacyPolicyDialog(context: Context, action: String) {
-        AlertDialog.Builder(context)
-            .setIcon(android.R.drawable.ic_dialog_alert)
-            .setTitle(R.string.privacy_policy_title)
-            .setMessage(R.string.start_accept_privacy_policy)
-            .setCancelable(false)
-            .setNeutralButton(R.string.read_privacy_policy) { _, _ ->
-                ShareUtils.openUrlInApp(context, context.getString(R.string.privacy_policy_url))
-            }
-            .setPositiveButton(R.string.accept) { _, _ ->
+        showInfoBoxDialog(
+            context = context,
+            theme = uiTheme(context),
+            title = context.getString(R.string.privacy_policy_title),
+            message = context.getString(R.string.start_accept_privacy_policy),
+            primaryLabel = context.getString(R.string.accept),
+            onPrimary = {
                 if (action == "EMAIL") { // send on email
                     val intent = Intent(Intent.ACTION_SENDTO)
                         .setData("mailto:".toUri()) // only email apps should handle this
@@ -153,9 +153,16 @@ class ErrorActivity : AppCompatActivity() {
                 } else if (action == "GITHUB") { // open the NewPipe issue page on GitHub
                     ShareUtils.openUrlInApp(this, ERROR_GITHUB_ISSUE_URL)
                 }
-            }
-            .setNegativeButton(R.string.decline, null)
-            .show()
+            },
+            doodle = InfoboxDoodle.CAUTION,
+            secondaryLabel = context.getString(R.string.decline),
+            neutralLabel = context.getString(R.string.read_privacy_policy),
+            onNeutral = {
+                ShareUtils.openUrlInApp(context, context.getString(R.string.privacy_policy_url))
+            },
+            dismissOnNeutral = false,
+            dismissible = false
+        )
     }
 
     private fun formErrorText(stacktrace: Array<String>): String {

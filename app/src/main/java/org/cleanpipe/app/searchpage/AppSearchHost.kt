@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
 import kotlin.coroutines.cancellation.CancellationException
@@ -17,6 +16,7 @@ import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.R
+import org.cleanpipe.app.core.navigation.appNavigator
 import org.cleanpipe.app.database.subscription.SubscriptionEntity
 import org.cleanpipe.app.error.ReCaptchaActivity
 import org.cleanpipe.app.local.history.HistoryRecordManager
@@ -24,8 +24,8 @@ import org.cleanpipe.app.local.subscription.SubscriptionManager
 import org.cleanpipe.app.localization.ChannelCountryResolver
 import org.cleanpipe.app.localization.CountryLocationManager
 import org.cleanpipe.app.newui.AppVideoActions
+import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.settings.NewPipeSettings
-import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.youtubeaccount.YoutubeAccounts
@@ -47,6 +47,8 @@ import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.CountryFilterResult
 import org.cleanpipe.ui.CountryLocationController
 import org.cleanpipe.ui.VideoActions
+import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.showInfoBoxDialog
 import org.cleanpipe.videopage.VideoPage
 
 /**
@@ -116,7 +118,7 @@ class AppSearchHost(context: Context) : SearchHost {
     }
 
     override fun openVideo(context: Context, item: StreamInfoItem) {
-        NavigationHelper.openVideoPage(context, item)
+        VideoPage.open(context, org.cleanpipe.videopage.VideoRequest.of(item, -1))
     }
 
     override fun prefetchVideo(item: StreamInfoItem) {
@@ -125,18 +127,18 @@ class AppSearchHost(context: Context) : SearchHost {
 
     override fun openChannel(activity: Activity, serviceId: Int, url: String, name: String) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openChannelFragment(fragmentActivity.supportFragmentManager, serviceId, url, name)
+        fragmentActivity.appNavigator().openChannel(fragmentActivity, serviceId, url, name)
     }
 
     override fun openPlaylist(activity: Activity, serviceId: Int, url: String, name: String) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openPlaylistFragment(fragmentActivity.supportFragmentManager, serviceId, url, name)
+        fragmentActivity.appNavigator().openPlaylist(fragmentActivity, serviceId, url, name)
     }
 
     override suspend fun linkIntent(context: Context, text: String): Intent? = withContext(Dispatchers.IO) {
         val service = runCatching { NewPipe.getServiceByUrl(text) }.getOrNull() ?: return@withContext null
         if (service.getLinkTypeByUrl(text) == StreamingService.LinkType.NONE) return@withContext null
-        NavigationHelper.getIntentByLink(context, service, text)
+        org.cleanpipe.app.util.NavigationHelper.getIntentByLink(context, service, text)
     }
 
     override fun handleLoadError(activity: Activity, error: Throwable): Boolean {
@@ -159,14 +161,18 @@ class AppSearchHost(context: Context) : SearchHost {
      */
     private fun offerSignIn(activity: Activity): Boolean {
         if (YoutubeAccounts.manager.isSignedIn) return false
-        AlertDialog.Builder(activity)
-            .setTitle(R.string.youtube_account_age_title)
-            .setMessage(R.string.youtube_account_age_message)
-            .setPositiveButton(R.string.youtube_account_sign_in) { _, _ ->
+        showInfoBoxDialog(
+            context = activity,
+            theme = uiTheme(activity),
+            title = activity.getString(R.string.youtube_account_age_title),
+            message = activity.getString(R.string.youtube_account_age_message),
+            primaryLabel = activity.getString(R.string.youtube_account_sign_in),
+            onPrimary = {
                 activity.startActivity(Intent(activity, YoutubeLoginActivity::class.java))
-            }
-            .setNegativeButton(R.string.youtube_account_not_now, null)
-            .show()
+            },
+            doodle = InfoboxDoodle.SIGN_IN,
+            secondaryLabel = activity.getString(R.string.youtube_account_not_now)
+        )
         return true
     }
 

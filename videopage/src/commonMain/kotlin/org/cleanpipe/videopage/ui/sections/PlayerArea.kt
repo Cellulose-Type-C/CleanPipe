@@ -219,7 +219,9 @@ internal fun PlayerArea(
 
         if (compact) return@Box
 
-        Captions(state, overlayVisible && isFullscreen)
+        if (menus.captionsEnabled) {
+            Captions(state, overlayVisible && isFullscreen)
+        }
 
         if (state.isBuffering || (isLoading && failureMessage == null)) {
             CircularProgressIndicator(

@@ -60,6 +60,9 @@ kotlin {
             implementation(libs.androidx.fragment)
             implementation(libs.kotlinx.coroutines.android)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test.core)
+        }
     }
 }
 

@@ -3,12 +3,8 @@ package org.cleanpipe.app.settings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
-import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -16,10 +12,13 @@ import androidx.preference.Preference
 import kotlin.concurrent.thread
 import kotlinx.coroutines.launch
 import org.cleanpipe.app.R
+import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.youtubeaccount.YoutubeAccountManager.State
 import org.cleanpipe.app.youtubeaccount.YoutubeAccounts
 import org.cleanpipe.app.youtubeaccount.YoutubeDiagnosticsLog
 import org.cleanpipe.app.youtubeaccount.YoutubeLoginActivity
+import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.showInfoBoxDialog
 
 /** Signing in to and out of the YouTube account, which is optional. */
 class YoutubeAccountSettingsFragment : BasePreferenceFragment() {
@@ -36,11 +35,17 @@ class YoutubeAccountSettingsFragment : BasePreferenceFragment() {
             true
         }
         requirePreference<Preference>(R.string.youtube_account_sign_out_key).setOnPreferenceClickListener {
-            AlertDialog.Builder(requireContext())
-                .setMessage(R.string.youtube_account_sign_out_confirm)
-                .setPositiveButton(R.string.youtube_account_sign_out) { _, _ -> signOut() }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
+            val context = requireContext()
+            showInfoBoxDialog(
+                context = context,
+                theme = uiTheme(context),
+                title = getString(R.string.youtube_account_sign_out),
+                message = getString(R.string.youtube_account_sign_out_confirm),
+                primaryLabel = getString(R.string.youtube_account_sign_out),
+                onPrimary = ::signOut,
+                doodle = InfoboxDoodle.SIGN_IN,
+                secondaryLabel = getString(android.R.string.cancel)
+            )
             true
         }
     }
@@ -58,25 +63,25 @@ class YoutubeAccountSettingsFragment : BasePreferenceFragment() {
     private fun showDiagnostics() {
         val context = requireContext()
         val log = YoutubeDiagnosticsLog.instance
-        val text = TextView(context).apply {
-            val padding = (16 * resources.displayMetrics.density).toInt()
-            setPadding(padding, padding, padding, padding)
-            typeface = Typeface.MONOSPACE
-            textSize = 11f
-            setTextIsSelectable(true)
-            this.text = log.text().ifEmpty { getString(R.string.youtube_account_diagnostics_empty) }
-        }
-        AlertDialog.Builder(context)
-            .setTitle(R.string.youtube_account_diagnostics_title)
-            .setView(ScrollView(context).apply { addView(text) })
-            .setPositiveButton(R.string.youtube_account_diagnostics_copy) { _, _ ->
+        val diagnosticsText = log.text().ifEmpty { getString(R.string.youtube_account_diagnostics_empty) }
+        showInfoBoxDialog(
+            context = context,
+            theme = uiTheme(context),
+            title = getString(R.string.youtube_account_diagnostics_title),
+            message = null,
+            primaryLabel = getString(R.string.youtube_account_diagnostics_copy),
+            onPrimary = {
                 val clipboard = context.getSystemService(ClipboardManager::class.java)
                 clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.youtube_account_diagnostics_title), log.text()))
                 Toast.makeText(context, R.string.youtube_account_diagnostics_copied, Toast.LENGTH_SHORT).show()
-            }
-            .setNeutralButton(R.string.youtube_account_diagnostics_clear) { _, _ -> log.clear() }
-            .setNegativeButton(R.string.youtube_account_close, null)
-            .show()
+            },
+            doodle = InfoboxDoodle.DIAGNOSTICS,
+            secondaryLabel = getString(R.string.youtube_account_close),
+            neutralLabel = getString(R.string.youtube_account_diagnostics_clear),
+            onNeutral = { log.clear() },
+            dismissOnNeutral = true,
+            codeBlock = diagnosticsText
+        )
     }
 
     private fun signOut() {

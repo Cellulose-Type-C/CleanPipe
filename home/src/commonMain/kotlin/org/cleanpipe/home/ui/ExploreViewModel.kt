@@ -36,13 +36,15 @@ internal sealed interface ExploreList {
     data class Loaded(
         val videos: List<VideoItem>,
         val more: More,
-        val filteredOutCount: Int = 0
+        val filteredOutCount: Int = 0,
+        val refreshing: Boolean = false
     ) : ExploreList
 
     @Immutable
     data class Channels(
         val groups: List<ExploreChannelGroup>,
-        val filteredOutCount: Int = 0
+        val filteredOutCount: Int = 0,
+        val refreshing: Boolean = false
     ) : ExploreList
 
     data object Failed : ExploreList
@@ -61,11 +63,27 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
     private val source = host.explore
     private val kiosks = runCatching { source.kiosks }.getOrDefault(emptyList())
 
-    private val selected = savedState.getStateFlow(KEY_SELECTED, kiosks.firstOrNull()?.id)
+    private val defaultKioskId = kiosks.firstOrNull()?.id
+    private val selected = savedState.getStateFlow(KEY_SELECTED, defaultKioskId)
+        .map { id -> if (id != null && kiosks.any { it.id == id }) id else defaultKioskId }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, defaultKioskId)
 
     /** Every list loaded so far, so switching back to one is instant. */
     private val lists = MutableStateFlow<Map<String, ExploreList>>(emptyMap())
     private var loadJob: Job? = null
+    private var moreJob: Job? = null
+
+    private var loadGeneration = 0
+
+    private fun cancelLoads() {
+        // Bump synchronously so anything still in flight, even after cancellation, cannot publish
+        // results from an older category/country/refresh.
+        loadGeneration++
+        loadJob?.cancel()
+        moreJob?.cancel()
+        loadJob = null
+        moreJob = null
+    }
 
     val state: StateFlow<ExploreState> = combine(selected, lists, host.country.countryState) { id, lists, country ->
         ExploreState(kiosks, id, lists[id] ?: ExploreList.Loading, country)
@@ -83,7 +101,7 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
                 .distinctUntilChanged()
                 .drop(1)
                 .collect {
-                    loadJob?.cancel()
+                    cancelLoads()
                     source.clearPagination()
                     lists.value = emptyMap()
                     selected.value?.let(::load)
@@ -100,35 +118,70 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
         selected.value?.let(::load)
     }
 
+    fun refresh() {
+        val id = selected.value ?: return
+        source.prepareRefresh(id)
+        load(id, keepExisting = true)
+    }
+
     /** Gets the page which follows the videos shown, once for each request of the footer. */
     fun loadMore() {
         val id = selected.value ?: return
         val shown = lists.value[id] as? ExploreList.Loaded ?: return
         if (shown.more != More.AVAILABLE && shown.more != More.FAILED) return
+        // A source that reports hasMore but returns nothing would make the footer request the next
+        // page forever.
+        if (shown.videos.isEmpty()) {
+            lists.update { current -> current + (id to shown.copy(more = More.NONE)) }
+            return
+        }
 
-        lists.update { it + (id to shown.copy(more = More.LOADING)) }
-        viewModelScope.launch {
+        moreJob?.cancel()
+        val generation = ++loadGeneration
+        lists.update { current ->
+            val latest = current[id] as? ExploreList.Loaded ?: shown
+            current + (id to latest.copy(more = More.LOADING))
+        }
+        moreJob = viewModelScope.launch {
             val result = try {
                 val page = source.loadMore(id)
+                // A refresh or category/country change may have replaced the list while loading.
+                // The generation check also allows switching away and back to the same category.
+                if (generation != loadGeneration) return@launch
+                val latest = lists.value[id] as? ExploreList.Loaded ?: return@launch
                 ExploreList.Loaded(
                     // A video which comes again on a later page would be two items with one key
-                    (shown.videos + page.videos).distinctBy { it.url },
+                    (latest.videos + page.videos).distinctBy { it.url },
                     moreOf(page),
-                    shown.filteredOutCount + page.filteredOutCount
+                    latest.filteredOutCount + page.filteredOutCount,
+                    refreshing = latest.refreshing
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 PlatformLog.w(TAG, "Could not load more of $id", e)
-                shown.copy(more = More.FAILED)
+                if (generation != loadGeneration) return@launch
+                val latest = lists.value[id] as? ExploreList.Loaded ?: return@launch
+                latest.copy(more = More.FAILED)
             }
-            lists.update { it + (id to result) }
+            lists.update { current ->
+                if (generation == loadGeneration) current + (id to result) else current
+            }
         }
     }
 
-    private fun load(id: String) {
-        loadJob?.cancel()
-        lists.update { it + (id to ExploreList.Loading) }
+    private fun load(id: String, keepExisting: Boolean = false) {
+        cancelLoads()
+        val previous = lists.value[id]
+        lists.update { current ->
+            val placeholder = when {
+                keepExisting && previous is ExploreList.Loaded -> previous.copy(refreshing = true)
+                keepExisting && previous is ExploreList.Channels -> previous.copy(refreshing = true)
+                else -> ExploreList.Loading
+            }
+            current + (id to placeholder)
+        }
+        val generation = loadGeneration
         loadJob = viewModelScope.launch {
             val result = try {
                 if (kiosks.firstOrNull { it.id == id }?.kind == ExploreKioskKind.CHANNELS) {
@@ -140,13 +193,19 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
                 throw e
             } catch (e: Exception) {
                 PlatformLog.w(TAG, "Could not load $id", e)
-                ExploreList.Failed
+                when {
+                    keepExisting && previous is ExploreList.Loaded -> previous.copy(refreshing = false)
+                    keepExisting && previous is ExploreList.Channels -> previous.copy(refreshing = false)
+                    else -> ExploreList.Failed
+                }
             }
+            if (generation != loadGeneration) return@launch
             lists.update { it + (id to result) }
         }
     }
 
-    private fun moreOf(page: ExplorePage): More = if (page.hasMore) More.AVAILABLE else More.NONE
+    private fun moreOf(page: ExplorePage): More =
+        if (page.hasMore && page.videos.isNotEmpty()) More.AVAILABLE else More.NONE
 
     private companion object {
         const val TAG = "ExploreViewModel"

@@ -45,7 +45,6 @@ class HomeScreen : ComposeScreen() {
             search = { host.openSearch(requireActivity()) },
             relaxCountryFilter = { host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) },
             settings = { host.openSettings(requireActivity()) },
-            explore = { host.openExplore(requireActivity()) },
             turnOn = viewModel::turnOn,
             startSetup = viewModel::startSetup,
             editInterests = viewModel::editInterests,

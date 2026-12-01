@@ -3,8 +3,6 @@ package org.cleanpipe.videopage.playback
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
-import androidx.media3.common.C
-import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
@@ -23,10 +21,8 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import androidx.media3.extractor.ExtractorsFactory
-import androidx.media3.extractor.text.DefaultSubtitleParserFactory
-import androidx.media3.extractor.text.SubtitleExtractor
 import java.io.File
+import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.extractor.services.youtube.YoutubePlayerClient
@@ -39,7 +35,6 @@ import org.cleanpipe.extractor.stream.DeliveryMethod
 import org.cleanpipe.extractor.stream.Stream
 import org.cleanpipe.extractor.stream.StreamInfo
 import org.cleanpipe.extractor.stream.StreamType
-import org.cleanpipe.extractor.stream.SubtitlesStream
 import org.cleanpipe.extractor.stream.VideoStream
 
 internal class SourceBuildException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -49,7 +44,12 @@ internal class SourceBuildException(message: String, cause: Throwable? = null) :
 internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, userAgent: String) {
 
     private val appContext = context.applicationContext
-    private val http = OkHttpDataSource.Factory(httpClient).setUserAgent(userAgent)
+    // Do not bound whole-stream responses to OkHttp's short metadata callTimeout (30s):
+    // continuous media reads and large range fetches stay open longer than 30 seconds.
+    private val streamHttpClient = httpClient.newBuilder()
+        .callTimeout(0, TimeUnit.SECONDS)
+        .build()
+    private val http = OkHttpDataSource.Factory(streamHttpClient).setUserAgent(userAgent)
 
     private val plain: DataSource.Factory = DefaultDataSource.Factory(appContext, http)
     private val cached: DataSource.Factory = cachedFactory(plain)
@@ -59,7 +59,7 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
     private val youtubeProgressive = cachedFactory(YoutubeDataSource.Factory(http, userAgent, false, true))
     private val youtubeHls = cachedFactory(YoutubeDataSource.Factory(http, userAgent, false, false))
     private val safariHls = cachedFactory(
-        OkHttpDataSource.Factory(httpClient)
+        OkHttpDataSource.Factory(streamHttpClient)
             .setUserAgent(YoutubePlayerClient.WEB_SAFARI.getUserAgent(null))
             .setDefaultRequestProperties(
                 mapOf("Origin" to "https://www.youtube.com", "Referer" to "https://www.youtube.com/")
@@ -73,14 +73,13 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
     }
 
     /**
-     * Builds the source for [plan]. Only the given [subtitles] are attached: every attached
-     * subtitle track is downloaded before playback starts, so the caller passes just what it shows.
+     * Builds the source for [plan]. Subtitles are fetched and parsed independently in memory so
+     * toggling captions never rebuilds the [MediaSource] or interrupts playback.
      */
     fun build(
         plan: PlaybackPlan,
         metadata: MediaMetadata,
-        mediaId: String,
-        subtitles: List<SubtitlesStream>
+        mediaId: String
     ): MediaSource {
         val info = plan.info
         plan.live?.let { return buildLive(it, info, metadata, mediaId) }
@@ -89,7 +88,6 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
             plan.video?.let { add(buildStream(it, info, metadata, mediaId)) }
             plan.audio?.let { add(buildStream(it, info, metadata, mediaId)) }
             if (isEmpty()) throw SourceBuildException("Nothing playable in ${info.url}")
-            subtitles.forEach { subtitle -> buildSubtitle(subtitle)?.let(::add) }
         }
         return if (sources.size == 1) {
             sources.single()
@@ -226,26 +224,6 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
                 .createMediaSource(item(stream.content, metadata, mediaId, cacheKey))
             else -> throw SourceBuildException("Unsupported YouTube delivery method ${stream.deliveryMethod}")
         }
-    }
-
-    /**
-     * Sideloaded subtitles are parsed while they are extracted, the way Media3's own
-     * DefaultMediaSourceFactory does it, so no legacy subtitle decoding is needed.
-     */
-    private fun buildSubtitle(subtitle: SubtitlesStream): MediaSource? {
-        val mimeType = subtitle.format?.mimeType ?: return null
-        val format = Format.Builder()
-            .setId("${subtitle.languageTag}:${subtitle.isAutoGenerated}")
-            .setSampleMimeType(mimeType)
-            .setLanguage(subtitle.languageTag)
-            .setLabel(subtitle.displayLanguageName)
-            .setRoleFlags(if (subtitle.isAutoGenerated) C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND else C.ROLE_FLAG_CAPTION)
-            .build()
-        val parserFactory = DefaultSubtitleParserFactory()
-        if (!parserFactory.supportsFormat(format)) return null
-        val extractors = ExtractorsFactory { arrayOf(SubtitleExtractor(parserFactory.create(format), format)) }
-        return ProgressiveMediaSource.Factory(cached, extractors)
-            .createMediaSource(MediaItem.fromUri(subtitle.content))
     }
 
     private fun parseDash(manifest: String, uri: String): DashManifest =

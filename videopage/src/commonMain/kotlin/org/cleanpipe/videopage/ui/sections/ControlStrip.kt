@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.cleanpipe.videopage.resources.Res
@@ -149,7 +147,7 @@ private fun PlayPauseButton(state: PlayerUiState, enabled: Boolean, onClick: () 
     }
 }
 
-/** ⏪/⏩ with the seek step written inside the arrow. */
+/** ⏪/⏩ seek button without numeric step overlay inside the icon. */
 @Composable
 internal fun SeekButton(
     back: Boolean,
@@ -173,13 +171,6 @@ internal fun SeekButton(
             contentDescription = description,
             tint = tint,
             modifier = Modifier.size(iconSize)
-        )
-        Text(
-            seconds.toString(),
-            color = tint,
-            fontSize = (size * 0.16f).sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.offset(x = if (back) 0.5.dp else (-0.5).dp, y = (size * 0.035f).dp)
         )
     }
 }

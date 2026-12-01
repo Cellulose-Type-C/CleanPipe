@@ -499,15 +499,27 @@ internal class HomeViewModel : ViewModel() {
     // Loading
 
     private fun load(current: HomeplaysSettings, useCache: Boolean, onlyIfStale: Boolean) {
-        cancelLoads()
+        val previousLoad = loadJob
+        val previousMore = moreJob
+        if (!onlyIfStale) {
+            previousLoad?.cancel()
+            previousMore?.cancel()
+        }
         val previousKey = feedKey
-        loadJob = viewModelScope.launch {
+        viewModelScope.launch {
+            if (!onlyIfStale) {
+                loadJob = coroutineContext[Job]
+            }
             val adaptiveQueries = if (current.adaptive) {
                 withContext(Dispatchers.IO) { host.adaptive.normallyWatchedQueries() }
             } else {
                 emptyList()
             }
             if (!current.configured && adaptiveQueries.isEmpty()) {
+                if (onlyIfStale) {
+                    previousLoad?.cancel()
+                    previousMore?.cancel()
+                }
                 feedKey = null
                 lastSavedAt = null
                 feedState.value = FeedState.Hidden
@@ -518,13 +530,13 @@ internal class HomeViewModel : ViewModel() {
                 adaptiveQueries,
                 countryKey = countryCacheKey(host.country.countryState.value)
             )
-            if (previousKey == key && (loadJob?.isActive == true || moreJob?.isActive == true)) return@launch
-            val shown = (feedState.value as? FeedState.Loaded)?.takeIf { previousKey == key }
-            if (shown != null && previousKey == key && onlyIfStale) {
-                val savedAt = lastSavedAt
-                if (savedAt != null && Duration.between(savedAt, Instant.now()) <= CACHE_STALE) {
-                    return@launch
-                }
+            if (onlyIfStale && previousKey == key && (previousLoad?.isActive == true || previousMore?.isActive == true)) {
+                return@launch
+            }
+            if (onlyIfStale) {
+                previousLoad?.cancel()
+                previousMore?.cancel()
+                loadJob = coroutineContext[Job]
             }
             feedKey = key
             // Parsing the cached JSON is real work, so it stays off the main thread.
@@ -546,11 +558,19 @@ internal class HomeViewModel : ViewModel() {
             if (cache != null) {
                 feedState.value = FeedState.Loaded(cache.videos, refreshing = true, more = More.NONE, notice = cachedNotice)
             }
-            fetchFeed(current, key, adaptiveQueries)
+            // Claim the generation in the same coroutine that fetches: no separate job can be
+            // launched after a cancellation and publish a stale result.
+            val generation = ++loadGeneration
+            fetchFeed(current, key, adaptiveQueries, generation)
         }
     }
 
-    private fun fetchFeed(current: HomeplaysSettings, key: String, adaptiveQueries: List<String>) {
+    private suspend fun fetchFeed(
+        current: HomeplaysSettings,
+        key: String,
+        adaptiveQueries: List<String>,
+        generation: Int
+    ) {
         val queries = chooseQueries(current, adaptiveQueries)
         if (queries.isEmpty()) {
             feedState.value = if (current.configured || adaptiveQueries.isNotEmpty()) {
@@ -561,38 +581,35 @@ internal class HomeViewModel : ViewModel() {
             return
         }
         activeQueries = queries
-        val generation = ++loadGeneration
-        loadJob = viewModelScope.launch {
-            val pages = fetch(queries) { host.homeplays.load(it) }
-            if (generation != loadGeneration) return@launch
-            moreByQuery = queries.zip(pages).associate { (query, page) -> query to (page?.hasMore == true) }
-            val succeeded = pages.filterNotNull()
-            val shown = feedState.value as? FeedState.Loaded
-            val backup = shown?.videos.orEmpty()
-            if (succeeded.isEmpty()) {
-                if (backup.isNotEmpty()) {
-                    feedState.value = shown!!.copy(
-                        refreshing = false,
-                        notice = if (online) Notice.RefreshFailed else Notice.Offline(lastSavedAt)
-                    )
-                } else {
-                    feedState.value = FeedState.Failed
-                }
-                return@launch
+        val pages = fetch(queries) { host.homeplays.load(it) }
+        if (generation != loadGeneration) return
+        moreByQuery = queries.zip(pages).associate { (query, page) -> query to (page?.hasMore == true) }
+        val succeeded = pages.filterNotNull()
+        val shown = feedState.value as? FeedState.Loaded
+        val backup = shown?.videos.orEmpty()
+        if (succeeded.isEmpty()) {
+            if (backup.isNotEmpty()) {
+                feedState.value = shown!!.copy(
+                    refreshing = false,
+                    notice = if (online) Notice.RefreshFailed else Notice.Offline(lastSavedAt)
+                )
+            } else {
+                feedState.value = FeedState.Failed
             }
-            val merged = merge(emptyList(), succeeded.map { it.videos })
-            val filteredOut = succeeded.sumOf { it.filteredOutCount }
-            val more = if (moreByQuery.values.any { it }) More.AVAILABLE else More.NONE
-            lastSavedAt = Instant.now()
-            saveCache(merged, key)
-            feedState.value = FeedState.Loaded(
-                videos = merged,
-                refreshing = false,
-                more = more,
-                notice = if (pages.any { it == null }) Notice.RefreshFailed else null,
-                filteredOutCount = filteredOut
-            )
+            return
         }
+        val merged = merge(emptyList(), succeeded.map { it.videos })
+        val filteredOut = succeeded.sumOf { it.filteredOutCount }
+        val more = if (moreByQuery.values.any { it }) More.AVAILABLE else More.NONE
+        lastSavedAt = Instant.now()
+        saveCache(merged, key)
+        feedState.value = FeedState.Loaded(
+            videos = merged,
+            refreshing = false,
+            more = more,
+            notice = if (pages.any { it == null }) Notice.RefreshFailed else null,
+            filteredOutCount = filteredOut
+        )
     }
 
     private suspend fun fetch(

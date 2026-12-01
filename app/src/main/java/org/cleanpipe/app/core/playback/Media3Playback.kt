@@ -37,7 +37,9 @@ object Media3Playback {
         val starting: Boolean = false,
         val shuffled: Boolean = false,
         val repeat: PlayModeRepeat = PlayModeRepeat.OFF,
-        val audioMode: Boolean = false
+        val audioMode: Boolean = false,
+        val videoWidth: Int = 0,
+        val videoHeight: Int = 0
     )
 
     private val _state = MutableStateFlow(State())
@@ -77,6 +79,7 @@ object Media3Playback {
     private fun updateFromEngine() {
         val snapshot = VideoPagePlayback.snapshot.value
         val player = VideoPagePlayback.existingPlayer()
+        val loadingItem = snapshot.items.getOrNull(snapshot.index)?.url != VideoPagePlayback.currentRequest()?.url
         _state.value = State(
             items = snapshot.items.map {
                 QueueItem(
@@ -93,7 +96,9 @@ object Media3Playback {
             index = snapshot.index,
             playing = player?.isPlaying == true,
             playbackState = player?.playbackState ?: Player.STATE_IDLE,
-            starting = player == null && snapshot.audioMode && snapshot.items.isNotEmpty(),
+            videoWidth = player?.videoSize?.width?.takeIf { it > 0 } ?: 0,
+            videoHeight = player?.videoSize?.height?.takeIf { it > 0 } ?: 0,
+            starting = snapshot.audioMode && snapshot.items.isNotEmpty() && (player == null || loadingItem),
             shuffled = snapshot.shuffled,
             repeat = when (snapshot.repeatMode) {
                 Player.REPEAT_MODE_ONE -> PlayModeRepeat.ONE
@@ -168,19 +173,51 @@ object Media3Playback {
         return snapshot.audioMode && snapshot.items.isNotEmpty()
     }
 
+    /** True only while Play Mode is actively playing or preparing, not when paused. */
+    fun isAudioActivelyPlaying(): Boolean {
+        if (!isAudioActive()) return false
+        val player = VideoPagePlayback.existingPlayer()
+        return player?.playWhenReady == true || player?.isPlaying == true || _state.value.starting
+    }
+
     fun togglePlayPause() {
         VideoPagePlayback.existingPlayer()?.let {
-            if (it.playbackState == Player.STATE_ENDED) {
-                it.seekTo(0)
-                it.play()
-            } else {
-                it.playWhenReady = !it.playWhenReady
+            when (it.playbackState) {
+                Player.STATE_ENDED -> {
+                    it.seekTo(0)
+                    it.play()
+                }
+
+                Player.STATE_IDLE -> {
+                    val snapshot = VideoPagePlayback.snapshot.value
+                    if (snapshot.items.isNotEmpty()) {
+                        VideoPagePlayback.playIndex(snapshot.index)
+                    } else {
+                        it.prepare()
+                        it.play()
+                    }
+                }
+
+                else -> it.playWhenReady = !it.playWhenReady
+            }
+        } ?: run {
+            val snapshot = VideoPagePlayback.snapshot.value
+            if (snapshot.audioMode && snapshot.items.isNotEmpty()) {
+                VideoPagePlayback.playIndex(snapshot.index)
             }
         }
     }
 
     fun select(index: Int) {
         VideoPagePlayback.playIndex(index)
+    }
+
+    fun skipNext() {
+        VideoPagePlayback.skipToNext()
+    }
+
+    fun skipPrevious() {
+        VideoPagePlayback.skipToPrevious()
     }
 
     fun remove(index: Int) {

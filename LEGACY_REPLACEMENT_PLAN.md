@@ -4,54 +4,40 @@
 > This is an implementation plan, not a claim that its phases have been completed.
 > No builds or tests were run while preparing it.
 
-## Current implementation status (2026-11-30)
+## Current implementation status (2026-12-02)
 
-The source review below is the original baseline. The working tree has since implemented a
-large part of Phase 3 and Phase 5; nothing is committed. Verified state:
+The source review below is the original baseline. The working tree has since completed
+Phases 0–5 and Phase 6b of the legacy replacement plan. Verified state:
 
-- **Playback is Media3-only.** All eight ExoPlayer 2 dependencies, their version-catalog aliases,
-  the ProGuard keep rule, and every `com.google.android.exoplayer2` import are gone. The legacy
-  `Player`, `PlayerService`, `PlayerHolder`, `VideoDetailFragment`, media-browser/media-session,
-  old player UI and player settings tree were deleted; `PlaybackService` (Media3
-  `MediaSessionService`) is the only media service. Watch, Play Mode, Up Next, Now Playing,
-  notifications and PiP share one player and one queue.
-- **Shell/navigation is Kotlin and per-tab.** Java `MainActivity` was replaced by a Kotlin
-  `MainActivity` plus `AppNavigator`, typed `AppRoute`s and `RetainedTabNavigator`, which keeps
-  one retained fragment host and an independent detail back stack per bottom-nav tab. Search
-  Cancel restores prior results or pops only the Search screen.
-- **Popup is native PiP.** `PictureInPicture.kt` enters PiP from the shared player with a real
-  video aspect ratio and defers until video state is ready. `SYSTEM_ALERT_WINDOW`, the overlay
-  permission flow, `MediaButtonReceiver` and stale Android Auto metadata/manifest exposure were
-  removed. External media-client support is intentionally removed (product decision), not
-  silently left half-wired.
-- **Channel-tab deep links were repaired:** `RouterActivity` loads the tab's first page before
-  constructing the queue, so the Media3 queue is no longer empty.
-- **Verification:** `:app:assembleDebug` and focused unit tests pass; the debug APK installs and
-  launches without a fatal error. Visual runtime smoke tests remain blocked because the test
-  device's secure lock screen cannot be dismissed over ADB.
-
-Still outstanding, deliberately not hidden:
-
-- Playlist/channel **continuation past the loaded page** is not implemented in the new Media3
-  queue. The compatibility queue classes are now pure data carriers: their orphaned Rx
-  `fetch()`/observer machinery, Rx event bus and `PlayQueueEvent` were deleted, and only
-  `isComplete()`/continuation tokens remain. Queues are bounded to the items loaded up front.
-  Channel-tab deep links load their first page before building the queue, so they are no longer
-  empty.
-- **Settings remains XML/Java.** The shared Compose `SettingsHomeScreen` is a stub with no-op
-  category clicks and is not reachable from Android. Replacing the 11 preference screens needs a
-  typed catalog, an Android action bridge and the backup/upgrade gate before any deletion.
-- **RxJava is still used in ~55 app source files** (DAOs, feed, dialogs, account helpers). Giga
-  downloads (~32 files) and Java `RouterActivity` remain. These are phase 2/4/6/7 work, not
-  claimed as migrated.
-- Bridge/StateSaver were removed. Fragments/dialogs/activities now use standard `Bundle`
-  state saving directly, and the Bridge/StateSaver dependencies and legacy plugin were dropped.
-- Playback now performs a bounded retry for transient I/O failures (timeout/reset/EOF) from the
-  last position, and an unexpected `MediaSessionService` teardown preserves the queue and player
-  so the session can be recreated instead of killing playback. The popup/PiP helper is defensive
-  against finishing activities and system refusals.
-- User-data files, preference keys, migrations, backup/restore, account and Studio fallback were
-  preserved throughout; no second user-data store was introduced.
+- **Playback is Media3-only.** All ExoPlayer 2 dependencies and `com.google.android.exoplayer2`
+  imports are gone. `PlaybackService` (Media3 `MediaSessionService`) is the only media
+  service; Watch, Play Mode, Up Next, Now Playing, notifications, and native PiP
+  (`PictureInPicture.kt`) share one player and one queue.
+- **UI, Settings, Playlists, and Error/ReCaptcha are Jetpack Compose Material 3.** XML/Java
+  preference screens, `PlaylistFragment`, `PlaylistDialog*`, `QueueItemMenuUtil`, `fragments/`,
+  `info_list/`, `activity_error.xml`, `activity_recaptcha.xml`, and `error_panel.xml` were
+  replaced with Compose M3 screens (`RemotePlaylistScreen`, `AddToPlaylistSheet`,
+  `ui/settings/`, `ErrorActivity`, `ReCaptchaActivity`).
+- **RxJava 3 and ACRA are completely removed.** Every `io.reactivex`, `org.acra`, and
+  `ch.acra` reference is gone; Room DAOs, managers, `ExtractorHelper`, `FeedLoadManager`, and
+  `PlayQueueItem` use Kotlin coroutines / `CompletableFuture`, and `CrashHandler.kt` replaces
+  ACRA.
+- **Downloads and stream muxers are Kotlin + WorkManager + OkHttp.** `us/shandian/giga/*`,
+  `DownloadManagerService`, and `FilePickerActivityHelper` (`libs.newpipe.filepicker`) were
+  replaced by `download/` (`DownloadCoordinator`, `DownloadWorker`, `DownloadRecordStore`
+  with one-time migration from `downloads.db`), `streams/*.kt`, and standard Android SAF
+  pickers (`ACTION_OPEN_DOCUMENT_TREE` / `ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`).
+- **Core app helpers and routing are Kotlin.** `DownloaderImpl`, `RouterActivity`,
+  `NavigationHelper`, `PanicResponderActivity`, `ListHelper`, `Localization`, `ThemeHelper`,
+  `DeviceUtils`, `PermissionHelper`, `ZipHelper`, `ChannelTabHelper`, `KoreUtils`,
+  `ShareUtils`, `LockManager`, `NowPlayingCardController`, and `core/playback/queue/*` were
+  ported to Kotlin, and dead XML-only helpers were deleted.
+- **Legacy Gradle dependencies pruned.** Unused dependencies (`acra-core`, `newpipe-filepicker`,
+  `groupie`, `swiperefreshlayout`, `viewpager2`, `localbroadcastmanager`,
+  `androidx.lifecycle.livedata`, `kotlinx-coroutines-rx3`, `markwon`, `autoservice`) were
+  removed from `app/build.gradle.kts` and `gradle/libs.versions.toml`.
+- **User data preserved.** Preference keys, Room database, backup/restore, YouTube account,
+  and Studio fallback were preserved throughout.
 
 ## 1. Objective
 
@@ -710,4 +696,3 @@ The modernization is complete only when all of the following are true:
 - Performance is measured against baseline and shows no user-visible regression.
 - Documentation describes the new source of truth for each subsystem, with obsolete legacy
   maps marked historical rather than current.
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                

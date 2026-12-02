@@ -5,21 +5,18 @@ import android.content.Context
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.disposables.SerialDisposable
-import io.reactivex.rxjava3.schedulers.Schedulers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.reactive.asFlow
-import kotlinx.coroutines.rx3.await
-import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
@@ -66,7 +63,7 @@ class AppUpNextHost(
     private val songsIntroSeenFlow = MutableStateFlow(
         prefs.getBoolean(KEY_SONGS_INTRO_SEEN, false)
     )
-    private val playlistLoad = SerialDisposable()
+    private var playlistLoadJob: Job? = null
     private var scope: CoroutineScope? = null
 
     override val theme: UiTheme
@@ -81,9 +78,9 @@ class AppUpNextHost(
         val historyEnabled = prefs.getBoolean(app.getString(R.string.enable_watch_history_key), true)
         newScope.launch {
             combine(
-                MergedPlaylistManager.getMergedOrderedPlaylists(localPlaylists, remotePlaylists).asFlow(),
-                database.playlistStreamDAO().getPlaylistDurations().asFlow(),
-                historyManager.playModeStreamStatistics.asFlow(),
+                MergedPlaylistManager.getMergedOrderedPlaylists(localPlaylists, remotePlaylists),
+                database.playlistStreamDAO().getPlaylistDurations(),
+                historyManager.playModeStreamStatistics,
                 playModeIntroSeenFlow,
                 songsIntroSeenFlow
             ) { rawPlaylists, durations, statistics, playModeIntroSeen, songsIntroSeen ->
@@ -145,38 +142,39 @@ class AppUpNextHost(
     override fun stop() {
         scope?.cancel()
         scope = null
-        playlistLoad.set(null)
+        playlistLoadJob?.cancel()
+        playlistLoadJob = null
     }
 
     override fun playPlaylist(activity: Activity, playlist: PlayModePlaylistItem) {
-        val queueRequest = if (playlist.isRemote) {
-            val url = playlist.remoteUrl ?: return
-            ExtractorHelper.getPlaylistInfo(playlist.serviceId, url, false)
-                .subscribeOn(Schedulers.io())
-                .map { info -> PlaylistPlayQueue(info, 0) as PlayQueue }
-        } else {
-            localPlaylists.getPlaylistStreams(playlist.id)
-                .firstOrError()
-                .map { entries ->
-                    SinglePlayQueue(entries.map { it.toStreamInfoItem() }, 0).apply {
-                        name = playlist.name
-                    } as PlayQueue
-                }
-        }
-        playlistLoad.set(
-            queueRequest
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ queue ->
-                    if (queue.isEmpty) {
-                        Toast.makeText(activity, R.string.play_mode_playlist_empty, Toast.LENGTH_SHORT).show()
+        val remoteUrl = if (playlist.isRemote) playlist.remoteUrl ?: return else null
+        val targetScope = scope ?: CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        playlistLoadJob?.cancel()
+        playlistLoadJob = targetScope.launch {
+            try {
+                val queue: PlayQueue = withContext(Dispatchers.IO) {
+                    if (remoteUrl != null) {
+                        val info = ExtractorHelper.getPlaylistInfo(playlist.serviceId, remoteUrl, false)
+                        PlaylistPlayQueue(info, 0)
                     } else {
-                        queue.play(activity, false)
-                        NavigationHelper.openPlayMode(activity)
+                        val entries = localPlaylists.getPlaylistStreams(playlist.id).first()
+                        SinglePlayQueue(entries.map { it.toStreamInfoItem() }, 0).apply {
+                            name = playlist.name
+                        }
                     }
-                }, {
-                    Toast.makeText(activity, R.string.play_mode_playlist_failed, Toast.LENGTH_SHORT).show()
-                })
-        )
+                }
+                if (queue.isEmpty) {
+                    Toast.makeText(activity, R.string.play_mode_playlist_empty, Toast.LENGTH_SHORT).show()
+                } else {
+                    queue.play(activity, false)
+                    NavigationHelper.openPlayMode(activity)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                Toast.makeText(activity, R.string.play_mode_playlist_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     override fun openPlaylist(activity: Activity, playlist: PlayModePlaylistItem) {
@@ -203,14 +201,14 @@ class AppUpNextHost(
     }
 
     override suspend fun renamePlaylist(playlistId: Long, name: String) {
-        localPlaylists.renamePlaylist(playlistId, name).awaitSingleOrNull()
+        localPlaylists.renamePlaylist(playlistId, name)
     }
 
     override suspend fun deletePlaylist(playlist: PlayModePlaylistItem) {
         if (playlist.isRemote) {
-            remotePlaylists.deletePlaylist(playlist.id).await()
+            remotePlaylists.deletePlaylist(playlist.id)
         } else {
-            localPlaylists.updatePlaylists(emptyList(), listOf(playlist.id)).await()
+            localPlaylists.updatePlaylists(emptyList(), listOf(playlist.id))
         }
     }
 
@@ -223,7 +221,7 @@ class AppUpNextHost(
     }
 
     override suspend fun removeSongFromHistory(entry: ListenedSongEntry) {
-        historyManager.deleteStreamHistoryAndState(entry.video.localId).await()
+        historyManager.deleteStreamHistoryAndState(entry.video.localId)
     }
 
     override fun openSettings(activity: Activity) {

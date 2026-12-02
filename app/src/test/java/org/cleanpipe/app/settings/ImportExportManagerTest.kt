@@ -15,6 +15,7 @@ import kotlin.io.path.fileSize
 import kotlin.io.path.inputStream
 import org.cleanpipe.app.settings.export.BackupFileLocator
 import org.cleanpipe.app.settings.export.ImportExportManager
+import org.cleanpipe.app.streams.io.FileStream
 import org.cleanpipe.app.streams.io.StoredFileHelper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +34,6 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.withSettings
 import org.mockito.junit.MockitoJUnitRunner
-import us.shandian.giga.io.FileStream
 
 @RunWith(MockitoJUnitRunner::class)
 class ImportExportManagerTest {

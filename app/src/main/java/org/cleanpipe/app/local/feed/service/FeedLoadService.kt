@@ -32,11 +32,13 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.disposables.Disposable
-import io.reactivex.rxjava3.functions.Function
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.cleanpipe.app.App
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.R
@@ -58,8 +60,9 @@ class FeedLoadService : Service() {
         const val EXTRA_GROUP_ID: String = "FeedLoadService.EXTRA_GROUP_ID"
     }
 
-    private var loadingDisposable: Disposable? = null
-    private var notificationDisposable: Disposable? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var loadingJob: Job? = null
+    private var notificationJob: Job? = null
 
     private lateinit var feedLoadManager: FeedLoadManager
 
@@ -83,7 +86,7 @@ class FeedLoadService : Service() {
             )
         }
 
-        if (intent == null || loadingDisposable != null) {
+        if (intent == null || loadingJob != null) {
             return START_NOT_STICKY
         }
 
@@ -91,27 +94,26 @@ class FeedLoadService : Service() {
         setupBroadcastReceiver()
 
         val groupId = intent.getLongExtra(EXTRA_GROUP_ID, FeedGroupEntity.GROUP_ALL_ID)
-        loadingDisposable = feedLoadManager.startLoading(groupId)
-            .observeOn(AndroidSchedulers.mainThread())
-            .doOnSubscribe {
-                startForeground(NOTIFICATION_ID, notificationBuilder.build())
-            }
-            .subscribe { _, error: Throwable? ->
-                // explicitly mark error as nullable
-                if (error != null) {
-                    Log.e(TAG, "Error while storing result", error)
-                    handleError(error)
-                    return@subscribe
-                }
+        startForeground(NOTIFICATION_ID, notificationBuilder.build())
+        loadingJob = serviceScope.launch {
+            try {
+                feedLoadManager.startLoading(groupId)
                 stopService()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.e(TAG, "Error while storing result", error)
+                handleError(error)
             }
+        }
         return START_NOT_STICKY
     }
 
     private fun disposeAll() {
         unregisterReceiver(broadcastReceiver)
-        loadingDisposable?.dispose()
-        notificationDisposable?.dispose()
+        loadingJob?.cancel()
+        notificationJob?.cancel()
+        serviceScope.cancel()
     }
 
     private fun stopService() {
@@ -154,15 +156,22 @@ class FeedLoadService : Service() {
         notificationManager = NotificationManagerCompat.from(this)
         notificationBuilder = createNotification()
 
-        val throttleAfterFirstEmission = Function { flow: Flowable<FeedLoadState> ->
-            flow.take(1).concatWith(flow.skip(1).throttleLatest(NOTIFICATION_SAMPLING_PERIOD.toLong(), TimeUnit.MILLISECONDS))
+        notificationJob = serviceScope.launch {
+            var lastUpdateMs = 0L
+            var isFirst = true
+            try {
+                feedLoadManager.notification.collect { state ->
+                    val now = System.currentTimeMillis()
+                    if (isFirst || now - lastUpdateMs >= NOTIFICATION_SAMPLING_PERIOD) {
+                        isFirst = false
+                        lastUpdateMs = now
+                        updateNotificationProgress(state)
+                    }
+                }
+            } finally {
+                notificationManager.cancel(NOTIFICATION_ID)
+            }
         }
-
-        notificationDisposable = feedLoadManager.notification
-            .publish(throttleAfterFirstEmission)
-            .observeOn(AndroidSchedulers.mainThread())
-            .doOnTerminate { notificationManager.cancel(NOTIFICATION_ID) }
-            .subscribe(this::updateNotificationProgress)
     }
 
     private fun updateNotificationProgress(state: FeedLoadState) {

@@ -17,7 +17,6 @@ import org.cleanpipe.app.core.playback.Media3Playback
 import org.cleanpipe.app.core.playback.queue.PlayQueueItem
 import org.cleanpipe.app.playmode.PlayModeSessionStore
 import org.cleanpipe.app.util.ExtractorHelper
-import org.cleanpipe.app.util.awaitOnIo
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.extractor.stream.StreamType
@@ -170,7 +169,7 @@ class PlayModeViewModel(application: Application) : AndroidViewModel(application
         model.suggestionsLoading = true
         detailsJob = viewModelScope.launch {
             try {
-                val info = ExtractorHelper.getStreamInfo(serviceId, url, false).awaitOnIo()
+                val info = ExtractorHelper.getStreamInfo(serviceId, url, false)
                 if (detailsUrl != url) return@launch
                 val channelUrl = info.subChannelUrl?.takeIf { it.isNotEmpty() }
                     ?: info.uploaderUrl.orEmpty()
@@ -211,7 +210,7 @@ class PlayModeViewModel(application: Application) : AndroidViewModel(application
                 model.suggestionsLoading = false
 
                 if (channelUrl.isBlank()) return@launch
-                val channelInfo = ExtractorHelper.getChannelInfo(serviceId, channelUrl, false).awaitOnIo()
+                val channelInfo = ExtractorHelper.getChannelInfo(serviceId, channelUrl, false)
                 if (detailsUrl != url) return@launch
                 model.channel = PlayModeChannel(
                     serviceId = serviceId,

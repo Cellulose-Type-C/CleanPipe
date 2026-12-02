@@ -151,8 +151,6 @@ internal class RetainedTabNavigator(
         override fun handleOnBackPressed() {
             // Video is a shell overlay, so it closes before any content navigation is changed.
             if (handleVideoBack()) return
-            val screen = currentScreen()
-            if (screen is org.cleanpipe.app.fragments.BackPressable && screen.onBackPressed()) return
             if (popContent()) return
             if (activeTab != AppTab.HOME) {
                 selectTab(AppTab.HOME)

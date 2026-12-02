@@ -6,7 +6,7 @@ import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
@@ -39,7 +39,7 @@ class AppHomeAdaptiveSource(context: Context) : HomeAdaptiveSource {
         if (!adaptiveEnabled || !historyEnabled) return@withContext emptyList()
 
         val statistics: List<StreamStatisticsEntry> = runCatching {
-            database.streamHistoryDAO().getStatistics().firstOrError().await()
+            database.streamHistoryDAO().getStatistics().first()
         }.getOrNull().orEmpty()
 
         if (statistics.isEmpty()) return@withContext emptyList()

@@ -9,8 +9,7 @@ package org.cleanpipe.app.database.playlist.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.core.Maybe
+import kotlinx.coroutines.flow.Flow
 import org.cleanpipe.app.database.BasicDAO
 import org.cleanpipe.app.database.playlist.model.PlaylistEntity
 
@@ -18,26 +17,26 @@ import org.cleanpipe.app.database.playlist.model.PlaylistEntity
 interface PlaylistDAO : BasicDAO<PlaylistEntity> {
 
     @Query("SELECT * FROM playlists")
-    override fun getAll(): Flowable<List<PlaylistEntity>>
+    override fun getAll(): Flow<List<PlaylistEntity>>
 
     @Query("DELETE FROM playlists")
     override fun deleteAll(): Int
 
-    override fun listByService(serviceId: Int): Flowable<List<PlaylistEntity>> {
+    override fun listByService(serviceId: Int): Flow<List<PlaylistEntity>> {
         throw UnsupportedOperationException()
     }
 
     @Query("SELECT * FROM playlists WHERE uid = :playlistId")
-    fun getPlaylist(playlistId: Long): Flowable<MutableList<PlaylistEntity>>
+    fun getPlaylist(playlistId: Long): Flow<List<PlaylistEntity>>
 
     @Query("SELECT * FROM playlists WHERE name = :name LIMIT 1")
-    fun getPlaylistByName(name: String): Maybe<PlaylistEntity>
+    suspend fun getPlaylistByName(name: String): PlaylistEntity?
 
     @Query("DELETE FROM playlists WHERE uid = :playlistId")
     fun deletePlaylist(playlistId: Long): Int
 
     @get:Query("SELECT COUNT(*) FROM playlists")
-    val count: Flowable<Long>
+    val count: Flow<Long>
 
     @Transaction
     fun upsertPlaylist(playlist: PlaylistEntity): Long {

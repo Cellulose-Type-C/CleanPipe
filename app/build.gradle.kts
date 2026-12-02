@@ -10,6 +10,7 @@ import java.util.regex.Pattern
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.ksp)
+    alias(libs.plugins.jetbrains.kotlin.compose)
     alias(libs.plugins.jetbrains.kotlin.parcelize)
     alias(libs.plugins.jetbrains.kotlinx.serialization)
     alias(libs.plugins.sonarqube)
@@ -253,7 +254,6 @@ dependencies {
     implementation(projects.channel)
     implementation(libs.newpipe.nanojson)
     implementation(libs.newpipe.extractor)
-    implementation(libs.newpipe.filepicker)
 
     // Checkstyle
     checkstyle(libs.puppycrawl.checkstyle)
@@ -266,9 +266,7 @@ dependencies {
     implementation(libs.androidx.core)
     implementation(libs.androidx.documentfile)
     implementation(libs.androidx.fragment)
-    implementation(libs.androidx.lifecycle.livedata)
     implementation(libs.androidx.lifecycle.viewmodel)
-    implementation(libs.androidx.localbroadcastmanager)
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.dash)
@@ -277,17 +275,13 @@ dependencies {
     implementation(libs.androidx.preference)
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.rxjava3)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.swiperefreshlayout)
-    implementation(libs.androidx.viewpager2)
     implementation(libs.androidx.work.runtime)
-    implementation(libs.androidx.work.rxjava3)
     implementation(libs.google.android.material)
     implementation(libs.androidx.webkit)
 
-    // Coroutines interop
-    implementation(libs.kotlinx.coroutines.rx3)
+    // Compose
+    implementation(libs.jetbrains.compose.material3)
 
     // Kotlinx Serialization
     implementation(libs.kotlinx.serialization.json)
@@ -304,32 +298,16 @@ dependencies {
     implementation(libs.squareup.okhttp)
     implementation(libs.squareup.okhttp.brotli)
 
-    // Manager for complex RecyclerView layouts
-    implementation(libs.lisawray.groupie.core)
-    implementation(libs.lisawray.groupie.viewbinding)
-
     // Image loading
     implementation(libs.coil.compose)
     implementation(libs.squareup.okio)
     implementation(libs.coil.network.okhttp)
 
-    // Markdown library for Android
-    implementation(libs.noties.markwon.core)
-    implementation(libs.noties.markwon.linkify)
-
-    // Crash reporting
-    implementation(libs.acra.core)
-    compileOnly(libs.google.autoservice.annotations)
-    ksp(libs.zacsweers.autoservice.compiler)
-
     // Properly restarting
     implementation(libs.jakewharton.phoenix)
 
     // Reactive extensions for Java VM
-    implementation(libs.reactivex.rxjava)
-    implementation(libs.reactivex.rxandroid)
     // RxJava binding APIs for Android UI widgets
-    implementation(libs.jakewharton.rxbinding)
 
     // Date and time formatting
     implementation(libs.ocpsoft.prettytime)

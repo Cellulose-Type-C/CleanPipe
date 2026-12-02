@@ -14,13 +14,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Single
-import io.reactivex.rxjava3.disposables.SerialDisposable
-import io.reactivex.rxjava3.schedulers.Schedulers
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R as AppR
 import org.cleanpipe.app.core.playback.Media3Playback
@@ -61,11 +62,11 @@ class PlayModeActivity : AppCompatActivity() {
     private var viewModel: PlayModeViewModel? = null
     private lateinit var model: PlayModeUiModel
     private var destroyed = false
-    private val playlistLoad = SerialDisposable()
-    private val playlistWrite = SerialDisposable()
-    private val lyricsLoad = SerialDisposable()
-    private val lovedLoad = SerialDisposable()
-    private val lovedWrite = SerialDisposable()
+    private var playlistLoadJob: Job? = null
+    private var playlistWriteJob: Job? = null
+    private var lyricsLoadJob: Job? = null
+    private var lovedLoadJob: Job? = null
+    private var lovedWriteJob: Job? = null
     private var lovedUrl: String? = null
     private val lyricsCache = HashMap<String, LyricsRepository.Lyrics>()
     private var lyricsUrl: String? = null
@@ -316,28 +317,32 @@ class PlayModeActivity : AppCompatActivity() {
         }
         val item = currentItem() ?: return
         val manager = LocalPlaylistManager(NewPipeDatabase.getInstance(this))
-        playlistWrite.set(
-            manager.appendToPlaylist(playlist.uid, listOf(StreamEntity(item)))
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ _: List<Long> ->
-                    if (!destroyed) {
-                        Toast.makeText(
-                            this,
-                            UiR.string.ui_saved_to_playlist,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }, { error: Throwable ->
-                    Log.e(TAG, "Could not add the current track to a playlist", error)
-                    if (!destroyed) {
-                        Toast.makeText(
-                            this,
-                            UiR.string.ui_save_to_playlist_failed,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                })
-        )
+        playlistWriteJob?.cancel()
+        playlistWriteJob = lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    manager.appendToPlaylist(playlist.uid, listOf(StreamEntity(item)))
+                }
+                if (!destroyed) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_saved_to_playlist,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.e(TAG, "Could not add the current track to a playlist", error)
+                if (!destroyed) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_save_to_playlist_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
     }
 
     private fun createPlaylistWithCurrent(name: String) {
@@ -352,28 +357,32 @@ class PlayModeActivity : AppCompatActivity() {
         }
         val item = currentItem() ?: return
         val manager = LocalPlaylistManager(NewPipeDatabase.getInstance(this))
-        playlistWrite.set(
-            manager.createPlaylist(trimmed, listOf(StreamEntity(item)))
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ _: List<Long> ->
-                    if (!destroyed) {
-                        Toast.makeText(
-                            this,
-                            UiR.string.ui_playlist_created,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }, { error: Throwable ->
-                    Log.e(TAG, "Could not create a playlist", error)
-                    if (!destroyed) {
-                        Toast.makeText(
-                            this,
-                            UiR.string.ui_playlist_create_failed,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                })
-        )
+        playlistWriteJob?.cancel()
+        playlistWriteJob = lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    manager.createPlaylist(trimmed, listOf(StreamEntity(item)))
+                }
+                if (!destroyed) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_playlist_created,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.e(TAG, "Could not create a playlist", error)
+                if (!destroyed) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_playlist_create_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
     }
 
     /**
@@ -407,47 +416,58 @@ class PlayModeActivity : AppCompatActivity() {
     }
 
     private fun observeLoved(url: String?) {
-        lovedLoad.set(null)
+        lovedLoadJob?.cancel()
+        lovedLoadJob = null
         lovedUrl = url
         model.loved = false
         if (url == null) return
-        lovedLoad.set(
-            LovedVideosStore.get(this).observeIsLoved(url)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ loved ->
+        lovedLoadJob = lifecycleScope.launch {
+            try {
+                LovedVideosStore.get(this@PlayModeActivity).isLoved(url).collect { loved ->
                     if (!destroyed && lovedUrl == url) model.loved = loved
-                }, { error ->
-                    Log.w(TAG, "Could not observe Loved videos", error)
-                })
-        )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not observe Loved videos", error)
+            }
+        }
     }
 
     private fun toggleCurrentLoved() {
         val item = currentItem() ?: return
         val url = item.url
         val previous = model.loved
-        lovedWrite.set(
-            LovedVideosStore.get(this).toggleRx(item)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ loved ->
-                    // The user may have switched tracks while the database write was in flight.
-                    // Never apply a stale result to the newly selected track.
-                    if (!destroyed && lovedUrl == url) {
-                        model.loved = loved
-                        Toast.makeText(
-                            this,
-                            if (loved) UiR.string.ui_added_to_loved else UiR.string.ui_removed_from_loved,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }, { error ->
-                    if (!destroyed && lovedUrl == url) {
-                        model.loved = previous
-                        Log.w(TAG, "Could not update Loved videos", error)
-                        Toast.makeText(this, UiR.string.ui_loved_update_failed, Toast.LENGTH_SHORT).show()
-                    }
-                })
-        )
+        lovedWriteJob?.cancel()
+        lovedWriteJob = lifecycleScope.launch {
+            try {
+                val loved = withContext(Dispatchers.IO) {
+                    LovedVideosStore.get(this@PlayModeActivity).toggle(item)
+                }
+                // The user may have switched tracks while the database write was in flight.
+                // Never apply a stale result to the newly selected track.
+                if (!destroyed && lovedUrl == url) {
+                    model.loved = loved
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        if (loved) UiR.string.ui_added_to_loved else UiR.string.ui_removed_from_loved,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                if (!destroyed && lovedUrl == url) {
+                    model.loved = previous
+                    Log.w(TAG, "Could not update Loved videos", error)
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_loved_update_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
     }
 
     private fun addCurrentTrackToQueue() {
@@ -487,53 +507,37 @@ class PlayModeActivity : AppCompatActivity() {
         model.lyricsStatus = PlayModeLyricsStatus.LOADING
         model.lyrics = emptyList()
 
-        val request = Single.create<LyricsRepository.Lyrics> { emitter ->
-            emitter.setCancellable { lookup.cancel() }
+        lyricsLoadJob = lifecycleScope.launch {
             try {
-                val lyrics = LyricsRepository.fetch(item, lookup)
-                if (!emitter.isDisposed && !lookup.isCancelled) {
-                    emitter.onSuccess(lyrics)
+                val lyrics = withTimeout(LYRICS_TIMEOUT_SECONDS * 1000L) {
+                    withContext(Dispatchers.IO) {
+                        LyricsRepository.fetch(item, lookup)
+                    }
                 }
-            } catch (failure: LyricsRepository.LyricsException) {
-                if (!emitter.isDisposed && !lookup.isCancelled &&
-                    failure.kind != LyricsRepository.LyricsException.Kind.CANCELLED
-                ) {
-                    emitter.onError(failure)
+                if (isCurrentLyrics(generation, url)) {
+                    if (activeLyricsLookup === lookup) {
+                        activeLyricsLookup = null
+                    }
+                    if (lyrics.status == PlayModeLyricsStatus.READY ||
+                        lyrics.status == PlayModeLyricsStatus.INSTRUMENTAL
+                    ) {
+                        lyricsCache[url] = lyrics
+                    }
+                    applyLyrics(lyrics)
                 }
-            } catch (failure: RuntimeException) {
-                if (!emitter.isDisposed && !lookup.isCancelled) {
-                    emitter.onError(failure)
+            } catch (cancelled: CancellationException) {
+                lookup.cancel()
+                throw cancelled
+            } catch (failure: Throwable) {
+                if (isCurrentLyrics(generation, url)) {
+                    if (activeLyricsLookup === lookup) {
+                        activeLyricsLookup = null
+                    }
+                    Log.w(TAG, "Lyrics lookup $generation failed", failure)
+                    model.lyricsStatus = PlayModeLyricsStatus.ERROR
                 }
             }
         }
-
-        lyricsLoad.set(
-            request
-                .subscribeOn(Schedulers.io())
-                .timeout(LYRICS_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ lyrics ->
-                    if (isCurrentLyrics(generation, url)) {
-                        if (activeLyricsLookup === lookup) {
-                            activeLyricsLookup = null
-                        }
-                        if (lyrics.status == PlayModeLyricsStatus.READY ||
-                            lyrics.status == PlayModeLyricsStatus.INSTRUMENTAL
-                        ) {
-                            lyricsCache[url] = lyrics
-                        }
-                        applyLyrics(lyrics)
-                    }
-                }, { failure ->
-                    if (isCurrentLyrics(generation, url)) {
-                        if (activeLyricsLookup === lookup) {
-                            activeLyricsLookup = null
-                        }
-                        Log.w(TAG, "Lyrics lookup $generation failed", failure)
-                        model.lyricsStatus = PlayModeLyricsStatus.ERROR
-                    }
-                })
-        )
     }
 
     private fun clearLyricsForNoTrack() {
@@ -553,7 +557,8 @@ class PlayModeActivity : AppCompatActivity() {
         val lookup = activeLyricsLookup
         activeLyricsLookup = null
         lookup?.cancel()
-        lyricsLoad.set(null)
+        lyricsLoadJob?.cancel()
+        lyricsLoadJob = null
     }
 
     private fun isCurrentLyrics(generation: Int, url: String): Boolean {
@@ -584,40 +589,35 @@ class PlayModeActivity : AppCompatActivity() {
         val local = LocalPlaylistManager(database)
         model.playlists = emptyList()
         model.playlistsLoading = true
-        playlistLoad.set(null)
-
-        val request: Single<List<PlayModePlaylist>> = if (forSaving) {
-            local.playlists
-                .firstOrError()
-                .map { playlists -> mapLocalPlaylists(playlists) }
-        } else {
-            val remote = RemotePlaylistManager(database)
-            MergedPlaylistManager.getMergedOrderedPlaylists(local, remote)
-                .firstOrError()
-                .map { playlists -> mapPlaylists(playlists) }
+        playlistLoadJob?.cancel()
+        playlistLoadJob = lifecycleScope.launch {
+            try {
+                val playlists = withContext(Dispatchers.IO) {
+                    if (forSaving) {
+                        mapLocalPlaylists(local.playlists.first())
+                    } else {
+                        val remote = RemotePlaylistManager(database)
+                        mapPlaylists(MergedPlaylistManager.getMergedOrderedPlaylists(local, remote).first())
+                    }
+                }
+                if (!destroyed) {
+                    model.playlistsLoading = false
+                    model.playlists = playlists
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                if (!destroyed) {
+                    model.playlistsLoading = false
+                    Log.e(TAG, "Could not load playlists", error)
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_playlists_load_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         }
-
-        playlistLoad.set(
-            request
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ playlists ->
-                    if (!destroyed) {
-                        model.playlistsLoading = false
-                        model.playlists = playlists
-                    }
-                }, { error ->
-                    if (!destroyed) {
-                        model.playlistsLoading = false
-                        Log.e(TAG, "Could not load playlists", error)
-                        Toast.makeText(
-                            this,
-                            UiR.string.ui_playlists_load_failed,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                })
-        )
     }
 
     private fun mapLocalPlaylists(
@@ -688,48 +688,45 @@ class PlayModeActivity : AppCompatActivity() {
         when (playlist) {
             is PlayModePlaylist.Local -> {
                 val manager = LocalPlaylistManager(NewPipeDatabase.getInstance(this))
-                subscribePlaylistQueue(
-                    manager.getPlaylistStreams(playlist.uid)
-                        .firstOrError()
-                        .map { entries ->
-                            val selected = SinglePlayQueue(
-                                entries.map { it.toStreamInfoItem() },
-                                0
-                            )
-                            selected.name = playlist.name
-                            selected as PlayQueue
-                        }
-                )
+                launchPlaylistQueue {
+                    val entries = manager.getPlaylistStreams(playlist.uid).first()
+                    SinglePlayQueue(entries.map { it.toStreamInfoItem() }, 0).apply {
+                        name = playlist.name
+                    }
+                }
             }
 
             is PlayModePlaylist.Remote -> {
-                subscribePlaylistQueue(
-                    ExtractorHelper.getPlaylistInfo(playlist.serviceId, playlist.url, false)
-                        .subscribeOn(Schedulers.io())
-                        .map { info -> PlaylistPlayQueue(info, 0) as PlayQueue }
-                )
+                launchPlaylistQueue {
+                    val info = ExtractorHelper.getPlaylistInfo(playlist.serviceId, playlist.url, false)
+                    PlaylistPlayQueue(info, 0)
+                }
             }
         }
     }
 
-    private fun subscribePlaylistQueue(queue: Single<PlayQueue>) {
-        playlistLoad.set(null)
-        playlistLoad.set(
-            queue.observeOn(AndroidSchedulers.mainThread())
-                .subscribe({ selected ->
-                    if (!destroyed) {
-                        if (selected.isEmpty) {
-                            Toast.makeText(
-                                this,
-                                AppR.string.play_mode_playlist_empty,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            selected.play(this, false)
-                        }
+    private fun launchPlaylistQueue(load: suspend () -> PlayQueue) {
+        playlistLoadJob?.cancel()
+        playlistLoadJob = lifecycleScope.launch {
+            try {
+                val selected = withContext(Dispatchers.IO) { load() }
+                if (!destroyed) {
+                    if (selected.isEmpty) {
+                        Toast.makeText(
+                            this@PlayModeActivity,
+                            AppR.string.play_mode_playlist_empty,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        selected.play(this@PlayModeActivity, false)
                     }
-                }, { showPlaylistError() })
-        )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                showPlaylistError()
+            }
+        }
     }
 
     private fun showPlaylistError() {
@@ -742,11 +739,11 @@ class PlayModeActivity : AppCompatActivity() {
         destroyed = true
         viewModel = null
         stopLyricsLookup()
-        playlistLoad.dispose()
-        playlistWrite.dispose()
-        lyricsLoad.dispose()
-        lovedLoad.dispose()
-        lovedWrite.dispose()
+        playlistLoadJob?.cancel()
+        playlistWriteJob?.cancel()
+        lyricsLoadJob?.cancel()
+        lovedLoadJob?.cancel()
+        lovedWriteJob?.cancel()
         super.onDestroy()
     }
 

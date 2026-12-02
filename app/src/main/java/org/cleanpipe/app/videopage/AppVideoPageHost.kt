@@ -20,7 +20,7 @@ import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.download.DownloadDialogLauncher
 import org.cleanpipe.app.error.ReCaptchaActivity
 import org.cleanpipe.app.liked.LikedVideosStore
-import org.cleanpipe.app.local.dialog.PlaylistDialog
+import org.cleanpipe.app.local.dialog.AddToPlaylistSheet
 import org.cleanpipe.app.local.feed.notifications.NotificationHelper
 import org.cleanpipe.app.localization.ChannelCountryResolver
 import org.cleanpipe.app.localization.CountryLocationManager
@@ -53,7 +53,7 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
     private val metadata = services.metadata
 
     override val context: Context get() = app
-    override val httpClient: OkHttpClient get() = DownloaderImpl.getInstance().client
+    override val httpClient: OkHttpClient get() = DownloaderImpl.getInstance()!!.client
     override val userAgent: String = DownloaderImpl.USER_AGENT
     override val notificationSmallIcon: Int = R.drawable.ic_newpipe_triangle_white
 
@@ -88,12 +88,7 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
     }
 
     override fun openAddToPlaylist(activity: FragmentActivity, info: StreamInfo) {
-        // The returned disposable completes on its own once the dialog is created.
-        PlaylistDialog.createCorrespondingDialog(activity, listOf(StreamEntity(info))) { dialog ->
-            if (!activity.isFinishing && !activity.isDestroyed && !activity.supportFragmentManager.isStateSaved) {
-                dialog.show(activity.supportFragmentManager, "playlistDialog")
-            }
-        }
+        AddToPlaylistSheet.show(activity, listOf(StreamEntity(info)))
     }
 
     override fun playInPlayMode(activity: Activity, info: StreamInfo) {

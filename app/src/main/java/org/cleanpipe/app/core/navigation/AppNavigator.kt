@@ -20,7 +20,6 @@ sealed interface AppRoute {
     data class Search(val serviceId: Int, val query: String = "") : AppRoute
     data class Channel(val serviceId: Int, val url: String, val title: String) : AppRoute
     data class RemotePlaylist(val serviceId: Int, val url: String, val title: String) : AppRoute
-    data class Comments(val comment: org.cleanpipe.extractor.comments.CommentsInfoItem) : AppRoute
     data class Content(val screen: Fragment) : AppRoute
 }
 

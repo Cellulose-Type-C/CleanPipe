@@ -537,7 +537,8 @@ class MainActivity : AppCompatActivity(), MainNavigationHost {
             org.cleanpipe.home.Home.isExploreScreen(fragment) ||
             org.cleanpipe.library.Library.isLibraryScreen(fragment) ||
             org.cleanpipe.subscriptions.Subscriptions.isSubscriptionsScreen(fragment) ||
-            org.cleanpipe.upnext.UpNext.isUpNextScreen(fragment)
+            org.cleanpipe.upnext.UpNext.isUpNextScreen(fragment) ||
+            org.cleanpipe.app.librarypage.RemotePlaylistFragment.isScreen(fragment)
 
         private fun isPreparing(state: Int) = state == androidx.media3.common.Player.STATE_BUFFERING
 

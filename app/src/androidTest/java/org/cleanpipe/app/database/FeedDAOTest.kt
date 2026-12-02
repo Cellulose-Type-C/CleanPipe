@@ -3,9 +3,9 @@ package org.cleanpipe.app.database
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import io.reactivex.rxjava3.core.Single
 import java.io.IOException
 import java.time.OffsetDateTime
+import kotlinx.coroutines.runBlocking
 import org.cleanpipe.app.database.feed.dao.FeedDAO
 import org.cleanpipe.app.database.feed.model.FeedEntity
 import org.cleanpipe.app.database.feed.model.FeedGroupEntity
@@ -68,7 +68,7 @@ class FeedDAOTest {
     }
 
     @Test
-    fun testUnlinkStreamsOlderThan_KeepOne() {
+    fun testUnlinkStreamsOlderThan_KeepOne() = runBlocking {
         setupUnlinkDelete("2023-08-15T00:00:00Z")
         val streams = feedDAO.getStreams(
             FeedGroupEntity.GROUP_ALL_ID,
@@ -76,13 +76,12 @@ class FeedDAOTest {
             includePartiallyPlayed = true,
             null
         )
-            .blockingGet()
         val allowedStreams = listOf(stream3, stream5, stream6, stream7)
         assertEqual(streams, allowedStreams)
     }
 
     @Test
-    fun testUnlinkStreamsOlderThan_KeepMultiple() {
+    fun testUnlinkStreamsOlderThan_KeepMultiple() = runBlocking {
         setupUnlinkDelete("2023-08-01T00:00:00Z")
         val streams = feedDAO.getStreams(
             FeedGroupEntity.GROUP_ALL_ID,
@@ -90,7 +89,6 @@ class FeedDAOTest {
             includePartiallyPlayed = true,
             null
         )
-            .blockingGet()
         val allowedStreams = listOf(stream3, stream4, stream5, stream6, stream7)
         assertEqual(streams, allowedStreams)
     }

@@ -9,12 +9,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.reactive.asFlow
-import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
@@ -28,7 +27,6 @@ import org.cleanpipe.app.newui.watchedFraction
 import org.cleanpipe.app.subscriptionspage.setChannelNotifications
 import org.cleanpipe.app.util.ChannelTabHelper
 import org.cleanpipe.app.util.ExtractorHelper
-import org.cleanpipe.app.util.awaitOnIo
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.channel.ChannelAboutDetails
 import org.cleanpipe.channel.ChannelHost
@@ -66,15 +64,15 @@ class AppChannelHost(
     override val theme: UiTheme
         get() = uiTheme(app)
 
-    override suspend fun load(serviceId: Int, url: String): ChannelProfile = ExtractorHelper.getChannelInfo(serviceId, url, false).awaitOnIo().toProfile()
+    override suspend fun load(serviceId: Int, url: String): ChannelProfile = ExtractorHelper.getChannelInfo(serviceId, url, false).toProfile()
 
     override suspend fun loadTab(serviceId: Int, tab: ChannelTab, sort: ChannelSort, after: Any?): ChannelTabPage {
         val handler = (tab.handle as ListLinkHandler).sortedAs(sort)
         val (items, next) = if (after == null) {
-            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).awaitOnIo()
+            val info = ExtractorHelper.getChannelTab(serviceId, handler, false)
             info.relatedItems to info.nextPage
         } else {
-            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.cleanpipe.extractor.Page).awaitOnIo()
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.cleanpipe.extractor.Page)
             page.items to page.nextPage
         }
         return items.toTabPage(next)
@@ -97,10 +95,10 @@ class AppChannelHost(
         val channelId = withContext(Dispatchers.IO) { service.channelLHFactory.fromUrl(url).id }
         val handler = service.channelTabLHFactory.fromQuery(channelId, listOf(YoutubeChannelTabLinkHandlerFactory.SEARCH_TAB), query)
         val (items, next) = if (after == null) {
-            val info = ExtractorHelper.getChannelTab(serviceId, handler, false).awaitOnIo()
+            val info = ExtractorHelper.getChannelTab(serviceId, handler, false)
             info.relatedItems to info.nextPage
         } else {
-            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.cleanpipe.extractor.Page).awaitOnIo()
+            val page = ExtractorHelper.getMoreChannelTabItems(serviceId, handler, after as org.cleanpipe.extractor.Page)
             page.items to page.nextPage
         }
         return items.toTabPage(next)
@@ -126,18 +124,18 @@ class AppChannelHost(
         next = next
     )
 
-    override fun follow(serviceId: Int, url: String): Flow<Follow?> = database.subscriptionDAO().getSubscriptionFlowable(serviceId, url).asFlow()
+    override fun follow(serviceId: Int, url: String): Flow<Follow?> = database.subscriptionDAO().getSubscriptionFlow(serviceId, url)
         .map { rows -> rows.firstOrNull()?.let { Follow(notify = it.notificationMode != NotificationMode.DISABLED) } }
         .flowOn(Dispatchers.IO)
 
     override suspend fun subscribe(serviceId: Int, url: String, notify: Boolean) {
-        val info = ExtractorHelper.getChannelInfo(serviceId, url, false).awaitOnIo()
+        val info = ExtractorHelper.getChannelInfo(serviceId, url, false)
         withContext(Dispatchers.IO) { subscriptions.upsertAll(listOf(info to null)) }
         if (notify) subscriptions.setChannelNotifications(app, serviceId, info.url, true)
     }
 
     override suspend fun unsubscribe(serviceId: Int, url: String) {
-        subscriptions.deleteSubscription(serviceId, url).await()
+        subscriptions.deleteSubscription(serviceId, url)
     }
 
     override suspend fun setNotifications(serviceId: Int, url: String, enabled: Boolean) {
@@ -147,19 +145,19 @@ class AppChannelHost(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun groups(serviceId: Int, url: String): Flow<List<GroupChoice>> {
         val groupTable = database.feedGroupDAO()
-        return database.subscriptionDAO().getSubscriptionFlowable(serviceId, url).asFlow()
+        return database.subscriptionDAO().getSubscriptionFlow(serviceId, url)
             .flatMapLatest { rows ->
                 val subscriptionId = rows.firstOrNull()?.uid
                 if (subscriptionId == null) {
                     flowOf(emptyList())
                 } else {
-                    groupTable.getAll().asFlow().flatMapLatest { groups ->
+                    groupTable.getAll().flatMapLatest { groups ->
                         if (groups.isEmpty()) {
                             flowOf(emptyList())
                         } else {
                             combine(
                                 groups.map { group ->
-                                    groupTable.getSubscriptionIdsFor(group.uid).asFlow()
+                                    groupTable.getSubscriptionIdsFor(group.uid)
                                         .map { members -> GroupChoice(group.uid, group.name, subscriptionId in members) }
                                 }
                             ) { it.toList() }
@@ -172,11 +170,11 @@ class AppChannelHost(
 
     override suspend fun setInGroup(serviceId: Int, url: String, groupId: Long, isMember: Boolean) {
         val subscriptionId = withContext(Dispatchers.IO) {
-            database.subscriptionDAO().getSubscription(serviceId, url).blockingGet()?.uid
+            database.subscriptionDAO().getSubscription(serviceId, url)?.uid
         } ?: return
-        val members = database.feedGroupDAO().getSubscriptionIdsFor(groupId).asFlow().first().toMutableSet()
+        val members = database.feedGroupDAO().getSubscriptionIdsFor(groupId).first().toMutableSet()
         if (isMember) members += subscriptionId else members -= subscriptionId
-        feedDatabase.updateSubscriptionsForGroup(groupId, members.toList()).await()
+        feedDatabase.updateSubscriptionsForGroup(groupId, members.toList())
     }
 
     override fun openPlaylist(activity: Activity, playlist: PlaylistItem) {
@@ -222,11 +220,11 @@ class AppChannelHost(
     }
 
     /** Marks how far the user got in the videos they have watched before. */
-    private fun withProgress(videos: List<VideoItem>): List<VideoItem> {
+    private suspend fun withProgress(videos: List<VideoItem>): List<VideoItem> {
         if (videos.isEmpty()) return videos
         val streamIds = HashMap<String, Long>()
         for (video in videos) {
-            val stream = database.streamDAO().getStream(video.serviceId.toLong(), video.url).blockingFirst().firstOrNull()
+            val stream = database.streamDAO().getStream(video.serviceId.toLong(), video.url).firstOrNull()?.firstOrNull()
             if (stream != null) streamIds[video.url] = stream.uid
         }
         if (streamIds.isEmpty()) return videos

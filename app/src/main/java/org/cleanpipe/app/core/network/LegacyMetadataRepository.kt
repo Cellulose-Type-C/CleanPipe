@@ -1,7 +1,5 @@
 package org.cleanpipe.app.core.network
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.InfoCache
 import org.cleanpipe.extractor.stream.StreamInfo
@@ -12,9 +10,7 @@ class LegacyMetadataRepository : MetadataRepository {
         serviceId: Int,
         url: String,
         forceRefresh: Boolean
-    ): StreamInfo = withContext(Dispatchers.IO) {
-        ExtractorHelper.getStreamInfo(serviceId, url, forceRefresh).blockingGet()
-    }
+    ): StreamInfo = ExtractorHelper.getStreamInfo(serviceId, url, forceRefresh)
 
     override fun clear() {
         InfoCache.getInstance().clearCache()

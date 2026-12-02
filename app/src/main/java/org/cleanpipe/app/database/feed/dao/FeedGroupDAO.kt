@@ -6,8 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.core.Maybe
+import kotlinx.coroutines.flow.Flow
 import org.cleanpipe.app.database.feed.model.FeedGroupEntity
 import org.cleanpipe.app.database.feed.model.FeedGroupSubscriptionEntity
 
@@ -15,10 +14,10 @@ import org.cleanpipe.app.database.feed.model.FeedGroupSubscriptionEntity
 abstract class FeedGroupDAO {
 
     @Query("SELECT * FROM feed_group ORDER BY sort_order ASC")
-    abstract fun getAll(): Flowable<List<FeedGroupEntity>>
+    abstract fun getAll(): Flow<List<FeedGroupEntity>>
 
     @Query("SELECT * FROM feed_group WHERE uid = :groupId")
-    abstract fun getGroup(groupId: Long): Maybe<FeedGroupEntity>
+    abstract suspend fun getGroup(groupId: Long): FeedGroupEntity?
 
     @Transaction
     open fun insert(feedGroupEntity: FeedGroupEntity): Long {
@@ -37,7 +36,7 @@ abstract class FeedGroupDAO {
     abstract fun delete(groupId: Long): Int
 
     @Query("SELECT subscription_id FROM feed_group_subscription_join WHERE group_id = :groupId")
-    abstract fun getSubscriptionIdsFor(groupId: Long): Flowable<List<Long>>
+    abstract fun getSubscriptionIdsFor(groupId: Long): Flow<List<Long>>
 
     @Query("DELETE FROM feed_group_subscription_join WHERE group_id = :groupId")
     abstract fun deleteSubscriptionsFromGroup(groupId: Long): Int

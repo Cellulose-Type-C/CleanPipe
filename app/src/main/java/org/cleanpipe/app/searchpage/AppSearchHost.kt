@@ -10,10 +10,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.reactive.asFlow
-import kotlinx.coroutines.rx3.await
-import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.R
 import org.cleanpipe.app.core.navigation.appNavigator
@@ -196,23 +194,23 @@ class AppSearchHost(context: Context) : SearchHost {
     private class History(context: Context) : SearchHistoryGateway {
         private val manager by lazy { HistoryRecordManager(context) }
 
-        override suspend fun matching(query: String, limit: Int): List<String> = manager.getRelatedSearches(query, limit, limit).firstOrError().await()
+        override suspend fun matching(query: String, limit: Int): List<String> = manager.getRelatedSearches(query, limit, limit).first()
 
         override suspend fun record(serviceId: Int, query: String) {
             // Does nothing when the user keeps no search history.
-            manager.onSearched(serviceId, query).awaitSingleOrNull()
+            manager.onSearched(serviceId, query)
         }
 
         override suspend fun remove(query: String) {
-            manager.deleteSearchHistory(query).await()
+            manager.deleteSearchHistory(query)
         }
 
         override suspend fun clear() {
-            manager.deleteCompleteSearchHistory().await()
+            manager.deleteCompleteSearchHistory()
         }
 
         override suspend fun watchProgress(items: List<StreamInfoItem>): Map<String, Float> {
-            val states = manager.loadStreamStateBatch(items).await()
+            val states = manager.loadStreamStateBatch(items)
             return items.mapNotNull { item ->
                 val state = states[HistoryRecordManager.streamStateKey(item)] ?: return@mapNotNull null
                 if (item.duration <= 0) return@mapNotNull null
@@ -225,8 +223,7 @@ class AppSearchHost(context: Context) : SearchHost {
     private class Subscriptions(context: Context) : ChannelSubscriptions {
         private val manager by lazy { SubscriptionManager(context) }
 
-        override fun observe(serviceId: Int, channelUrl: String): Flow<Boolean> = manager.subscriptionTable().getSubscriptionFlowable(serviceId, channelUrl)
-            .asFlow()
+        override fun observe(serviceId: Int, channelUrl: String): Flow<Boolean> = manager.subscriptionTable().getSubscriptionFlow(serviceId, channelUrl)
             .map { it.isNotEmpty() }
             .distinctUntilChanged()
 

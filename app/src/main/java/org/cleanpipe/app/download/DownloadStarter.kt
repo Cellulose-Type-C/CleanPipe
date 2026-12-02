@@ -8,9 +8,6 @@ import org.cleanpipe.extractor.stream.Stream
 import org.cleanpipe.extractor.stream.StreamInfo
 import org.cleanpipe.extractor.stream.SubtitlesStream
 import org.cleanpipe.ui.downloads.DownloadKind
-import us.shandian.giga.get.MissionRecoveryInfo
-import us.shandian.giga.postprocessing.Postprocessing
-import us.shandian.giga.service.DownloadManagerService
 
 /** What is saved: a stream, and the audio that is merged into it when the stream has none. */
 data class DownloadSelection(val stream: Stream, val audio: AudioStream? = null) {
@@ -36,37 +33,33 @@ data class DownloadSelection(val stream: Stream, val audio: AudioStream? = null)
     }
 }
 
-/** Hands a download to the download service. */
+/** Hands a download to the WorkManager download coordinator. */
 object DownloadStarter {
-    fun start(app: Context, info: StreamInfo, selection: DownloadSelection, storage: StoredFileHelper) {
+    fun start(
+        app: Context,
+        info: StreamInfo,
+        selection: DownloadSelection,
+        storage: StoredFileHelper
+    ): String {
         val stream = selection.stream
-        val streams = listOfNotNull(stream, selection.audio)
         var algorithm: String? = null
         var args: Array<String>? = null
         if (selection.audio != null) {
             algorithm = if (stream.format == MediaFormat.MPEG_4) {
-                Postprocessing.ALGORITHM_MP4_FROM_DASH_MUXER
+                DownloadAlgorithms.MP4_FROM_DASH_MUXER
             } else {
-                Postprocessing.ALGORITHM_WEBM_MUXER
+                DownloadAlgorithms.WEBM_MUXER
             }
         } else if (stream is AudioStream) {
             algorithm = when (stream.format) {
-                MediaFormat.M4A -> Postprocessing.ALGORITHM_M4A_NO_DASH
-                MediaFormat.WEBMA_OPUS -> Postprocessing.ALGORITHM_OGG_FROM_WEBM_DEMUXER
+                MediaFormat.M4A -> DownloadAlgorithms.M4A_NO_DASH
+                MediaFormat.WEBMA_OPUS -> DownloadAlgorithms.OGG_FROM_WEBM_DEMUXER
                 else -> null
             }
         } else if (stream is SubtitlesStream && stream.format == MediaFormat.TTML) {
-            algorithm = Postprocessing.ALGORITHM_TTML_CONVERTER
+            algorithm = DownloadAlgorithms.TTML_CONVERTER
             args = arrayOf(stream.format!!.suffix, "false")
         }
-        val kind = when (selection.kind) {
-            DownloadKind.VIDEO -> 'v'
-            DownloadKind.AUDIO -> 'a'
-            DownloadKind.SUBTITLES -> 's'
-        }
-        DownloadManagerService.startMission(
-            app, streams.map { it.content }.toTypedArray(), storage,
-            kind, if (kind == 's') 1 else 3, info, algorithm, args, 0, ArrayList(streams.map { MissionRecoveryInfo(it) })
-        )
+        return DownloadCoordinator.enqueue(app, info, selection, storage, algorithm, args)
     }
 }

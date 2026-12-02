@@ -41,6 +41,7 @@ kotlin {
         androidResources {
             enable = true
         }
+        withHostTest {}
     }
 
     jvm()

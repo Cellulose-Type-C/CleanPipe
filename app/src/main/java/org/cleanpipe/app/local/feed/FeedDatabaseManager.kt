@@ -2,14 +2,14 @@ package org.cleanpipe.app.local.feed
 
 import android.content.Context
 import android.util.Log
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Completable
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.core.Maybe
-import io.reactivex.rxjava3.schedulers.Schedulers
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.database.feed.model.FeedEntity
@@ -39,28 +39,31 @@ class FeedDatabaseManager(context: Context) {
 
     /**
      * Avatar URLs of all subscribed channels, keyed by service id and channel url. Used to show
-     * the channel avatar next to each stream in the card layout. Blocking; call off the main thread.
+     * the channel avatar next to each stream in the card layout.
      */
-    fun subscriptionAvatarUrls(): Map<Pair<Int, String>, String> = subscriptionTable.getAll()
-        .blockingFirst(emptyList())
-        .mapNotNull { sub ->
-            val url = sub.url ?: return@mapNotNull null
-            val avatar = sub.avatarUrl ?: return@mapNotNull null
-            (sub.serviceId to url) to avatar
-        }
-        .toMap()
+    suspend fun subscriptionAvatarUrls(): Map<Pair<Int, String>, String> = withContext(Dispatchers.IO) {
+        subscriptionTable.getAll()
+            .firstOrNull()
+            .orEmpty()
+            .mapNotNull { sub ->
+                val url = sub.url ?: return@mapNotNull null
+                val avatar = sub.avatarUrl ?: return@mapNotNull null
+                (sub.serviceId to url) to avatar
+            }
+            .toMap()
+    }
 
-    fun groups() = feedGroupTable.getAll()
+    fun groups(): Flow<List<FeedGroupEntity>> = feedGroupTable.getAll()
 
     fun database() = database
 
-    fun getStreams(
+    suspend fun getStreams(
         groupId: Long,
         includePlayedStreams: Boolean,
         includePartiallyPlayedStreams: Boolean,
         includeFutureStreams: Boolean
-    ): Maybe<List<StreamWithState>> {
-        return feedTable.getStreams(
+    ): List<StreamWithState> = withContext(Dispatchers.IO) {
+        feedTable.getStreams(
             groupId,
             includePlayedStreams,
             includePartiallyPlayedStreams,
@@ -75,11 +78,9 @@ class FeedDatabaseManager(context: Context) {
         @NotificationMode notificationMode: Int
     ) = feedTable.getOutdatedWithNotificationMode(outdatedThreshold, notificationMode)
 
-    fun notLoadedCount(groupId: Long = FeedGroupEntity.GROUP_ALL_ID): Flowable<Long> {
-        return when (groupId) {
-            FeedGroupEntity.GROUP_ALL_ID -> feedTable.notLoadedCount()
-            else -> feedTable.notLoadedCountForGroup(groupId)
-        }
+    fun notLoadedCount(groupId: Long = FeedGroupEntity.GROUP_ALL_ID): Flow<Long> = when (groupId) {
+        FeedGroupEntity.GROUP_ALL_ID -> feedTable.notLoadedCount()
+        else -> feedTable.notLoadedCountForGroup(groupId)
     }
 
     fun outdatedSubscriptionsForGroup(
@@ -90,9 +91,7 @@ class FeedDatabaseManager(context: Context) {
     fun markAsOutdated(subscriptionId: Long) = feedTable
         .setLastUpdatedForSubscription(FeedLastUpdatedEntity(subscriptionId, null))
 
-    fun doesStreamExist(stream: StreamInfoItem): Boolean {
-        return streamTable.exists(stream.serviceId, stream.url)
-    }
+    fun doesStreamExist(stream: StreamInfoItem): Boolean = streamTable.exists(stream.serviceId, stream.url)
 
     fun upsertAll(
         subscriptionId: Long,
@@ -144,56 +143,38 @@ class FeedDatabaseManager(context: Context) {
     // Feed Groups
     // /////////////////////////////////////////////////////////////////////////
 
-    fun subscriptionIdsForGroup(groupId: Long): Flowable<List<Long>> {
-        return feedGroupTable.getSubscriptionIdsFor(groupId)
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+    fun subscriptionIdsForGroup(groupId: Long): Flow<List<Long>> = feedGroupTable.getSubscriptionIdsFor(groupId).flowOn(Dispatchers.IO)
+
+    suspend fun updateSubscriptionsForGroup(groupId: Long, subscriptionIds: List<Long>) = withContext(Dispatchers.IO) {
+        feedGroupTable.updateSubscriptionsForGroup(groupId, subscriptionIds)
     }
 
-    fun updateSubscriptionsForGroup(groupId: Long, subscriptionIds: List<Long>): Completable {
-        return Completable
-            .fromCallable { feedGroupTable.updateSubscriptionsForGroup(groupId, subscriptionIds) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+    suspend fun createGroup(name: String, icon: FeedGroupIcon): Long = withContext(Dispatchers.IO) {
+        feedGroupTable.insert(FeedGroupEntity(0, name, icon))
     }
 
-    fun createGroup(name: String, icon: FeedGroupIcon): Maybe<Long> {
-        return Maybe.fromCallable { feedGroupTable.insert(FeedGroupEntity(0, name, icon)) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+    suspend fun getGroup(groupId: Long): FeedGroupEntity? = withContext(Dispatchers.IO) {
+        feedGroupTable.getGroup(groupId)
     }
 
-    fun getGroup(groupId: Long): Maybe<FeedGroupEntity> {
-        return feedGroupTable.getGroup(groupId)
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+    suspend fun updateGroup(feedGroupEntity: FeedGroupEntity) = withContext(Dispatchers.IO) {
+        feedGroupTable.update(feedGroupEntity)
     }
 
-    fun updateGroup(feedGroupEntity: FeedGroupEntity): Completable {
-        return Completable.fromCallable { feedGroupTable.update(feedGroupEntity) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+    suspend fun deleteGroup(groupId: Long) = withContext(Dispatchers.IO) {
+        feedGroupTable.delete(groupId)
     }
 
-    fun deleteGroup(groupId: Long): Completable {
-        return Completable.fromCallable { feedGroupTable.delete(groupId) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
-    }
-
-    fun updateGroupsOrder(groupIdList: List<Long>): Completable {
+    suspend fun updateGroupsOrder(groupIdList: List<Long>) {
         var index = 0L
         val orderMap = groupIdList.associateBy({ it }, { index++ })
-
-        return Completable.fromCallable { feedGroupTable.updateOrder(orderMap) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+        withContext(Dispatchers.IO) {
+            feedGroupTable.updateOrder(orderMap)
+        }
     }
 
-    fun oldestSubscriptionUpdate(groupId: Long): Flowable<List<OffsetDateTime?>> {
-        return when (groupId) {
-            FeedGroupEntity.GROUP_ALL_ID -> feedTable.oldestSubscriptionUpdateFromAll()
-            else -> feedTable.oldestSubscriptionUpdate(groupId)
-        }
+    fun oldestSubscriptionUpdate(groupId: Long): Flow<List<OffsetDateTime?>> = when (groupId) {
+        FeedGroupEntity.GROUP_ALL_ID -> feedTable.oldestSubscriptionUpdateFromAll()
+        else -> feedTable.oldestSubscriptionUpdate(groupId)
     }
 }

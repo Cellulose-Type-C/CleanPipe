@@ -10,7 +10,6 @@ import org.cleanpipe.app.localization.CountryLocationManager
 import org.cleanpipe.app.newui.toVideoItem
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.InfoCache
-import org.cleanpipe.app.util.awaitOnIo
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.extractor.InfoItem
 import org.cleanpipe.extractor.Page
@@ -83,7 +82,7 @@ class AppExploreSource(context: Context) : ExploreSource {
         val url = kioskUrl(extId)
 
         val info = try {
-            ExtractorHelper.getKioskInfo(service.serviceId, url, forceLoad).awaitOnIo()
+            ExtractorHelper.getKioskInfo(service.serviceId, url, forceLoad)
         } catch (e: CancellationException) {
             throw e
         } catch (e: UnsupportedContentInCountryException) {

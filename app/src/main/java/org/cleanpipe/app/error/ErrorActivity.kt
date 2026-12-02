@@ -10,9 +10,41 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import android.view.Menu
-import android.view.MenuItem
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import com.grack.nanojson.JsonWriter
@@ -20,14 +52,14 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.R
-import org.cleanpipe.app.databinding.ActivityErrorBinding
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.Localization
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.external_communication.ShareUtils
-import org.cleanpipe.app.util.text.setTextWithLinks
 import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.showInfoBoxDialog
+import org.cleanpipe.ui.theme.UiScreenTheme
+import org.cleanpipe.ui.theme.themeAccent
 
 /**
  * This activity is used to show error details and allow reporting them in various ways.
@@ -36,8 +68,7 @@ import org.cleanpipe.ui.components.showInfoBoxDialog
 class ErrorActivity : AppCompatActivity() {
     private lateinit var errorInfo: ErrorInfo
     private lateinit var currentTimeStamp: String
-
-    private lateinit var binding: ActivityErrorBinding
+    private var userComment: String = ""
 
     private val contentCountryString: String
         get() = Localization.getPreferredContentCountry(this).countryCode
@@ -62,76 +93,48 @@ class ErrorActivity : AppCompatActivity() {
     private val errorEmailSubject: String
         get() = "$ERROR_EMAIL_SUBJECT ${getString(R.string.app_name)} ${BuildConfig.VERSION_NAME}"
 
-    // /////////////////////////////////////////////////////////////////////
-    // Activity lifecycle
-    // /////////////////////////////////////////////////////////////////////
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         ThemeHelper.setDayNightMode(this)
         ThemeHelper.setTheme(this)
-
-        binding = ActivityErrorBinding.inflate(layoutInflater)
-        setContentView(binding.getRoot())
-
-        setSupportActionBar(binding.toolbarLayout.toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            setTitle(R.string.error_report_title)
-            setDisplayShowTitleEnabled(true)
-        }
+        enableEdgeToEdge()
 
         errorInfo = IntentCompat.getParcelableExtra(intent, ERROR_INFO, ErrorInfo::class.java)!!
-
-        // important add guru meditation
-        addGuruMeditation()
-        // print current time, as zoned ISO8601 timestamp
         currentTimeStamp = ZonedDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
-        binding.errorReportEmailButton.setOnClickListener { _ ->
-            openPrivacyPolicyDialog(this, "EMAIL")
-        }
-
-        binding.errorReportCopyButton.setOnClickListener { _ ->
-            ShareUtils.copyToClipboard(this, buildMarkdown())
-        }
-
-        binding.errorReportGitHubButton.setOnClickListener { _ ->
-            openPrivacyPolicyDialog(this, "GITHUB")
-        }
-
-        // normal bugreport
-        buildInfo(errorInfo)
-        binding.errorMessageView.setTextWithLinks(errorInfo.getMessage(this))
-        binding.errorView.text = formErrorText(errorInfo.stackTraces)
-
-        // print stack trace once again for debugging:
+        // Print stack trace once again for debugging
         errorInfo.stackTraces.forEach { Log.e(TAG, it) }
-    }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.error_menu, menu)
-        return true
-    }
+        val infoDetails = buildInfo(errorInfo)
+        val errorMessage = errorInfo.getMessage(this).toString()
+        val stackTraceText = formErrorText(errorInfo.stackTraces)
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            android.R.id.home -> {
-                onBackPressed()
-                true
-            }
-
-            R.id.menu_item_share_error -> {
-                ShareUtils.shareText(
-                    applicationContext,
-                    getString(R.string.error_report_title),
-                    buildJson()
+        setContent {
+            UiScreenTheme(uiTheme(this), themeAccent(this)) {
+                var comment by remember { mutableStateOf("") }
+                ErrorReportScreen(
+                    errorMessage = errorMessage,
+                    infoDetails = infoDetails,
+                    stackTraceText = stackTraceText,
+                    comment = comment,
+                    onCommentChange = {
+                        comment = it
+                        userComment = it
+                    },
+                    onBack = { onBackPressedDispatcher.onBackPressed() },
+                    onShareJson = {
+                        ShareUtils.shareText(
+                            applicationContext,
+                            getString(R.string.error_report_title),
+                            buildJson()
+                        )
+                    },
+                    onEmail = { openPrivacyPolicyDialog(this, "EMAIL") },
+                    onCopy = { ShareUtils.copyToClipboard(this, buildMarkdown()) },
+                    onGitHub = { openPrivacyPolicyDialog(this, "GITHUB") }
                 )
-                true
             }
-
-            else -> false
         }
     }
 
@@ -143,14 +146,14 @@ class ErrorActivity : AppCompatActivity() {
             message = context.getString(R.string.start_accept_privacy_policy),
             primaryLabel = context.getString(R.string.accept),
             onPrimary = {
-                if (action == "EMAIL") { // send on email
+                if (action == "EMAIL") {
                     val intent = Intent(Intent.ACTION_SENDTO)
-                        .setData("mailto:".toUri()) // only email apps should handle this
+                        .setData("mailto:".toUri())
                         .putExtra(Intent.EXTRA_EMAIL, arrayOf(ERROR_EMAIL_ADDRESS))
                         .putExtra(Intent.EXTRA_SUBJECT, errorEmailSubject)
                         .putExtra(Intent.EXTRA_TEXT, buildJson())
                     ShareUtils.openIntentInApp(context, intent)
-                } else if (action == "GITHUB") { // open the NewPipe issue page on GitHub
+                } else if (action == "GITHUB") {
                     ShareUtils.openUrlInApp(this, ERROR_GITHUB_ISSUE_URL)
                 }
             },
@@ -167,24 +170,20 @@ class ErrorActivity : AppCompatActivity() {
 
     private fun formErrorText(stacktrace: Array<String>): String {
         val separator = "-------------------------------------"
-        return stacktrace.joinToString(separator + "\n", separator + "\n", separator)
+        return stacktrace.joinToString("$separator\n", "$separator\n", separator)
     }
 
-    private fun buildInfo(info: ErrorInfo) {
-        binding.errorInfoLabelsView.text = getString(R.string.info_labels)
-
-        val text = info.userAction.message + "\n" +
-            info.request + "\n" +
-            contentLanguageString + "\n" +
-            contentCountryString + "\n" +
-            appLanguage + "\n" +
-            info.getServiceName() + "\n" +
-            currentTimeStamp + "\n" +
-            packageName + "\n" +
-            BuildConfig.VERSION_NAME + "\n" +
-            osString
-
-        binding.errorInfosView.text = text
+    private fun buildInfo(info: ErrorInfo): String = buildString {
+        appendLine(info.userAction.message)
+        appendLine(info.request)
+        appendLine(contentLanguageString)
+        appendLine(contentCountryString)
+        appendLine(appLanguage)
+        appendLine(info.getServiceName())
+        appendLine(currentTimeStamp)
+        appendLine(packageName)
+        appendLine(BuildConfig.VERSION_NAME)
+        append(osString)
     }
 
     private fun buildJson(): String {
@@ -202,25 +201,22 @@ class ErrorActivity : AppCompatActivity() {
                 .value("os", osString)
                 .value("time", currentTimeStamp)
                 .array("exceptions", errorInfo.stackTraces.toList())
-                .value("user_comment", binding.errorCommentBox.getText().toString())
+                .value("user_comment", userComment)
                 .end()
                 .done()
         } catch (exception: Exception) {
             Log.e(TAG, "Error while erroring: Could not build json", exception)
         }
-
         return ""
     }
 
     private fun buildMarkdown(): String {
         try {
             return buildString(1024) {
-                val userComment = binding.errorCommentBox.text.toString()
                 if (userComment.isNotEmpty()) {
                     appendLine(userComment)
                 }
 
-                // basic error info
                 appendLine("## Exception")
                 appendLine("* __User Action:__ ${errorInfo.userAction.message}")
                 appendLine("* __Request:__ ${errorInfo.request}")
@@ -234,15 +230,12 @@ class ErrorActivity : AppCompatActivity() {
                 appendLine("* __Version:__ ${BuildConfig.VERSION_NAME}")
                 appendLine("* __OS:__ $osString")
 
-                // Collapse all logs to a single paragraph when there are more than one
-                // to keep the GitHub issue clean.
                 if (errorInfo.stackTraces.size > 1) {
                     append("<details><summary><b>Exceptions (")
                     append(errorInfo.stackTraces.size)
                     append(")</b></summary><p>\n")
                 }
 
-                // add the logs
                 errorInfo.stackTraces.forEachIndexed { index, stacktrace ->
                     append("<details><summary><b>Crash log ")
                     if (errorInfo.stackTraces.size > 1) {
@@ -250,11 +243,10 @@ class ErrorActivity : AppCompatActivity() {
                     }
                     append("</b>")
                     append("</summary><p>\n")
-                    append("\n```\n${stacktrace}\n```\n")
+                    append("\n```\n$stacktrace\n```\n")
                     append("</details>\n")
                 }
 
-                // make sure to close everything
                 if (errorInfo.stackTraces.size > 1) {
                     append("</p></details>\n")
                 }
@@ -267,23 +259,139 @@ class ErrorActivity : AppCompatActivity() {
         }
     }
 
-    private fun addGuruMeditation() {
-        // just an easter egg
-        var text = binding.errorSorryView.text.toString()
-        text += "\n" + getString(R.string.guru_meditation)
-        binding.errorSorryView.text = text
-    }
-
     companion object {
-        // LOG TAGS
         private val TAG = ErrorActivity::class.java.toString()
-
-        // BUNDLE TAGS
         const val ERROR_INFO = "error_info"
-
         private const val ERROR_EMAIL_ADDRESS = "sendsans@protonmail.com"
         private const val ERROR_EMAIL_SUBJECT = "Exception in "
-
         private const val ERROR_GITHUB_ISSUE_URL = "https://github.com/TeamNewPipe/NewPipe/issues"
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ErrorReportScreen(
+    errorMessage: String,
+    infoDetails: String,
+    stackTraceText: String,
+    comment: String,
+    onCommentChange: (String) -> Unit,
+    onBack: () -> Unit,
+    onShareJson: () -> Unit,
+    onEmail: () -> Unit,
+    onCopy: () -> Unit,
+    onGitHub: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.error_report_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.cancel)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onShareJson) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_share),
+                            contentDescription = stringResource(R.string.share)
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "${stringResource(R.string.sorry_string)}\n${stringResource(R.string.guru_meditation)}",
+                style = MaterialTheme.typography.titleMedium
+            )
+
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.error
+            )
+
+            OutlinedTextField(
+                value = comment,
+                onValueChange = onCommentChange,
+                label = { Text(stringResource(R.string.what_happened_headline)) },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(onClick = onCopy, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(android.R.string.copy))
+                }
+                OutlinedButton(onClick = onEmail, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.error_report_button_text))
+                }
+                Button(onClick = onGitHub, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.error_report_open_issue_button_text))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = stringResource(R.string.error_details_headline),
+                style = MaterialTheme.typography.titleSmall
+            )
+
+            Surface(
+                tonalElevation = 2.dp,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.info_labels),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SelectionContainer {
+                        Text(
+                            text = infoDetails,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                tonalElevation = 1.dp,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = stackTraceText,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace
+                        ),
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+        }
     }
 }

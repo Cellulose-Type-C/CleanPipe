@@ -6,21 +6,19 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
 import androidx.room.Transaction
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.core.Maybe
 import kotlinx.coroutines.flow.Flow
 import org.cleanpipe.app.database.BasicDAO
 
 @Dao
 abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     @Query("SELECT COUNT(*) FROM subscriptions")
-    abstract fun rowCount(): Flowable<Long>
+    abstract fun rowCount(): Flow<Long>
 
     @Query("SELECT * FROM subscriptions WHERE service_id = :serviceId")
-    abstract override fun listByService(serviceId: Int): Flowable<List<SubscriptionEntity>>
+    abstract override fun listByService(serviceId: Int): Flow<List<SubscriptionEntity>>
 
     @Query("SELECT * FROM subscriptions ORDER BY name COLLATE NOCASE ASC")
-    abstract override fun getAll(): Flowable<List<SubscriptionEntity>>
+    abstract override fun getAll(): Flow<List<SubscriptionEntity>>
 
     @Query(
         """
@@ -31,7 +29,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
         ORDER BY name COLLATE NOCASE ASC
         """
     )
-    abstract fun getSubscriptionsFiltered(filter: String): Flowable<List<SubscriptionEntity>>
+    abstract fun getSubscriptionsFiltered(filter: String): Flow<List<SubscriptionEntity>>
 
     @RewriteQueriesToDropUnusedColumns
     @Query(
@@ -48,7 +46,7 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     )
     abstract fun getSubscriptionsOnlyUngrouped(
         currentGroupId: Long
-    ): Flowable<List<SubscriptionEntity>>
+    ): Flow<List<SubscriptionEntity>>
 
     @RewriteQueriesToDropUnusedColumns
     @Query(
@@ -67,13 +65,13 @@ abstract class SubscriptionDAO : BasicDAO<SubscriptionEntity> {
     abstract fun getSubscriptionsOnlyUngroupedFiltered(
         currentGroupId: Long,
         filter: String
-    ): Flowable<List<SubscriptionEntity>>
+    ): Flow<List<SubscriptionEntity>>
 
     @Query("SELECT * FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
-    abstract fun getSubscriptionFlowable(serviceId: Int, url: String): Flowable<List<SubscriptionEntity>>
+    abstract fun getSubscriptionFlow(serviceId: Int, url: String): Flow<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId")
-    abstract fun getSubscription(serviceId: Int, url: String): Maybe<SubscriptionEntity>
+    @Query("SELECT * FROM subscriptions WHERE url LIKE :url AND service_id = :serviceId LIMIT 1")
+    abstract suspend fun getSubscription(serviceId: Int, url: String): SubscriptionEntity?
 
     @Query("SELECT * FROM subscriptions WHERE url = :url AND service_id = :serviceId")
     abstract fun observeOne(serviceId: Int, url: String): Flow<SubscriptionEntity?>

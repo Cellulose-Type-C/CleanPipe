@@ -7,12 +7,9 @@ import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.reactive.asFlow
-import kotlinx.coroutines.rx3.await
-import kotlinx.coroutines.rx3.awaitSingle
-import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
@@ -91,7 +88,7 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         override val isEnabled: Boolean
             get() = prefs.getBoolean(context.getString(R.string.enable_watch_history_key), true)
 
-        override fun entries(): Flow<List<HistoryEntry>> = manager.streamStatistics.asFlow()
+        override fun entries(): Flow<List<HistoryEntry>> = manager.streamStatistics
             .map { statistics ->
                 statistics
                     .sortedByDescending { it.latestAccessDate }
@@ -105,12 +102,12 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
             .flowOn(Dispatchers.Default)
 
         override suspend fun remove(entry: HistoryEntry) {
-            manager.deleteStreamHistoryAndState(entry.video.localId).await()
+            manager.deleteStreamHistoryAndState(entry.video.localId)
         }
 
         override suspend fun clear() {
-            manager.deleteWholeStreamHistory().await()
-            manager.deleteCompleteStreamStateHistory().await()
+            manager.deleteWholeStreamHistory()
+            manager.deleteCompleteStreamStateHistory()
         }
     }
 
@@ -122,7 +119,6 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         private val lovedName: String get() = context.getString(org.cleanpipe.library.R.string.lb_loved_videos)
 
         override fun all(): Flow<List<PlaylistSummary>> = MergedPlaylistManager.getMergedOrderedPlaylists(local, remote)
-            .asFlow()
             .map { playlists ->
                 playlists.mapNotNull { playlist ->
                     when (playlist) {
@@ -144,12 +140,12 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
                 }
             }
 
-        override suspend fun watchLaterId(): Long = local.getOrCreatePlaylist(watchLaterName).awaitSingle()
+        override suspend fun watchLaterId(): Long = local.getOrCreatePlaylist(watchLaterName)
 
-        override fun summary(playlistId: Long): Flow<PlaylistSummary?> = local.playlists.asFlow()
+        override fun summary(playlistId: Long): Flow<PlaylistSummary?> = local.playlists
             .map { playlists -> playlists.firstOrNull { it.uid == playlistId }?.toSummary() }
 
-        override fun videos(playlistId: Long): Flow<List<VideoItem>> = local.getPlaylistStreams(playlistId).asFlow()
+        override fun videos(playlistId: Long): Flow<List<VideoItem>> = local.getPlaylistStreams(playlistId)
             .map { entries -> entries.map { it.toVideoItem() } }
             .flowOn(Dispatchers.Default)
 
@@ -159,11 +155,11 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         }
 
         override suspend fun rename(playlistId: Long, name: String) {
-            local.renamePlaylist(playlistId, name).awaitSingleOrNull()
+            local.renamePlaylist(playlistId, name)
         }
 
         override suspend fun delete(playlistId: Long) {
-            local.updatePlaylists(emptyList(), listOf(playlistId)).await()
+            local.updatePlaylists(emptyList(), listOf(playlistId))
         }
 
         override suspend fun remove(playlistId: Long, video: VideoItem) {
@@ -189,7 +185,7 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         override suspend fun setCover(playlistId: Long, video: VideoItem) {
             // Match by url, for the same staleness reason as remove().
             val entry = entries(playlistId).firstOrNull { it.streamEntity.url == video.url } ?: return
-            local.changePlaylistThumbnail(playlistId, entry.streamId, true).awaitSingleOrNull()
+            local.changePlaylistThumbnail(playlistId, entry.streamId, true)
         }
 
         override suspend fun shareLink(playlistId: Long): String = withContext(Dispatchers.Default) {
@@ -197,15 +193,15 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
         }
 
         override suspend fun removeBookmark(bookmarkId: Long) {
-            remote.deletePlaylist(bookmarkId).await()
+            remote.deletePlaylist(bookmarkId)
         }
 
-        private suspend fun entries(playlistId: Long): List<PlaylistStreamEntry> = local.getPlaylistStreams(playlistId).firstOrError().await()
+        private suspend fun entries(playlistId: Long): List<PlaylistStreamEntry> = local.getPlaylistStreams(playlistId).first()
 
         /** Rewrites the playlist with the entries that pass [keep], fixing its cover if needed. */
         private suspend fun keepOnly(playlistId: Long, keep: (PlaylistStreamEntry) -> Boolean) {
             val kept = entries(playlistId).filter(keep).map { it.streamId }
-            local.updateJoin(playlistId, kept).await()
+            local.updateJoin(playlistId, kept)
             withContext(Dispatchers.IO) {
                 // A cover the user didn't pick follows the playlist's videos, and so does a picked
                 // one whose video just left.
@@ -213,7 +209,7 @@ class AppLibraryHost(context: Context, override val videoActions: VideoActions) 
                     local.getPlaylistThumbnailStreamId(playlistId) in kept
                 if (!picked) {
                     val cover = local.getAutomaticPlaylistThumbnailStreamId(playlistId)
-                    local.changePlaylistThumbnail(playlistId, cover, false).blockingGet()
+                    local.changePlaylistThumbnail(playlistId, cover, false)
                 }
             }
         }

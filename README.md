@@ -11,7 +11,7 @@ CleanPipe is free, open-source software focused exclusively on YouTube. Core UI 
 > CleanPipe is an independent fork of [NewPipe](https://github.com/TeamNewPipe/NewPipe) and is not affiliated with NewPipe, Google, or YouTube.
 
 > [!IMPORTANT]
-> **Android requirement:** CleanPipe for Android requires **Android 10 or newer (API 29+)**. Devices running Android 9 or earlier are not supported.
+> **Android requirement:** CleanPipe for Android requires **Android 10 or newer (API 29+)**. Devices running Android 9 or earlier are not supported. Support for those devices is planned on CleanPipe-Lite.
 
 ## Features
 

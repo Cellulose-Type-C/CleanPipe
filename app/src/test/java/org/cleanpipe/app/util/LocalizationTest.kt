@@ -9,7 +9,7 @@ import org.junit.Test
 import org.ocpsoft.prettytime.PrettyTime
 
 class LocalizationTest {
-    @Test(expected = NullPointerException::class)
+    @Test(expected = UninitializedPropertyAccessException::class)
     fun `relativeTime() must fail without initializing pretty time`() {
         Localization.relativeTime(OffsetDateTime.of(2021, 1, 6, 0, 0, 0, 0, ZoneOffset.UTC))
     }

@@ -1,5 +1,7 @@
 package org.cleanpipe.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -9,8 +11,11 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -19,11 +24,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.ui.resources.Res
+import org.cleanpipe.ui.resources.inter_bold
+import org.cleanpipe.ui.resources.inter_medium
+import org.cleanpipe.ui.resources.inter_regular
+import org.cleanpipe.ui.resources.inter_semibold
 import org.cleanpipe.ui.resources.libron_bold
 import org.cleanpipe.ui.resources.libron_bold_italic
 import org.cleanpipe.ui.resources.libron_italic
 import org.cleanpipe.ui.resources.libron_regular
 import org.jetbrains.compose.resources.Font
+
+/** Inter UI weights shared across CleanPipe's Compose screens, chrome, titles, and controls. */
+val InterFontFamily: FontFamily
+    @Composable
+    get() = FontFamily(
+        Font(Res.font.inter_regular, FontWeight.Normal),
+        Font(Res.font.inter_medium, FontWeight.Medium),
+        Font(Res.font.inter_semibold, FontWeight.SemiBold),
+        Font(Res.font.inter_bold, FontWeight.Bold)
+    )
 
 /** Libron's four real weights and styles, shared by the app's Compose screens. */
 val LibronFontFamily: FontFamily
@@ -139,60 +158,81 @@ val YouTubeShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp)
 )
 
-/** YouTube's compact Roboto type scale. */
-val YouTubeTypography = Typography(
+/** Builds the compact type scale backed by [fontFamily]. */
+fun youTubeTypography(fontFamily: FontFamily = FontFamily.Default): Typography = Typography(
+    displayLarge = TextStyle(fontFamily = fontFamily, fontSize = 57.sp, lineHeight = 64.sp, fontWeight = FontWeight.Normal),
+    displayMedium = TextStyle(fontFamily = fontFamily, fontSize = 45.sp, lineHeight = 52.sp, fontWeight = FontWeight.Normal),
+    displaySmall = TextStyle(fontFamily = fontFamily, fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Normal),
+    headlineLarge = TextStyle(fontFamily = fontFamily, fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold),
+    headlineMedium = TextStyle(fontFamily = fontFamily, fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold),
     headlineSmall = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 20.sp,
         lineHeight = 26.sp,
         fontWeight = FontWeight.Medium
     ),
     titleMedium = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 16.sp,
         lineHeight = 22.sp,
         fontWeight = FontWeight.Medium
     ),
     titleSmall = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
     ),
     bodyLarge = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 16.sp,
         lineHeight = 24.sp,
         fontWeight = FontWeight.Normal
     ),
     bodyMedium = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Normal
     ),
     bodySmall = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         fontWeight = FontWeight.Normal
     ),
     labelLarge = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
     ),
     labelMedium = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         fontWeight = FontWeight.Medium
     ),
     labelSmall = TextStyle(
+        fontFamily = fontFamily,
         fontSize = 11.sp,
         lineHeight = 16.sp,
         fontWeight = FontWeight.Medium
     )
 )
+
+/** CleanPipe's Inter-backed UI typography scale. */
+@Composable
+fun cleanPipeTypography(): Typography = youTubeTypography(InterFontFamily)
+
+val YouTubeTypography: Typography = youTubeTypography()
 
 /** The current screen's colors. */
 val LocalUiColors = staticCompositionLocalOf { darkColors(DEFAULT_ACCENT) }
@@ -234,11 +274,12 @@ fun UiScreenTheme(theme: UiTheme, accent: Color, content: @Composable () -> Unit
             surfaceContainerHigh = colors.sheet
         )
     }
+    val typography = cleanPipeTypography()
     CompositionLocalProvider(LocalUiColors provides colors) {
         MaterialTheme(
             colorScheme = scheme,
             shapes = YouTubeShapes,
-            typography = YouTubeTypography,
+            typography = typography,
             content = content
         )
     }

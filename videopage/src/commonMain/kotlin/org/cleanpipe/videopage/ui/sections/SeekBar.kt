@@ -110,7 +110,9 @@ internal fun SeekBar(
         if (dragging || alwaysShowThumb) {
             val thumbRadius = if (dragging) 8.dp.toPx() else 6.dp.toPx()
             val centerY = top + barHeight / 2
-            drawCircle(accent, thumbRadius, Offset((size.width * played).coerceIn(thumbRadius, size.width - thumbRadius), centerY))
+            val minThumbX = thumbRadius.coerceAtMost(size.width / 2f)
+            val maxThumbX = (size.width - thumbRadius).coerceAtLeast(minThumbX)
+            drawCircle(accent, thumbRadius, Offset((size.width * played).coerceIn(minThumbX, maxThumbX), centerY))
         }
     }
 }

@@ -6,9 +6,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import io.reactivex.rxjava3.core.Completable
-import io.reactivex.rxjava3.core.Flowable
 import java.time.OffsetDateTime
+import kotlinx.coroutines.flow.Flow
 import org.cleanpipe.app.database.BasicDAO
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.database.stream.model.StreamEntity.Companion.STREAM_ID
@@ -18,22 +17,22 @@ import org.cleanpipe.extractor.stream.StreamType
 @Dao
 abstract class StreamDAO : BasicDAO<StreamEntity> {
     @Query("SELECT * FROM streams")
-    abstract override fun getAll(): Flowable<List<StreamEntity>>
+    abstract override fun getAll(): Flow<List<StreamEntity>>
 
     @Query("DELETE FROM streams")
     abstract override fun deleteAll(): Int
 
     @Query("SELECT * FROM streams WHERE service_id = :serviceId")
-    abstract override fun listByService(serviceId: Int): Flowable<List<StreamEntity>>
+    abstract override fun listByService(serviceId: Int): Flow<List<StreamEntity>>
 
     @Query("SELECT * FROM streams WHERE url = :url AND service_id = :serviceId")
-    abstract fun getStream(serviceId: Long, url: String): Flowable<List<StreamEntity>>
+    abstract fun getStream(serviceId: Long, url: String): Flow<List<StreamEntity>>
 
     @Query("SELECT * FROM streams WHERE url = :url AND service_id = :serviceId LIMIT 1")
     abstract suspend fun findOne(serviceId: Int, url: String): StreamEntity?
 
     @Query("UPDATE streams SET uploader_url = :uploaderUrl WHERE url = :url AND service_id = :serviceId")
-    abstract fun setUploaderUrl(serviceId: Long, url: String, uploaderUrl: String): Completable
+    abstract suspend fun setUploaderUrl(serviceId: Long, url: String, uploaderUrl: String)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     internal abstract fun silentInsertInternal(stream: StreamEntity): Long

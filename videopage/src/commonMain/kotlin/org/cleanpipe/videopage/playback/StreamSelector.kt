@@ -55,7 +55,8 @@ internal object StreamSelector {
     fun select(
         info: StreamInfo,
         preferences: SelectionPreferences,
-        requestedQuality: String? = null
+        requestedQuality: String? = null,
+        audioOnly: Boolean = false
     ): PlaybackPlan {
         val subtitles = selectSubtitles(info.subtitles)
 
@@ -73,8 +74,13 @@ internal object StreamSelector {
         val qualities = sortedVideoStreams(info, preferences)
             .map { QualityOption(it.resolution, it) }
         val chosen = requestedQuality?.let { label -> qualities.firstOrNull { it.label == label } }
-        val video = chosen?.stream ?: defaultVideo(qualities, preferences)
-        val audio = bestAudio(info.audioStreams, info.serviceId)
+        val dedicatedAudio = bestAudio(info.audioStreams, info.serviceId)
+        val video = when {
+            audioOnly && dedicatedAudio != null -> null
+            audioOnly -> qualities.lastOrNull { !it.stream.isVideoOnly }?.stream ?: defaultVideo(qualities, preferences)
+            else -> chosen?.stream ?: defaultVideo(qualities, preferences)
+        }
+        val audio = dedicatedAudio
             ?.takeIf { video == null || video.isVideoOnly }
 
         return PlaybackPlan(
@@ -84,7 +90,7 @@ internal object StreamSelector {
             subtitles = subtitles,
             qualities = qualities,
             selectedQuality = video?.resolution,
-            qualityChosenByUser = chosen != null,
+            qualityChosenByUser = chosen != null && !audioOnly,
             live = null
         )
     }

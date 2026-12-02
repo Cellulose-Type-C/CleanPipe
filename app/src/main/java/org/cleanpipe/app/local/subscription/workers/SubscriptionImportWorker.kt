@@ -25,9 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.chunked
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.rx3.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -88,7 +88,7 @@ class SubscriptionImportWorker(
                                 subscription.serviceId,
                                 subscription.url,
                                 true
-                            ).await()
+                            )
                         }.mapCatching { channelInfo ->
                             val channelTab = when {
                                 channelInfo.tabs.isNotEmpty() -> {
@@ -96,7 +96,7 @@ class SubscriptionImportWorker(
                                         subscription.serviceId,
                                         channelInfo.tabs[0],
                                         true
-                                    ).await()
+                                    )
                                 }
 
                                 else -> {
@@ -151,7 +151,7 @@ class SubscriptionImportWorker(
 
                 is SubscriptionImportInput.InputStreamMode ->
                     StoredFileHelper(context, input.url.toUri(), DEFAULT_MIME).let { fileHelper ->
-                        SharpInputStream(fileHelper.getStream()).use { stream ->
+                        SharpInputStream(fileHelper.stream).use { stream ->
                             val contentType = getInputStreamContentType(fileHelper)
 
                             NewPipe.getService(input.serviceId).subscriptionExtractor
@@ -179,15 +179,15 @@ class SubscriptionImportWorker(
         val database = NewPipeDatabase.getInstance(context)
         val groupTable = database.feedGroupDAO()
         val subscriptionTable = database.subscriptionDAO()
-        val existing = groupTable.getAll().blockingFirst()
+        val existing = groupTable.getAll().first()
         for (item in groupsToRestore) {
             val ids = item.channels.mapNotNull { channel ->
-                subscriptionTable.getSubscription(channel.serviceId, channel.url).blockingGet()?.uid
+                subscriptionTable.getSubscription(channel.serviceId, channel.url)?.uid
             }
             if (ids.isEmpty()) continue
             val sameName = existing.firstOrNull { it.name == item.name }
             if (sameName != null) {
-                val members = groupTable.getSubscriptionIdsFor(sameName.uid).blockingFirst() + ids
+                val members = groupTable.getSubscriptionIdsFor(sameName.uid).first() + ids
                 groupTable.updateSubscriptionsForGroup(sameName.uid, members.distinct())
             } else {
                 val groupId = groupTable.insert(FeedGroupEntity(0, item.name, FeedGroupIcon.ALL))
@@ -245,12 +245,12 @@ class SubscriptionImportWorker(
         const val WORK_NAME = "SubscriptionImportWorker"
 
         internal fun getInputStreamContentType(fileHelper: StoredFileHelper): String {
-            val contentType = fileHelper.getType()
+            val contentType = fileHelper.type
             if (!contentType.isNullOrEmpty() && contentType != DEFAULT_MIME) {
                 return contentType
             }
 
-            val fileName = fileHelper.getName() ?: return DEFAULT_MIME
+            val fileName = fileHelper.name ?: return DEFAULT_MIME
             val pointIndex = fileName.lastIndexOf('.')
             return when {
                 pointIndex == -1 || pointIndex >= fileName.length - 1 -> DEFAULT_MIME

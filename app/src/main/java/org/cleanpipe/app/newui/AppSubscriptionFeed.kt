@@ -14,11 +14,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.reactive.asFlow
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
 import org.cleanpipe.app.database.feed.model.FeedGroupEntity
@@ -47,9 +47,9 @@ class AppSubscriptionFeed(context: Context) : SubscriptionFeed {
         // (and whenever the channels change), not on every step of the progress.
         var videos: List<VideoItem>? = null
         val inputs = combine(
-            FeedEventManager.events().asFlow(),
-            feedDatabase.oldestSubscriptionUpdate(FeedGroupEntity.GROUP_ALL_ID).asFlow().map { it.firstOrNull() },
-            subscriptions.rowCount().asFlow().distinctUntilChanged()
+            FeedEventManager.events(),
+            feedDatabase.oldestSubscriptionUpdate(FeedGroupEntity.GROUP_ALL_ID).map { it.firstOrNull() },
+            subscriptions.rowCount().distinctUntilChanged()
         ) { event, oldestUpdate, channelCount -> Triple(event, oldestUpdate, channelCount) }
         var lastChannelCount = -1L
         emitAll(
@@ -91,11 +91,11 @@ class AppSubscriptionFeed(context: Context) : SubscriptionFeed {
     }
 
     /** Whether a channel was never checked, or the oldest check is past the update interval. */
-    private fun isStale(): Boolean {
-        if (subscriptions.rowCount().blockingFirst(0L) == 0L) return false
-        if (feedDatabase.notLoadedCount().blockingFirst(0L) > 0) return true
+    private suspend fun isStale(): Boolean {
+        if ((subscriptions.rowCount().firstOrNull() ?: 0L) == 0L) return false
+        if ((feedDatabase.notLoadedCount().firstOrNull() ?: 0L) > 0) return true
         val oldest = feedDatabase.oldestSubscriptionUpdate(FeedGroupEntity.GROUP_ALL_ID)
-            .blockingFirst(emptyList()).firstOrNull() ?: return true
+            .firstOrNull().orEmpty().firstOrNull() ?: return true
         val intervalSeconds = prefs.getStringSafe(
             app.getString(R.string.feed_update_threshold_key),
             app.getString(R.string.feed_update_threshold_default_value)
@@ -103,14 +103,14 @@ class AppSubscriptionFeed(context: Context) : SubscriptionFeed {
         return oldest.isBefore(OffsetDateTime.now(ZoneOffset.UTC).minusSeconds(intervalSeconds))
     }
 
-    /** The stored videos, newest first, honoring the feed's "show watched" settings. Blocking. */
-    private fun loadVideos(): List<VideoItem> {
+    /** The stored videos, newest first, honoring the feed's "show watched" settings. */
+    private suspend fun loadVideos(): List<VideoItem> {
         val streams = feedDatabase.getStreams(
             FeedGroupEntity.GROUP_ALL_ID,
             prefs.getBoolean(app.getString(R.string.feed_show_watched_items_key), true),
             prefs.getBoolean(app.getString(R.string.feed_show_partially_watched_items_key), true),
             prefs.getBoolean(app.getString(R.string.feed_show_future_items_key), true)
-        ).blockingGet(emptyList())
+        )
         val avatars = feedDatabase.subscriptionAvatarUrls()
         return streams.map { entry ->
             val stream = entry.stream

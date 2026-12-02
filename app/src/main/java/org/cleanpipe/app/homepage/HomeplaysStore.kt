@@ -71,6 +71,7 @@ class HomeplaysStore(context: Context) {
 
     /** Saves the choices and enables Homeplays; the old setting is left as it was. */
     fun save(settings: HomeplaysSettings) {
+        val previousSelections = prefs.getString(selectionsKey, null)
         val selections = selectionsToJson(settings.selections)
         prefs.edit {
             putBoolean(enabledKey, settings.enabled)
@@ -79,7 +80,7 @@ class HomeplaysStore(context: Context) {
             putBoolean(legacyNoticeKey, true)
         }
         // A saved feed only belongs to the choices which produced it.
-        if (prefs.getString(selectionsKey, null) != selections) {
+        if (previousSelections != selections) {
             cachePrefs.edit { remove(cacheKey) }
         }
     }

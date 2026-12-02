@@ -4,13 +4,20 @@ import android.content.Context
 import android.util.Log
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.cleanpipe.app.R
-import org.cleanpipe.app.info_list.dialog.StreamDialogDefaultEntry
+import org.cleanpipe.app.core.playback.queue.SinglePlayQueue
+import org.cleanpipe.app.database.stream.model.StreamEntity
+import org.cleanpipe.app.download.DownloadDialogLauncher
+import org.cleanpipe.app.local.dialog.AddToPlaylistSheet
 import org.cleanpipe.app.local.history.HistoryRecordManager
-import org.cleanpipe.app.player.playqueue.SinglePlayQueue
 import org.cleanpipe.app.util.NavigationHelper
-import org.cleanpipe.app.util.PlayModeHelper
+import org.cleanpipe.app.util.enqueueInPlayMode
 import org.cleanpipe.app.util.external_communication.ShareUtils
+import org.cleanpipe.app.util.play
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.VideoItem
 import org.cleanpipe.videopage.VideoPage
@@ -22,6 +29,7 @@ import org.cleanpipe.videopage.VideoPage
 class AppVideoActions(context: Context) : VideoActions {
     private val app = context.applicationContext
     private val history by lazy { HistoryRecordManager(app) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun open(context: Context, video: VideoItem) {
         VideoPage.open(context, video.toVideoRequest())
@@ -40,11 +48,12 @@ class AppVideoActions(context: Context) : VideoActions {
     }
 
     override fun playInPopup(fragment: Fragment, video: VideoItem) {
-        StreamDialogDefaultEntry.START_HERE_ON_POPUP.action.onClick(fragment, video.toStreamInfoItem())
+        val context = fragment.activity ?: fragment.requireContext()
+        org.cleanpipe.videopage.VideoPopup.openQueue(context, listOf(video.toVideoRequest()), 0)
     }
 
     override fun addToQueue(context: Context, video: VideoItem) {
-        val message = if (PlayModeHelper.enqueue(context, SinglePlayQueue(video.toStreamInfoItem()))) {
+        val message = if (SinglePlayQueue(video.toStreamInfoItem()).enqueueInPlayMode(context)) {
             R.string.play_mode_added_to_queue
         } else {
             R.string.play_mode_queue_unavailable
@@ -53,11 +62,11 @@ class AppVideoActions(context: Context) : VideoActions {
     }
 
     override fun saveToPlaylist(fragment: Fragment, video: VideoItem) {
-        StreamDialogDefaultEntry.APPEND_PLAYLIST.action.onClick(fragment, video.toStreamInfoItem())
+        AddToPlaylistSheet.show(fragment, listOf(StreamEntity(video.toStreamInfoItem())))
     }
 
     override fun download(fragment: Fragment, video: VideoItem) {
-        StreamDialogDefaultEntry.DOWNLOAD.action.onClick(fragment, video.toStreamInfoItem())
+        DownloadDialogLauncher.show(fragment.requireActivity(), video.serviceId, video.url)
     }
 
     override fun openInBrowser(context: Context, video: VideoItem) {
@@ -65,13 +74,23 @@ class AppVideoActions(context: Context) : VideoActions {
     }
 
     override fun markAsWatched(context: Context, video: VideoItem) {
-        // Completes on its own; the lists update from the database.
-        history.markAsWatched(video.toStreamInfoItem())
-            .subscribe({}, { Log.e(TAG, "Could not mark ${video.url} as watched", it) })
+        scope.launch {
+            runCatching { history.markAsWatched(video.toStreamInfoItem()) }
+                .onFailure { Log.e(TAG, "Could not mark ${video.url} as watched", it) }
+        }
     }
 
     override fun openChannel(fragment: Fragment, video: VideoItem) {
-        StreamDialogDefaultEntry.SHOW_CHANNEL_DETAILS.action.onClick(fragment, video.toStreamInfoItem())
+        val item = video.toStreamInfoItem()
+        val uploaderUrl = item.uploaderUrl
+        if (!uploaderUrl.isNullOrEmpty()) {
+            NavigationHelper.openChannelFragmentUsingIntent(
+                fragment.requireActivity(),
+                video.serviceId,
+                uploaderUrl,
+                item.uploaderName.orEmpty()
+            )
+        }
     }
 
     private companion object {

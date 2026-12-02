@@ -9,7 +9,7 @@ package org.cleanpipe.app.database.history.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.RewriteQueriesToDropUnusedColumns
-import io.reactivex.rxjava3.core.Flowable
+import kotlinx.coroutines.flow.Flow
 import org.cleanpipe.app.database.BasicDAO
 import org.cleanpipe.app.database.history.model.StreamHistoryEntity
 import org.cleanpipe.app.database.history.model.StreamHistoryEntry
@@ -19,20 +19,20 @@ import org.cleanpipe.app.database.stream.StreamStatisticsEntry
 abstract class StreamHistoryDAO : BasicDAO<StreamHistoryEntity> {
 
     @Query("SELECT * FROM stream_history")
-    abstract override fun getAll(): Flowable<List<StreamHistoryEntity>>
+    abstract override fun getAll(): Flow<List<StreamHistoryEntity>>
 
     @Query("DELETE FROM stream_history")
     abstract override fun deleteAll(): Int
 
-    override fun listByService(serviceId: Int): Flowable<List<StreamHistoryEntity>> {
+    override fun listByService(serviceId: Int): Flow<List<StreamHistoryEntity>> {
         throw UnsupportedOperationException()
     }
 
     @get:Query("SELECT * FROM streams INNER JOIN stream_history ON uid = stream_id ORDER BY access_date DESC")
-    abstract val history: Flowable<MutableList<StreamHistoryEntry>>
+    abstract val history: Flow<List<StreamHistoryEntry>>
 
     @get:Query("SELECT * FROM streams INNER JOIN stream_history ON uid = stream_id ORDER BY uid ASC")
-    abstract val historySortedById: Flowable<MutableList<StreamHistoryEntry>>
+    abstract val historySortedById: Flow<List<StreamHistoryEntry>>
 
     @Query("SELECT * FROM stream_history WHERE stream_id = :streamId ORDER BY access_date DESC LIMIT 1")
     abstract fun getLatestEntry(streamId: Long): StreamHistoryEntity?
@@ -57,7 +57,7 @@ abstract class StreamHistoryDAO : BasicDAO<StreamHistoryEntity> {
         ON uid = stream_id_alias
         """
     )
-    abstract fun getStatistics(): Flowable<MutableList<StreamStatisticsEntry>>
+    abstract fun getStatistics(): Flow<List<StreamStatisticsEntry>>
 
     // Select the latest Play Mode listen timestamp and watch count for streams opened in Play Mode
     @RewriteQueriesToDropUnusedColumns
@@ -77,5 +77,5 @@ abstract class StreamHistoryDAO : BasicDAO<StreamHistoryEntity> {
         ON uid = stream_id_alias
         """
     )
-    abstract fun getPlayModeStatistics(): Flowable<MutableList<StreamStatisticsEntry>>
+    abstract fun getPlayModeStatistics(): Flow<List<StreamStatisticsEntry>>
 }

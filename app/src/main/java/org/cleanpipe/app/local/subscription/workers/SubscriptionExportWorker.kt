@@ -17,7 +17,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.reactive.awaitFirst
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
@@ -35,13 +35,13 @@ class SubscriptionExportWorker(
         return try {
             val uri = inputData.getString(EXPORT_PATH)!!.toUri()
             val database = NewPipeDatabase.getInstance(applicationContext)
-            val entities = database.subscriptionDAO().getAll().awaitFirst()
+            val entities = database.subscriptionDAO().getAll().first()
             val subscriptions = entities.map { SubscriptionItem(it.serviceId, it.url ?: "", it.name ?: "") }
 
             val channelsById = entities.associateBy { it.uid }
             val groupTable = database.feedGroupDAO()
-            val groups = groupTable.getAll().awaitFirst().map { group ->
-                val members = groupTable.getSubscriptionIdsFor(group.uid).awaitFirst().mapNotNull { id ->
+            val groups = groupTable.getAll().first().map { group ->
+                val members = groupTable.getSubscriptionIdsFor(group.uid).first().mapNotNull { id ->
                     channelsById[id]?.let { channel -> channel.url?.let { url -> GroupChannel(channel.serviceId, url) } }
                 }
                 GroupItem(group.name, members)

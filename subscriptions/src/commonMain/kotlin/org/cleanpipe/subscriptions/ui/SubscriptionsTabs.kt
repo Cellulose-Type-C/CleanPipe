@@ -109,6 +109,7 @@ import org.cleanpipe.ui.shareText
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -324,7 +325,7 @@ internal fun GroupContent(
     onToggle: (Channel) -> Unit
 ) {
     val colors = LocalUiColors.current
-    Column(Modifier.fillMaxSize().background(colors.page).imePadding()) {
+    Column(Modifier.fillMaxSize().colorfulSmokeBackground(colors.page, colors.isDark).imePadding()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp)
@@ -465,7 +466,7 @@ internal fun ImportTabContent(
     val following by viewModel.following.collectAsStateWithLifecycle()
     var askLink by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(colors.page)) {
+    Column(Modifier.fillMaxSize().colorfulSmokeBackground(colors.page, colors.isDark)) {
         ScreenTopBar(stringResource(Res.string.sb_import_title), onBack = onBack)
         if (following) ProgressLine(null)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 16.dp)) {

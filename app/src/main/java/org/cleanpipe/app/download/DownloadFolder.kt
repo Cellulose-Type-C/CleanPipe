@@ -8,7 +8,6 @@ import androidx.preference.PreferenceManager
 import java.io.IOException
 import org.cleanpipe.app.R
 import org.cleanpipe.app.streams.io.StoredDirectoryHelper
-import us.shandian.giga.service.DownloadManager
 
 /**
  * The folder that downloads are saved in. It is chosen once and kept: the settings keys are the
@@ -17,7 +16,7 @@ import us.shandian.giga.service.DownloadManager
 object DownloadFolder {
     private fun key(context: Context, audio: Boolean) = context.getString(if (audio) R.string.download_path_audio_key else R.string.download_path_video_key)
 
-    private fun tag(audio: Boolean) = if (audio) DownloadManager.TAG_AUDIO else DownloadManager.TAG_VIDEO
+    private fun tag(audio: Boolean) = if (audio) DownloadCoordinator.TAG_AUDIO else DownloadCoordinator.TAG_VIDEO
 
     /** The intent that asks for the folder. */
     @JvmStatic

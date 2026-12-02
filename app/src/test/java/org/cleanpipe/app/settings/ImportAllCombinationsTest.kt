@@ -8,11 +8,11 @@ import kotlin.io.path.exists
 import kotlin.io.path.fileSize
 import org.cleanpipe.app.settings.export.BackupFileLocator
 import org.cleanpipe.app.settings.export.ImportExportManager
+import org.cleanpipe.app.streams.io.FileStream
 import org.cleanpipe.app.streams.io.StoredFileHelper
 import org.junit.Assert
 import org.junit.Test
 import org.mockito.Mockito
-import us.shandian.giga.io.FileStream
 
 class ImportAllCombinationsTest {
 

@@ -37,6 +37,7 @@ kotlin {
         androidResources {
             enable = true
         }
+        withHostTest {}
     }
 
     jvm()
@@ -59,6 +60,9 @@ kotlin {
             implementation(libs.androidx.core)
             implementation(libs.androidx.fragment)
             implementation(libs.kotlinx.coroutines.android)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test.core)
         }
     }
 }

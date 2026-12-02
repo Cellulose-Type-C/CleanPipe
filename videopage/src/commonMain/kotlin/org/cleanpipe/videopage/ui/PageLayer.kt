@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -49,8 +52,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.cleanpipe.ui.platform.rememberPlatformContext
+import org.cleanpipe.ui.theme.ColorfulMode
+import org.cleanpipe.ui.theme.rememberVideoPalette
 import org.jetbrains.compose.resources.stringResource
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_bot_check
@@ -99,7 +105,8 @@ internal fun PageLayer(
     landscapeIsFullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
     onLayerChanged: (Float, Boolean) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    miniBottomShiftPx: () -> Float = { 0f }
 ) {
     val colors = LocalPageColors.current
     val context = rememberPlatformContext()
@@ -111,9 +118,11 @@ internal fun PageLayer(
     val mode = modeState.value
     val show by PageController.show.collectAsState()
     val fullscreenRequested by PageController.fullscreenRequested.collectAsState()
+    val inPictureInPicture by PageController.pictureInPicture.collectAsState()
 
     val expansion = remember { Animatable(if (mode == PageMode.EXPANDED) 1f else 0f) }
     val dismissOffset = remember { Animatable(0f) }
+    var dismissJob by remember { mutableStateOf<Job?>(null) }
 
     fun animateTo(target: PageMode, fractionVelocity: Float = 0f) {
         scope.launch {
@@ -130,6 +139,11 @@ internal fun PageLayer(
     }
 
     fun settle(target: PageMode, fractionVelocity: Float = 0f) {
+        if (target == PageMode.EXPANDED) {
+            dismissJob?.cancel()
+            dismissJob = null
+            scope.launch { dismissOffset.snapTo(0f) }
+        }
         PageController.settle(target)
         // The controller closes the page instead of minimizing it while Play mode has the sound.
         animateTo(PageController.mode.value, fractionVelocity)
@@ -162,7 +176,8 @@ internal fun PageLayer(
             .collect { (fraction, shown) -> reportChange(fraction, shown) }
     }
 
-    val isFullscreen = mode == PageMode.EXPANDED && (landscapeIsFullscreen || fullscreenRequested)
+    val isFullscreen = (mode != PageMode.HIDDEN && inPictureInPicture) ||
+        (mode == PageMode.EXPANDED && (landscapeIsFullscreen || fullscreenRequested))
     PageBackHandler(BackPriority.FULLSCREEN, enabled = isFullscreen) { onToggleFullscreen() }
     PageBackHandler(BackPriority.MINIMIZE, enabled = mode == PageMode.EXPANDED && !isFullscreen) {
         settle(PageMode.MINI)
@@ -177,6 +192,19 @@ internal fun PageLayer(
     val failure by viewModel.playbackFailure.collectAsStateWithLifecycle()
     val captionsEnabled by viewModel.captionsEnabled.collectAsStateWithLifecycle()
     val info = (details as? DetailsState.Loaded)?.info
+    val thumbUrl = Images.small(info?.thumbnails) ?: Images.best(info?.thumbnails) ?: request?.thumbnailUrl
+    val seed = request?.url ?: request?.title
+    val videoPalette = rememberVideoPalette(thumbUrl, seed)
+    LaunchedEffect(mode, thumbUrl, seed, videoPalette) {
+        if (mode != PageMode.HIDDEN && seed != null) {
+            ColorfulMode.setActiveMedia(thumbUrl, videoPalette, seed, ColorfulMode.MediaSource.VIDEO_PAGE)
+        } else {
+            ColorfulMode.clearActiveMedia(ColorfulMode.MediaSource.VIDEO_PAGE)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { ColorfulMode.clearActiveMedia(ColorfulMode.MediaSource.VIDEO_PAGE) }
+    }
     // The engine may still be busy with another video while this one loads.
     val plan = nowPlaying?.takeIf { it.request.url == request?.url }?.plan
     val activePlayer = player.takeIf { plan != null }
@@ -187,7 +215,10 @@ internal fun PageLayer(
 
     if (mode == PageMode.HIDDEN) return
 
-    val seekTo: (Long) -> Unit = { position -> activePlayer?.seekTo(position) }
+    val seekTo: (Long) -> Unit = { position ->
+        val current = activePlayer
+        if (current != null) current.seekTo(position) else viewModel.playIfIdle(position)
+    }
     val playPause: () -> Unit = {
         val current = activePlayer
         when {
@@ -202,6 +233,7 @@ internal fun PageLayer(
     }
     // YouTube sometimes asks for proof that the request is not from a bot, mostly of VPN addresses
     val detailsError = (details as? DetailsState.Failed)?.error
+        ?: failure?.takeIf { it.request.url == request?.url }?.error
     val botCheck = detailsError
         ?.let { error -> generateSequence(error) { it.cause }.any { it is SignInConfirmNotBotException } } == true
     val recaptchaError = detailsError
@@ -267,7 +299,11 @@ internal fun PageLayer(
 
         // Read only inside layout/draw lambdas.
         fun fraction() = if (isFullscreen) 1f else expansion.value
-        fun videoRect() = lerp(geometry.miniVideo, geometry.fullPlayer, fraction()).translate(dismissOffset.value, 0f)
+        fun miniShift(f: Float) = miniBottomShiftPx() * (1f - f)
+        fun videoRect(): Rect {
+            val f = fraction()
+            return lerp(geometry.miniVideo, geometry.fullPlayer, f).translate(dismissOffset.value, miniShift(f))
+        }
 
         // A few switches flip once per transition, so recomposing on them is cheap.
         val compactVideo by remember(isFullscreen) { derivedStateOf { !isFullscreen && expansion.value < 0.5f } }
@@ -280,8 +316,9 @@ internal fun PageLayer(
                 .drawBehind {
                     val f = fraction()
                     val dx = dismissOffset.value
+                    val dy = miniShift(f)
                     if (f > 0.001f) drawRect(Color.Black.copy(alpha = 0.6f * f))
-                    val surface = lerp(geometry.card, geometry.screen, f).translate(dx, 0f)
+                    val surface = lerp(geometry.card, geometry.screen, f).translate(dx, dy)
                     val radius = miniRadius * (1f - f)
                     val fade = 1f - abs(dx) / width * 0.6f
                     val shadow = (1f - f * 2f).coerceIn(0f, 1f)
@@ -328,33 +365,31 @@ internal fun PageLayer(
             Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } })
         }
 
-        // Below the video: the strip, details, comments and Up next. Kept alive while minimized
-        // (moved off screen) so opening the page never has to build it mid-animation.
-        if (!isFullscreen) {
-            PageBody(
-                viewModel = viewModel,
-                actions = actions,
-                playerState = playerState,
-                activePlayer = activePlayer,
-                waitsForPlay = waitsForPlay,
-                title = title,
-                onPlayPause = playPause,
-                onSeekTo = seekTo,
-                onToggleFullscreen = onToggleFullscreen,
-                expanded = mode == PageMode.EXPANDED,
-                modifier = Modifier
-                    .offset {
-                        val f = fraction()
-                        IntOffset(0, if (f < 0.01f) height.roundToInt() else videoRect().bottom.roundToInt())
-                    }
-                    .size(with(density) { width.toDp() }, with(density) { (height - geometry.fullPlayer.bottom).toDp() })
-                    .graphicsLayer {
-                        alpha = ((fraction() - 0.55f) / 0.45f).coerceIn(0f, 1f)
-                        // Fading the whole page through an offscreen buffer is slow on weak GPUs.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                    }
-            )
-        }
+        // Below the video: the strip, details, comments and Up next. Kept alive across minimize
+        // and fullscreen transitions so comments/description sheets and scroll state survive.
+        PageBody(
+            viewModel = viewModel,
+            actions = actions,
+            playerState = playerState,
+            activePlayer = activePlayer,
+            waitsForPlay = waitsForPlay,
+            title = title,
+            onPlayPause = playPause,
+            onSeekTo = seekTo,
+            onToggleFullscreen = onToggleFullscreen,
+            expanded = mode == PageMode.EXPANDED && !isFullscreen,
+            modifier = Modifier
+                .offset {
+                    val f = fraction()
+                    IntOffset(0, if (isFullscreen || f < 0.01f) height.roundToInt() else videoRect().bottom.roundToInt())
+                }
+                .size(with(density) { width.toDp() }, with(density) { (height - geometry.fullPlayer.bottom).toDp() })
+                .graphicsLayer {
+                    alpha = if (isFullscreen) 0f else ((fraction() - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                    // Fading the whole page through an offscreen buffer is slow on weak GPUs.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
+        )
 
         // The video: laid out once at full size, then scaled and moved as a whole. Scaling a
         // texture is smooth; resizing a video surface every frame is what made it stutter.
@@ -432,13 +467,13 @@ internal fun PageLayer(
                     onPlayPause = playPause,
                     onSeekTo = seekTo,
                     modifier = Modifier.fillMaxSize(),
-                    compact = compactVideo
+                    compact = compactVideo || inPictureInPicture
                 )
             }
         }
 
         // The mini player's text and buttons, and its gestures (tap, drag up, swipe away).
-        if (mode == PageMode.MINI || showMiniBar) {
+        if (!inPictureInPicture && (mode == PageMode.MINI || showMiniBar)) {
             MiniPlayerBar(
                 state = playerState,
                 seekStepMs = preferences.seekStepMs,
@@ -452,11 +487,9 @@ internal fun PageLayer(
                 onClose = onDismiss,
                 modifier = Modifier
                     .place(geometry.card)
-                    .offset { IntOffset(dismissOffset.value.roundToInt(), 0) }
-                    .clip(RoundedCornerShape(MINI_RADIUS))
-                    .graphicsLayer {
-                        alpha = ((0.3f - fraction()) / 0.3f).coerceIn(0f, 1f) * (1f - abs(dismissOffset.value) / width * 0.8f)
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    .offset {
+                        val f = fraction()
+                        IntOffset(0, miniShift(f).roundToInt())
                     }
                     .pointerInput(travel, width) {
                         pageDragGestures(
@@ -464,10 +497,14 @@ internal fun PageLayer(
                             // Read live: this block outlives recompositions.
                             onStart = { _, _ -> modeState.value == PageMode.MINI },
                             onDrag = { axis, delta ->
-                                scope.launch {
-                                    if (axis == Axis.VERTICAL) {
+                                if (axis == Axis.VERTICAL) {
+                                    scope.launch {
                                         expansion.snapTo((expansion.value - delta / travel).coerceIn(0f, 1f))
-                                    } else {
+                                    }
+                                } else {
+                                    dismissJob?.cancel()
+                                    dismissJob = null
+                                    scope.launch {
                                         dismissOffset.snapTo(dismissOffset.value + delta)
                                     }
                                 }
@@ -478,7 +515,8 @@ internal fun PageLayer(
                                     settle(if (expand) PageMode.EXPANDED else PageMode.MINI, -velocity / travel)
                                 } else {
                                     val offset = dismissOffset.value
-                                    scope.launch {
+                                    dismissJob?.cancel()
+                                    dismissJob = scope.launch {
                                         if (abs(offset) > width * 0.4f || abs(velocity) > FLING_VELOCITY * 1.5f) {
                                             val direction = if (offset + velocity * 0.1f >= 0) 1f else -1f
                                             dismissOffset.animateTo(direction * width, initialVelocity = velocity)
@@ -492,6 +530,12 @@ internal fun PageLayer(
                             }
                         )
                     }
+                    .graphicsLayer {
+                        translationX = dismissOffset.value
+                        alpha = ((0.3f - fraction()) / 0.3f).coerceIn(0f, 1f) * (1f - abs(dismissOffset.value) / width * 0.8f)
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .clip(RoundedCornerShape(MINI_RADIUS))
             )
         }
     }

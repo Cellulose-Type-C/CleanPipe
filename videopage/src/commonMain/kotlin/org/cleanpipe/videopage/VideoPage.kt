@@ -108,6 +108,9 @@ internal object VideoPageShared {
 interface PageLayer {
     /** Lets the page react to Back (close a panel, leave fullscreen, minimize). */
     fun handleBack(): Boolean
+
+    /** Shifts the floating mini player downward in pixels when bottom chrome hides. */
+    fun setMiniBottomOffsetPx(offsetPx: Float) {}
 }
 
 fun interface LayerListener {

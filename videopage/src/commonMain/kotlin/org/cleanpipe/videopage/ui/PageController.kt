@@ -41,9 +41,7 @@ internal object PageController {
      * the popup) and the page plays nothing, minimizing closes the page instead.
      */
     fun settle(mode: PageMode) {
-        if (mode == PageMode.MINI && !PlaybackEngine.isInUse &&
-            VideoPage.host.isBackgroundPlaybackActive()
-        ) {
+        if (mode == PageMode.MINI && VideoPage.host.isBackgroundPlaybackActive()) {
             close()
             return
         }
@@ -64,12 +62,40 @@ internal object PageController {
     /** Hides the page until the next [show]. It does not stop playback, see [VideoPage.close]. */
     fun close() {
         fullscreenRequested.value = false
+        // A fullscreen handoff from the popup that never reaches a live layer must not linger and
+        // force an unrelated video fullscreen the next time a layer starts.
+        pendingFullscreenFromPopup = false
         closeListeners.toList().forEach { it() }
         _mode.value = PageMode.HIDDEN
     }
 
     /** Fullscreen asked for with the button (landscape counts as fullscreen on its own). */
     val fullscreenRequested = MutableStateFlow(false)
+
+    /** Set when expanding from the floating popup so the video page opens directly in fullscreen. */
+    @Volatile
+    var pendingFullscreenFromPopup = false
+
+    private val expandFullscreenListeners = mutableListOf<() -> Unit>()
+
+    fun addExpandFullscreenListener(listener: () -> Unit) {
+        expandFullscreenListeners += listener
+    }
+
+    fun removeExpandFullscreenListener(listener: () -> Unit) {
+        expandFullscreenListeners -= listener
+    }
+
+    fun requestFullscreenFromPopup() {
+        pendingFullscreenFromPopup = true
+        fullscreenRequested.value = true
+        if (startedLayers > 0) {
+            expandFullscreenListeners.toList().forEach { it() }
+        }
+    }
+
+    /** While in Android PiP only the video surface is drawn; controls are hidden. */
+    val pictureInPicture = MutableStateFlow(false)
 
     /** Back actions of the page; the enabled one with the highest priority wins. */
     private val backHandlers = mutableListOf<BackEntry>()

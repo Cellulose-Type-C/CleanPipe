@@ -4,11 +4,10 @@ import android.app.Activity
 import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.flow.Flow
-import org.cleanpipe.app.MainActivity
-import org.cleanpipe.app.R
+import org.cleanpipe.app.core.navigation.AppTab
+import org.cleanpipe.app.core.navigation.appNavigator
 import org.cleanpipe.app.localization.CountryLocationManager
 import org.cleanpipe.app.newui.uiTheme
-import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.home.HomeHost
 import org.cleanpipe.home.HomeplaysCache
@@ -55,29 +54,29 @@ class AppHomeHost(
     override fun dismissLegacyHomeplaysNotice() = homeplaysStore.dismissLegacyNotice()
 
     override fun openSubscriptions(activity: Activity) {
-        (activity as? MainActivity)?.selectBottomTab(R.id.bottom_nav_subscriptions)
+        (activity as? FragmentActivity)?.appNavigator()?.selectTab(activity as FragmentActivity, AppTab.SUBSCRIPTIONS)
     }
 
     override fun openSearch(activity: Activity) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openSearchFragment(fragmentActivity.supportFragmentManager, ServiceList.YouTube.serviceId, "")
+        fragmentActivity.appNavigator().openSearch(fragmentActivity, ServiceList.YouTube.serviceId)
     }
 
     override fun openChannel(activity: Activity, serviceId: Int, url: String, name: String) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openChannelFragment(fragmentActivity.supportFragmentManager, serviceId, url, name)
+        fragmentActivity.appNavigator().openChannel(fragmentActivity, serviceId, url, name)
     }
 
     override fun openExplore(activity: Activity) {
-        (activity as? MainActivity)?.selectBottomTab(R.id.bottom_nav_explore)
+        (activity as? FragmentActivity)?.appNavigator()?.selectTab(activity as FragmentActivity, AppTab.EXPLORE)
     }
 
     override fun openSettings(activity: Activity) {
-        NavigationHelper.openSettings(activity)
+        activity.startActivity(android.content.Intent(activity, org.cleanpipe.app.settings.SettingsActivity::class.java))
     }
 
     override fun openImport(activity: Activity) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.showScreen(fragmentActivity.supportFragmentManager, Subscriptions.importScreen())
+        fragmentActivity.appNavigator().showScreen(fragmentActivity, Subscriptions.importScreen())
     }
 }

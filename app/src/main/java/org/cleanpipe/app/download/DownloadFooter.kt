@@ -1,14 +1,9 @@
 package org.cleanpipe.app.download
 
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.ServiceConnection
-import android.os.IBinder
 import android.text.format.Formatter
 import android.util.Log
 import android.widget.Toast
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,34 +13,23 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.streams.io.StoredDirectoryHelper
-import org.cleanpipe.app.streams.io.StoredFileHelper
 import org.cleanpipe.extractor.stream.StreamInfo
 import org.cleanpipe.ui.R as UiR
 import org.cleanpipe.ui.downloads.DownloadFooterState
+import org.cleanpipe.ui.downloads.DownloadStatus
 import org.cleanpipe.ui.downloads.FooterPhase
-import us.shandian.giga.get.DownloadMission
-import us.shandian.giga.get.FinishedMission
-import us.shandian.giga.get.Mission
-import us.shandian.giga.service.DownloadManager
-import us.shandian.giga.service.DownloadManagerService
 
 /**
  * The box in the footer. A download is not started when a format is picked: the box asks first, and
  * once it is confirmed the same box follows the download, from the first byte to the saved file.
- *
- * Only one download is followed at a time. The others carry on, and are all in the Downloads page.
  */
 object DownloadFooter {
     private const val TAG = "DownloadFooter"
-    private const val POLL_MS = 500L
     private const val DONE_SHOWN_MS = 6000L
-
-    /** The mission is created by the service, so it takes a moment to be found. */
-    private const val MISSION_WAIT_MS = 15_000L
 
     /** A download that waits for its confirmation. */
     class Pending(
@@ -99,7 +83,7 @@ object DownloadFooter {
         }
     }
 
-    /** Creates the file, hands the download to the service and follows it. */
+    /** Creates the file, hands the download to the coordinator and follows it. */
     fun confirm(context: Context) {
         val download = pending ?: return
         pending = null
@@ -108,7 +92,7 @@ object DownloadFooter {
         tracking?.cancel()
         _state.value = DownloadFooterState(FooterPhase.DOWNLOADING, title, download.detail)
         tracking = scope.launch {
-            val storage = try {
+            val downloadId = try {
                 withContext(Dispatchers.IO) { startDownload(app, download) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -126,112 +110,83 @@ object DownloadFooter {
                 _state.value = null
                 return@launch
             }
-            follow(app, title, storage)
+            follow(app, title, downloadId)
         }
     }
 
-    private fun startDownload(app: Context, download: Pending): StoredFileHelper {
+    private fun startDownload(app: Context, download: Pending): String {
         check(download.directory.mkdirs()) { "The folder cannot be created" }
-        // A name already in use gets a number, so a confirmed download never needs a second question
         val storage = checkNotNull(
-            download.directory.createUniqueFile(download.fileName, download.selection.outputFormat.mimeType)
+            download.directory.createUniqueFile(
+                download.fileName,
+                download.selection.outputFormat.mimeType
+            )
         ) { "The file cannot be created" }
         check(storage.canWrite()) { "The file cannot be written" }
-        DownloadStarter.start(app, download.info, download.selection, storage)
-        return storage
+        return DownloadStarter.start(app, download.info, download.selection, storage)
     }
 
-    /** Shows the progress of the mission that saves in [storage], until it ends. */
-    private suspend fun follow(app: Context, title: String, storage: StoredFileHelper) {
-        val connected = connect(app)
-        if (connected == null) {
-            // The download goes on in the service; only the box cannot follow it
-            _state.value = DownloadFooterState(FooterPhase.DOWNLOADING, title)
-            return
-        }
-        val (connection, manager) = connected
-        val target = storage.uri.toString()
-        try {
-            var waited = 0L
-            var seen = false
-            while (true) {
-                val mission = withContext(Dispatchers.IO) {
-                    manager.missions.firstOrNull { runCatching { it.storage?.uri?.toString() }.getOrNull() == target }
+    private suspend fun follow(app: Context, title: String, downloadId: String) {
+        DownloadCoordinator.initialize(app)
+        DownloadCoordinator.records.collectLatest { list ->
+            val record = list.firstOrNull { it.id == downloadId }
+            if (record == null) {
+                _state.value = null
+                tracking?.cancel()
+                return@collectLatest
+            }
+            val next = describe(app, title, record)
+            _state.value = next
+            when (next.phase) {
+                FooterPhase.DONE -> {
+                    delay(DONE_SHOWN_MS)
+                    if (_state.value == next) _state.value = null
+                    tracking?.cancel()
                 }
-                if (mission == null) {
-                    if (seen || waited >= MISSION_WAIT_MS) {
-                        // The person removed it in the Downloads page
-                        _state.value = null
-                        return
-                    }
-                    waited += POLL_MS
+
+                FooterPhase.FAILED, FooterPhase.PAUSED -> {
+                    tracking?.cancel()
+                }
+
+                else -> Unit
+            }
+        }
+    }
+
+    private fun describe(app: Context, title: String, record: DownloadRecord): DownloadFooterState {
+        return when (record.status) {
+            DownloadStatus.COMPLETED -> DownloadFooterState(FooterPhase.DONE, title)
+
+            DownloadStatus.FAILED -> DownloadFooterState(
+                FooterPhase.FAILED,
+                title,
+                message = downloadErrorMessage(app, record.errorCode)
+            )
+
+            DownloadStatus.PROCESSING -> DownloadFooterState(FooterPhase.PROCESSING, title)
+
+            DownloadStatus.PAUSED, DownloadStatus.DOWNLOADING, DownloadStatus.WAITING -> {
+                val total = record.bytesTotal.coerceAtLeast(0L)
+                val done = record.bytesDone.coerceAtLeast(0L)
+                val progress = if (record.unknownLength || total <= 0L) {
+                    null
                 } else {
-                    seen = true
-                    val next = describe(app, title, mission)
-                    _state.value = next
-                    if (next.phase == FooterPhase.DONE) {
-                        delay(DONE_SHOWN_MS)
-                        if (_state.value == next) _state.value = null
-                        return
-                    }
-                    // A failed download is over, and a paused one could sit forever: stop polling
-                    // and release the service binding; the paused box keeps its Close button and
-                    // the download itself is still in the Downloads page.
-                    if (next.phase == FooterPhase.FAILED || next.phase == FooterPhase.PAUSED) return
+                    (done.toDouble() / total).toFloat().coerceIn(0f, 1f)
                 }
-                delay(POLL_MS)
-            }
-        } finally {
-            runCatching { app.unbindService(connection) }
-        }
-    }
-
-    private fun describe(app: Context, title: String, mission: Mission): DownloadFooterState {
-        if (mission is FinishedMission) return DownloadFooterState(FooterPhase.DONE, title)
-        val active = mission as? DownloadMission ?: return DownloadFooterState(FooterPhase.FAILED, title)
-        if (active.errCode != DownloadMission.ERROR_NOTHING) {
-            return DownloadFooterState(FooterPhase.FAILED, title, message = downloadErrorMessage(app, active.errCode))
-        }
-        if (active.isPsRunning) return DownloadFooterState(FooterPhase.PROCESSING, title)
-
-        val total = runCatching { active.getLength().coerceAtLeast(mission.length) }.getOrDefault(mission.length)
-        val done = active.done.coerceAtLeast(0)
-        val progress = if (active.unknownLength || total <= 0) {
-            null
-        } else {
-            (done.toDouble() / total).toFloat().coerceIn(0f, 1f)
-        }
-        val size = if (total > 0) {
-            "${Formatter.formatShortFileSize(app, done)} / ${Formatter.formatShortFileSize(app, total)}"
-        } else {
-            Formatter.formatShortFileSize(app, done)
-        }
-        val paused = !active.running && !active.enqueued
-        return DownloadFooterState(
-            if (paused) FooterPhase.PAUSED else FooterPhase.DOWNLOADING,
-            title,
-            if (paused) "${app.getString(UiR.string.dl_paused)} · $size" else size,
-            progress
-        )
-    }
-
-    private suspend fun connect(app: Context): Pair<ServiceConnection, DownloadManager>? = suspendCancellableCoroutine { continuation ->
-        val connection = object : ServiceConnection {
-            override fun onServiceConnected(name: ComponentName, service: IBinder) {
-                val manager = (service as? DownloadManagerService.DownloadManagerBinder)?.downloadManager
-                if (continuation.isActive) {
-                    continuation.resume(manager?.let { this to it })
+                val size = if (total > 0L) {
+                    "${Formatter.formatShortFileSize(app, done)} / " +
+                        Formatter.formatShortFileSize(app, total)
+                } else {
+                    Formatter.formatShortFileSize(app, done)
                 }
+                val paused = record.status == DownloadStatus.PAUSED
+                DownloadFooterState(
+                    if (paused) FooterPhase.PAUSED else FooterPhase.DOWNLOADING,
+                    title,
+                    if (paused) "${app.getString(UiR.string.dl_paused)} · $size" else size,
+                    progress
+                )
             }
-
-            override fun onServiceDisconnected(name: ComponentName) = Unit
         }
-        val bound = try {
-            app.bindService(Intent(app, DownloadManagerService::class.java), connection, Context.BIND_AUTO_CREATE)
-        } catch (error: SecurityException) {
-            false
-        }
-        if (!bound) continuation.resume(null)
-        continuation.invokeOnCancellation { runCatching { app.unbindService(connection) } }
     }
 }

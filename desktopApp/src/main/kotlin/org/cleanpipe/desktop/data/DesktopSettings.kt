@@ -16,6 +16,7 @@ import org.cleanpipe.home.HomeplaysSelection
 import org.cleanpipe.home.HomeplaysSettings
 import org.cleanpipe.search.SearchTheme
 import org.cleanpipe.ui.VideoItem
+import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.videopage.PageTheme
 import org.cleanpipe.extractor.stream.StreamType
@@ -70,6 +71,9 @@ data class AppSettingsData(
     val imageQuality: String = "medium",
     val downloadDirectory: String = DesktopPaths.defaultDownloadDir.absolutePath,
     val homeplays: PersistedHomeplays = PersistedHomeplays(),
+    val playModeIntroSeen: Boolean = false,
+    val playModeSongsIntroSeen: Boolean = false,
+    val colorfulMode: Boolean = false,
     val settingsVersion: Int = 0
 )
 
@@ -110,6 +114,10 @@ internal class DesktopSettingsStore(
     private val _state = MutableStateFlow(loadFromDisk())
     val state: StateFlow<AppSettingsData> = _state.asStateFlow()
 
+    init {
+        ColorfulMode.setEnabled(_state.value.colorfulMode)
+    }
+
     val current: AppSettingsData get() = _state.value
 
     val uiTheme: UiTheme
@@ -138,7 +146,10 @@ internal class DesktopSettingsStore(
         _state.update { prev ->
             transform(prev).also { updated = it }
         }
-        updated?.let(::saveToDisk)
+        updated?.let { data ->
+            ColorfulMode.setEnabled(data.colorfulMode)
+            saveToDisk(data)
+        }
     }
 
     fun homeplaysFlow(): Flow<HomeplaysSettings> = state.map { data ->
@@ -274,6 +285,7 @@ internal class DesktopSettingsStore(
     fun resetToDefaults() {
         val defaults = AppSettingsData(settingsVersion = CURRENT_SETTINGS_VERSION)
         _state.value = defaults
+        ColorfulMode.setEnabled(defaults.colorfulMode)
         applyImageQuality(defaults.imageQuality)
         saveToDisk(defaults)
     }

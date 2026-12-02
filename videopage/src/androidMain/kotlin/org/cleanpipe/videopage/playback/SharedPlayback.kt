@@ -14,6 +14,10 @@ internal object SharedPlayback {
 
     fun existingPlayer(): Player? = PlaybackEngine.existingPlayer()
 
+    fun currentRequest(): VideoRequest? = PlaybackEngine.currentRequest()
+
+    fun currentStreamInfo(): StreamInfo? = PlaybackEngine.currentStreamInfo()
+
     fun isInUse(): Boolean = PlaybackEngine.isInUse
 
     fun isLive(): Boolean = PlaybackEngine.isLive()
@@ -56,6 +60,14 @@ internal object SharedPlayback {
 
     fun playIndex(index: Int) {
         PlaybackEngine.playIndex(index)
+    }
+
+    fun skipToNext() {
+        PlaybackEngine.skipToNext()
+    }
+
+    fun skipToPrevious() {
+        PlaybackEngine.skipToPrevious()
     }
 
     fun removeAt(index: Int) {

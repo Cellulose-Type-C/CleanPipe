@@ -1,11 +1,9 @@
 package org.cleanpipe.app.local.subscription
 
 import android.content.Context
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Completable
-import io.reactivex.rxjava3.core.Flowable
-import io.reactivex.rxjava3.schedulers.Schedulers
-import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.database.feed.model.FeedGroupEntity
 import org.cleanpipe.app.database.stream.model.StreamEntity
@@ -26,29 +24,27 @@ class SubscriptionManager(context: Context) {
     private val feedDatabaseManager = FeedDatabaseManager(context)
 
     fun subscriptionTable(): SubscriptionDAO = subscriptionTable
-    fun subscriptions() = subscriptionTable.getAll()
+    fun subscriptions(): Flow<List<SubscriptionEntity>> = subscriptionTable.getAll()
 
     fun getSubscriptions(
         currentGroupId: Long = FeedGroupEntity.GROUP_ALL_ID,
         filterQuery: String = "",
         showOnlyUngrouped: Boolean = false
-    ): Flowable<List<SubscriptionEntity>> {
-        return when {
-            filterQuery.isNotEmpty() -> {
-                return if (showOnlyUngrouped) {
-                    subscriptionTable.getSubscriptionsOnlyUngroupedFiltered(
-                        currentGroupId,
-                        filterQuery
-                    )
-                } else {
-                    subscriptionTable.getSubscriptionsFiltered(filterQuery)
-                }
+    ): Flow<List<SubscriptionEntity>> = when {
+        filterQuery.isNotEmpty() -> {
+            if (showOnlyUngrouped) {
+                subscriptionTable.getSubscriptionsOnlyUngroupedFiltered(
+                    currentGroupId,
+                    filterQuery
+                )
+            } else {
+                subscriptionTable.getSubscriptionsFiltered(filterQuery)
             }
-
-            showOnlyUngrouped -> subscriptionTable.getSubscriptionsOnlyUngrouped(currentGroupId)
-
-            else -> subscriptionTable.getAll()
         }
+
+        showOnlyUngrouped -> subscriptionTable.getSubscriptionsOnlyUngrouped(currentGroupId)
+
+        else -> subscriptionTable.getAll()
     }
 
     fun upsertAll(infoList: List<Pair<ChannelInfo, ChannelTabInfo?>>) {
@@ -66,32 +62,29 @@ class SubscriptionManager(context: Context) {
         }
     }
 
-    fun updateChannelInfo(info: ChannelInfo): Completable = subscriptionTable.getSubscription(info.serviceId, info.url)
-        .flatMapCompletable {
-            Completable.fromRunnable {
-                it.apply {
-                    name = info.name
-                    avatarUrl = ImageStrategy.imageListToDbUrl(info.avatars)
-                    description = info.description
-                    subscriberCount = info.subscriberCount
-                }
-                subscriptionTable.update(it)
-            }
+    suspend fun updateChannelInfo(info: ChannelInfo) = withContext(Dispatchers.IO) {
+        val entity = subscriptionTable.getSubscription(info.serviceId, info.url) ?: return@withContext
+        entity.apply {
+            name = info.name
+            avatarUrl = ImageStrategy.imageListToDbUrl(info.avatars)
+            description = info.description
+            subscriberCount = info.subscriberCount
         }
+        subscriptionTable.update(entity)
+    }
 
-    fun updateNotificationMode(serviceId: Int, url: String, @NotificationMode mode: Int): Completable {
-        return subscriptionTable().getSubscription(serviceId, url)
-            .flatMapCompletable { entity: SubscriptionEntity ->
-                Completable.fromAction {
-                    entity.notificationMode = mode
-                    subscriptionTable().update(entity)
-                }.apply {
-                    if (mode != NotificationMode.DISABLED) {
-                        // notifications have just been enabled, mark all streams as "old"
-                        andThen(rememberAllStreams(entity))
-                    }
-                }
-            }
+    suspend fun updateNotificationMode(
+        serviceId: Int,
+        url: String,
+        @NotificationMode mode: Int
+    ) = withContext(Dispatchers.IO) {
+        val entity = subscriptionTable.getSubscription(serviceId, url) ?: return@withContext
+        entity.notificationMode = mode
+        subscriptionTable.update(entity)
+        if (mode != NotificationMode.DISABLED) {
+            // notifications have just been enabled, mark all streams as "old"
+            rememberAllStreams(entity)
+        }
     }
 
     fun updateFromInfo(info: FeedUpdateInfo) {
@@ -109,10 +102,8 @@ class SubscriptionManager(context: Context) {
         subscriptionTable.update(subscriptionEntity)
     }
 
-    fun deleteSubscription(serviceId: Int, url: String): Completable {
-        return Completable.fromCallable { subscriptionTable.deleteSubscription(serviceId, url) }
-            .subscribeOn(Schedulers.io())
-            .observeOn(AndroidSchedulers.mainThread())
+    suspend fun deleteSubscription(serviceId: Int, url: String) = withContext(Dispatchers.IO) {
+        subscriptionTable.deleteSubscription(serviceId, url)
     }
 
     fun insertSubscription(subscriptionEntity: SubscriptionEntity) {
@@ -125,19 +116,21 @@ class SubscriptionManager(context: Context) {
 
     /** Compatibility for the coroutine repository until feed seen-state moves to its own API. */
     suspend fun rememberAllStreamsForMigration(serviceId: Int, url: String) {
-        subscriptionTable.findOne(serviceId, url)?.let { rememberAllStreams(it).await() }
+        subscriptionTable.findOne(serviceId, url)?.let { rememberAllStreams(it) }
     }
 
-    private fun rememberAllStreams(subscription: SubscriptionEntity): Completable {
-        return ExtractorHelper.getChannelInfo(subscription.serviceId, subscription.url, false)
-            .flatMap { info ->
-                ExtractorHelper.getChannelTab(subscription.serviceId, info.tabs.first(), false)
+    private suspend fun rememberAllStreams(subscription: SubscriptionEntity) {
+        val url = subscription.url ?: return
+        runCatching {
+            val info = ExtractorHelper.getChannelInfo(subscription.serviceId, url, false)
+            val tab = info.tabs.firstOrNull() ?: return
+            val channel = ExtractorHelper.getChannelTab(subscription.serviceId, tab, false)
+            val entities = channel.relatedItems
+                .filterIsInstance<StreamInfoItem>()
+                .map { StreamEntity(it) }
+            withContext(Dispatchers.IO) {
+                database.streamDAO().upsertAll(entities)
             }
-            .map { channel -> channel.relatedItems.filterIsInstance<StreamInfoItem>().map { stream -> StreamEntity(stream) } }
-            .flatMapCompletable { entities ->
-                Completable.fromAction {
-                    database.streamDAO().upsertAll(entities)
-                }
-            }.onErrorComplete()
+        }
     }
 }

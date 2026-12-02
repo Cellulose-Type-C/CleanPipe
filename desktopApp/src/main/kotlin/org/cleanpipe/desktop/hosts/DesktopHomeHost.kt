@@ -15,11 +15,11 @@ import org.cleanpipe.desktop.data.withDatabaseProgress
 import org.cleanpipe.desktop.ui.DesktopNavigator
 import org.cleanpipe.desktop.ui.DesktopRoute
 import org.cleanpipe.desktop.ui.TopTab
+import org.cleanpipe.home.ExploreCatalog
 import org.cleanpipe.home.ExploreChannel
 import org.cleanpipe.home.ExploreChannelGroup
 import org.cleanpipe.home.ExploreChannelPage
 import org.cleanpipe.home.ExploreKiosk
-import org.cleanpipe.home.ExploreKioskKind
 import org.cleanpipe.home.ExplorePage
 import org.cleanpipe.home.ExploreSource
 import org.cleanpipe.home.HomeAdaptiveSource
@@ -82,93 +82,201 @@ internal class DesktopHomeHost(
     override fun openSettings(activity: PlatformActivity) = navigator.push(DesktopRoute.Settings)
     override fun openImport(activity: PlatformActivity) = navigator.push(DesktopRoute.ImportExport)
 
+    private sealed interface NextCursor {
+        val page: Page
+
+        data class Kiosk(val extractorKioskId: String, override val page: Page) : NextCursor
+        data class Search(val query: String, override val page: Page) : NextCursor
+    }
+
     private inner class DesktopExploreSource : ExploreSource {
         private val service = ServiceList.YouTube
-        private val nextPages = ConcurrentHashMap<String, Page>()
+        private val nextPages = ConcurrentHashMap<String, NextCursor>()
         private val loadedCountryKeyByKiosk = ConcurrentHashMap<String, String>()
 
-        override val kiosks: List<ExploreKiosk> by lazy {
-            val list = service.kioskList
-            val default = list.defaultKioskId
-            val videos = (listOf(default) + list.availableKiosks.filter { it != default })
-                .map { id -> ExploreKiosk(id, humanKioskName(id)) }
-            videos + ExploreKiosk(CHANNELS_ID, "Channels", ExploreKioskKind.CHANNELS)
-        }
-
-        private fun humanKioskName(id: String): String = when (id.lowercase()) {
-            "hype" -> "Hype"
-            "trending" -> "Trending"
-            "trending_gaming" -> "Gaming"
-            "trending_music" -> "Music"
-            "trending_movies_and_shows" -> "Movies & Shows"
-            "trending_podcasts_episodes" -> "Podcasts"
-            "topic_news" -> "News"
-            "topic_sports" -> "Sports"
-            "topic_fashion_and_beauty" -> "Fashion & Beauty"
-            "shorts" -> "Shorts"
-            "live" -> "Live"
-            else -> id.replace('_', ' ').replaceFirstChar { it.uppercaseChar() }
-        }
+        override val kiosks: List<ExploreKiosk> = ExploreCatalog.kiosks
 
         override fun clearPagination() {
             nextPages.clear()
             loadedCountryKeyByKiosk.clear()
         }
 
+        override fun prepareRefresh(kioskId: String) {
+            nextPages.remove(kioskId)
+            loadedCountryKeyByKiosk.remove(kioskId)
+        }
+
         override suspend fun load(kioskId: String): ExplorePage = withContext(Dispatchers.IO) {
+            val spec = ExploreCatalog.categoryFor(kioskId)
+                ?: throw ContentNotAvailableException("Unknown explore category: $kioskId")
             val country = countryManager.countryState.value
             val requestKey = "${country.effectiveCode}|${country.matchLanguage}|${country.anonymousSearch}"
-            val url = kioskUrl(kioskId)
+
+            val extId = spec.extractorKioskId ?: return@withContext loadSearchCategory(kioskId, spec, country, requestKey)
+
+            val url = kioskUrl(extId)
             val info = try {
                 KioskInfo.getInfo(service, url)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: UnsupportedContentInCountryException) {
-                return@withContext countryFallbackPage(kioskId, country) ?: throw e
+                return@withContext loadSearchFallbackPage(kioskId, spec, country, requestKey) ?: throw e
             } catch (e: ContentNotAvailableException) {
-                return@withContext countryFallbackPage(kioskId, country) ?: throw e
+                return@withContext loadSearchFallbackPage(kioskId, spec, country, requestKey) ?: throw e
             }
             loadedCountryKeyByKiosk[kioskId] = requestKey
 
             var combinedItems: List<InfoItem> = info.relatedItems
-            var nextPage: Page? = info.nextPage
-            var pageResult = page(kioskId, combinedItems, nextPage, country)
+            var nextCursor: NextCursor? = info.nextPage?.takeIf(Page::isValid)?.let {
+                NextCursor.Kiosk(extId, it)
+            }
+            var pageResult = page(kioskId, combinedItems, nextCursor, country)
 
-            if (needsCountrySupplement(country, pageResult) && nextPage != null) {
-                val extra = runCatching { KioskInfo.getMoreItems(service, url, nextPage) }.getOrNull()
+            if ((pageResult.page.videos.size < MIN_CATEGORY_RESULTS || needsCountrySupplement(country, pageResult)) &&
+                nextCursor is NextCursor.Kiosk
+            ) {
+                val extra = runCatching { KioskInfo.getMoreItems(service, url, nextCursor.page) }.getOrNull()
                 if (extra != null) {
                     combinedItems = (combinedItems + extra.items).distinctBy { it.url }
-                    nextPage = extra.nextPage
-                    pageResult = page(kioskId, combinedItems, nextPage, country)
+                    nextCursor = extra.nextPage?.takeIf(Page::isValid)?.let { NextCursor.Kiosk(extId, it) }
+                    pageResult = page(kioskId, combinedItems, nextCursor, country)
                 }
             }
-            if (needsCountrySupplement(country, pageResult)) {
-                pageResult = supplementStreamsForCountry(kioskId, country, combinedItems, nextPage) ?: pageResult
+            if (pageResult.page.videos.isEmpty() || needsCountrySupplement(country, pageResult)) {
+                pageResult = supplementStreams(kioskId, spec, country, combinedItems, nextCursor) ?: pageResult
             }
             pageResult.page
         }
 
         override suspend fun loadMore(kioskId: String): ExplorePage = withContext(Dispatchers.IO) {
-            val next = nextPages[kioskId] ?: return@withContext ExplorePage(emptyList(), hasMore = false)
-            val more = KioskInfo.getMoreItems(service, kioskUrl(kioskId), next)
+            var cursor = nextPages[kioskId] ?: return@withContext ExplorePage(emptyList(), hasMore = false)
             val country = countryManager.countryState.value
-            page(kioskId, more.items, more.nextPage, country).page
+            val more = when (cursor) {
+                is NextCursor.Kiosk -> KioskInfo.getMoreItems(service, kioskUrl(cursor.extractorKioskId), cursor.page)
+                is NextCursor.Search -> SearchInfo.getMoreItems(service, searchHandler(cursor.query), cursor.page)
+            }
+            val nextCursor = more.nextPage?.takeIf(Page::isValid)?.let {
+                when (cursor) {
+                    is NextCursor.Kiosk -> cursor.copy(page = it)
+                    is NextCursor.Search -> cursor.copy(page = it)
+                }
+            }
+            var result = page(kioskId, more.items, nextCursor, country).page
+            if (result.videos.isEmpty() && nextCursor != null) {
+                cursor = nextCursor
+                val followUp = when (cursor) {
+                    is NextCursor.Kiosk -> runCatching {
+                        KioskInfo.getMoreItems(service, kioskUrl(cursor.extractorKioskId), cursor.page)
+                    }.getOrNull()
+                    is NextCursor.Search -> runCatching {
+                        SearchInfo.getMoreItems(service, searchHandler(cursor.query), cursor.page)
+                    }.getOrNull()
+                }
+                if (followUp != null) {
+                    val followCursor = followUp.nextPage?.takeIf(Page::isValid)?.let {
+                        when (cursor) {
+                            is NextCursor.Kiosk -> cursor.copy(page = it)
+                            is NextCursor.Search -> cursor.copy(page = it)
+                        }
+                    }
+                    result = page(kioskId, followUp.items, followCursor, country).page
+                }
+            }
+            result
         }
 
         private fun kioskUrl(kioskId: String): String =
             service.kioskList.getListLinkHandlerFactoryByType(kioskId).fromId(kioskId).url
 
+        private fun searchHandler(query: String) =
+            service.searchQHFactory.fromQuery(query, listOf(CONTENT_FILTER_VIDEOS), "")
+
+        private suspend fun loadSearchCategory(
+            kioskId: String,
+            spec: ExploreCatalog.CategorySpec,
+            country: CountryLocationState,
+            requestKey: String
+        ): ExplorePage {
+            val queries = candidateQueries(spec, country)
+            val primaryQuery = queries.firstOrNull()
+                ?: throw ContentNotAvailableException("No queries for category: $kioskId")
+
+            val info = SearchInfo.getInfo(service, searchHandler(primaryQuery))
+            var combinedItems: List<InfoItem> = info.relatedItems.orEmpty()
+            if (combinedItems.isEmpty()) {
+                info.errors.firstOrNull { it !is SearchExtractor.NothingFoundException }?.let { throw it }
+            }
+            loadedCountryKeyByKiosk[kioskId] = requestKey
+
+            var nextCursor: NextCursor? = info.nextPage?.takeIf(Page::isValid)?.let {
+                NextCursor.Search(primaryQuery, it)
+            }
+            var pageResult = page(kioskId, combinedItems, nextCursor, country)
+
+            for (query in queries.drop(1)) {
+                if (pageResult.page.videos.size >= MIN_CATEGORY_RESULTS && !needsCountrySupplement(country, pageResult)) {
+                    break
+                }
+                val extraInfo = runCatching { SearchInfo.getInfo(service, searchHandler(query)) }.getOrNull() ?: continue
+                val extraItems = extraInfo.relatedItems.orEmpty().filterIsInstance<StreamInfoItem>()
+                if (extraItems.isNotEmpty()) {
+                    combinedItems = (combinedItems + extraItems).distinctBy { it.url }
+                    if (nextCursor == null) {
+                        nextCursor = extraInfo.nextPage?.takeIf(Page::isValid)?.let { NextCursor.Search(query, it) }
+                    }
+                    pageResult = page(kioskId, combinedItems, nextCursor, country)
+                }
+            }
+
+            return pageResult.page
+        }
+
+        private suspend fun loadSearchFallbackPage(
+            kioskId: String,
+            spec: ExploreCatalog.CategorySpec,
+            country: CountryLocationState,
+            requestKey: String
+        ): ExplorePage? {
+            val fallback = runCatching { loadSearchCategory(kioskId, spec, country, requestKey) }.getOrNull()
+                ?: return null
+            return if (fallback.videos.isEmpty() && fallback.filteredOutCount == 0) null else fallback
+        }
+
+        private fun candidateQueries(
+            spec: ExploreCatalog.CategorySpec,
+            country: CountryLocationState
+        ): List<String> {
+            val base = spec.searchQueries
+            if (base.isEmpty()) return emptyList()
+            val useCountryScope = country.mode != CountryFilterMode.STANDARD &&
+                (spec.countryScopedSearch || country.mode == CountryFilterMode.STRICT_LOCAL)
+            if (!useCountryScope) {
+                return base
+            }
+            val qualifiers = DesktopChannelCountryResolver.searchQualifiersFor(country.effectiveCode, country.displayName)
+                .take(MAX_COUNTRY_SUPPLEMENTS)
+            val scoped = qualifiers.map { "${base.first()} $it" }
+            return if (spec.countryScopedSearch) {
+                scoped + base
+            } else {
+                base + scoped
+            }
+        }
+
         private suspend fun page(
             kioskId: String,
             items: List<InfoItem>,
-            next: Page?,
+            next: NextCursor?,
             country: CountryLocationState
         ): FilteredExplorePage {
-            val validNext = next?.takeIf(Page::isValid)
+            val validNext = next?.takeIf { Page.isValid(it.page) }
             if (validNext == null) nextPages.remove(kioskId) else nextPages[kioskId] = validNext
-            val videos = items.filterIsInstance<StreamInfoItem>()
-                .map { it.toVideoItem() }
-                .withDatabaseProgress(db)
+            val videos = ExploreCatalog.filterVideos(
+                kioskId,
+                items.filterIsInstance<StreamInfoItem>()
+                    .map { it.toVideoItem() }
+                    .withDatabaseProgress(db)
+            )
             val filtered = channelCountries.filterAndRankVideos(videos, country.effectiveCode, country.mode)
             return FilteredExplorePage(
                 page = ExplorePage(
@@ -184,26 +292,40 @@ internal class DesktopHomeHost(
             loadChannelsPage(kioskId).groups
 
         override suspend fun loadChannelsPage(kioskId: String): ExploreChannelPage = withContext(Dispatchers.IO) {
-            val extractor = service.browseChannelsExtractor
-            extractor.fetchPage()
-            val rawGroups = extractor.shelves.map { shelf ->
-                ExploreChannelGroup(
-                    title = shelf.title(),
-                    channels = shelf.channels().map { it.toExploreChannel() }
-                )
+            val cleanRawGroups = runCatching {
+                val extractor = service.browseChannelsExtractor
+                extractor.fetchPage()
+                extractor.shelves
+                    .filter { ExploreCatalog.isCleanChannelShelf(it.title()) }
+                    .map { shelf ->
+                        ExploreChannelGroup(
+                            title = shelf.title(),
+                            channels = shelf.channels().map { it.toExploreChannel() }
+                        )
+                    }
+                    .filter { it.channels.isNotEmpty() }
+            }.getOrElse { error ->
+                if (error is CancellationException) throw error
+                emptyList()
             }
+
             val country = countryManager.countryState.value
-            var filtered = filterChannelGroups(rawGroups, country)
-            if (country.mode != CountryFilterMode.STANDARD &&
+            var groups = cleanRawGroups
+            var filtered = filterChannelGroups(groups, country)
+
+            val totalChannels = groups.sumOf { it.channels.size }
+            val needsLocalChannels = country.mode != CountryFilterMode.STANDARD &&
                 filtered.verifiedCount < MIN_LOCAL_EXPLORE_CHANNELS
-            ) {
-                val extraChannels = searchCountryChannels(country, rawGroups)
+            if (totalChannels < MIN_LOCAL_EXPLORE_CHANNELS || needsLocalChannels) {
+                val extraChannels = searchCleanChannels(country, groups)
                 if (extraChannels.isNotEmpty()) {
                     val extraGroup = ExploreChannelGroup(
-                        title = humanKioskName(kioskId),
+                        title = country.displayName.takeIf { needsLocalChannels && it.isNotBlank() }
+                            ?: DEFAULT_CHANNEL_GROUP_TITLE,
                         channels = extraChannels
                     )
-                    filtered = filterChannelGroups(rawGroups + extraGroup, country)
+                    groups = groups + extraGroup
+                    filtered = filterChannelGroups(groups, country)
                 }
             }
             ExploreChannelPage(
@@ -234,49 +356,70 @@ internal class DesktopHomeHost(
             isVerified = isVerified
         )
 
-        private suspend fun countryFallbackPage(kioskId: String, country: CountryLocationState): ExplorePage? {
-            val supplemented = supplementStreamsForCountry(kioskId, country, emptyList(), null) ?: return null
-            if (supplemented.page.videos.isEmpty() && supplemented.page.filteredOutCount == 0) return null
-            nextPages.remove(kioskId)
-            return supplemented.page
-        }
-
         private fun needsCountrySupplement(country: CountryLocationState, result: FilteredExplorePage): Boolean =
             country.mode != CountryFilterMode.STANDARD &&
                 (result.page.videos.size < MIN_LOCAL_EXPLORE_RESULTS || result.verifiedCount < MIN_LOCAL_EXPLORE_RESULTS)
 
-        private suspend fun supplementStreamsForCountry(
+        private suspend fun supplementStreams(
             kioskId: String,
+            spec: ExploreCatalog.CategorySpec,
             country: CountryLocationState,
             existingItems: List<InfoItem>,
-            nextPage: Page?
+            nextCursor: NextCursor?
         ): FilteredExplorePage? {
-            val topic = KIOSK_SEARCH_TOPICS[kioskId] ?: return null
-            val qualifiers = DesktopChannelCountryResolver.searchQualifiersFor(country.effectiveCode, country.displayName)
+            val queries = buildList {
+                val topic = spec.searchQueries.firstOrNull()
+                if (topic != null && country.mode != CountryFilterMode.STANDARD) {
+                    val qualifiers = DesktopChannelCountryResolver.searchQualifiersFor(
+                        country.effectiveCode,
+                        country.displayName
+                    )
+                    for (qualifier in qualifiers.take(MAX_COUNTRY_SUPPLEMENTS)) {
+                        add("$topic $qualifier")
+                    }
+                }
+                addAll(spec.searchQueries)
+            }.distinct()
+
             var merged = existingItems
             var bestResult: FilteredExplorePage? = null
-            for (qualifier in qualifiers.take(MAX_COUNTRY_SUPPLEMENTS)) {
-                val extra = searchCountryItems("$topic $qualifier", CONTENT_FILTER_VIDEOS)
+            for (query in queries) {
+                val extra = searchItems(query, CONTENT_FILTER_VIDEOS)
                     .filterIsInstance<StreamInfoItem>()
                 if (extra.isNotEmpty()) {
                     merged = (merged + extra).distinctBy { it.url }
-                    val candidate = page(kioskId, merged, nextPage, country)
+                    val candidate = page(kioskId, merged, nextCursor, country)
                     bestResult = candidate
-                    if (!needsCountrySupplement(country, candidate)) return candidate
+                    if (candidate.page.videos.size >= MIN_CATEGORY_RESULTS && !needsCountrySupplement(country, candidate)) {
+                        return candidate
+                    }
                 }
             }
             return bestResult
         }
 
-        private fun searchCountryChannels(
+        private fun searchCleanChannels(
             country: CountryLocationState,
             existingGroups: List<ExploreChannelGroup>
         ): List<ExploreChannel> {
             val seenUrls = existingGroups.flatMap { it.channels }.mapTo(HashSet()) { it.url }
-            val qualifiers = DesktopChannelCountryResolver.searchQualifiersFor(country.effectiveCode, country.displayName)
+            val queries = buildList {
+                if (country.mode != CountryFilterMode.STANDARD) {
+                    val qualifiers = DesktopChannelCountryResolver.searchQualifiersFor(
+                        country.effectiveCode,
+                        country.displayName
+                    )
+                    for (qualifier in qualifiers.take(MAX_COUNTRY_SUPPLEMENTS)) {
+                        add("podcast $qualifier")
+                        add(qualifier)
+                    }
+                }
+                addAll(ExploreCatalog.cleanChannelFallbackQueries)
+            }.distinct()
+
             val collected = ArrayList<ExploreChannel>()
-            for (qualifier in qualifiers.take(MAX_COUNTRY_SUPPLEMENTS)) {
-                val items = searchCountryItems(qualifier, CONTENT_FILTER_CHANNELS).filterIsInstance<ChannelInfoItem>()
+            for (query in queries) {
+                val items = searchItems(query, CONTENT_FILTER_CHANNELS).filterIsInstance<ChannelInfoItem>()
                 for (item in items) {
                     if (seenUrls.add(item.url)) {
                         collected.add(item.toExploreChannel())
@@ -287,7 +430,7 @@ internal class DesktopHomeHost(
             return collected
         }
 
-        private fun searchCountryItems(query: String, contentFilter: String): List<InfoItem> = try {
+        private fun searchItems(query: String, contentFilter: String): List<InfoItem> = try {
             val qh = service.searchQHFactory.fromQuery(query, listOf(contentFilter), "")
             SearchInfo.getInfo(service, qh).relatedItems.orEmpty()
         } catch (e: CancellationException) {
@@ -360,27 +503,14 @@ internal class DesktopHomeHost(
     )
 
     private companion object {
-        const val CHANNELS_ID = "channels"
         const val CONTENT_FILTER_VIDEOS = "videos"
         const val CONTENT_FILTER_CHANNELS = "channels"
+        const val DEFAULT_CHANNEL_GROUP_TITLE = "Podcasts & Documentary"
+        const val MIN_CATEGORY_RESULTS = 4
         const val MIN_LOCAL_EXPLORE_RESULTS = 5
         const val MIN_LOCAL_EXPLORE_CHANNELS = 4
         const val MIN_STRICT_RESULTS_PER_QUERY = 4
         const val MAX_COUNTRY_SUPPLEMENTS = 2
-
-        val KIOSK_SEARCH_TOPICS: Map<String, String> = mapOf(
-            "hype" to "trending",
-            "Trending" to "trending",
-            "live" to "live",
-            "shorts" to "shorts",
-            "topic_news" to "news",
-            "topic_sports" to "sports",
-            "topic_fashion_and_beauty" to "fashion beauty",
-            "trending_music" to "trending music",
-            "trending_gaming" to "gaming",
-            "trending_movies_and_shows" to "movie trailers",
-            "trending_podcasts_episodes" to "podcast"
-        )
     }
 
     private inner class DesktopAdaptiveSource : HomeAdaptiveSource {

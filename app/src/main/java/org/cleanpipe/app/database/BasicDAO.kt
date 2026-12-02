@@ -10,7 +10,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Update
-import io.reactivex.rxjava3.core.Flowable
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BasicDAO<Entity> {
@@ -23,9 +23,9 @@ interface BasicDAO<Entity> {
     fun insertAll(entities: Collection<Entity>): List<Long>
 
     /* Searches */
-    fun getAll(): Flowable<List<Entity>>
+    fun getAll(): Flow<List<Entity>>
 
-    fun listByService(serviceId: Int): Flowable<List<Entity>>
+    fun listByService(serviceId: Int): Flow<List<Entity>>
 
     /* Deletes */
     @Delete

@@ -76,6 +76,7 @@ internal fun PageSheet(
                         },
                         onDragEnd = {
                             if (dragOffset.value > dismissDistance) {
+                                scope.launch { dragOffset.snapTo(0f) }
                                 onClose()
                             } else {
                                 scope.launch { dragOffset.animateTo(0f) }

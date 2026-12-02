@@ -1,6 +1,8 @@
 package org.cleanpipe.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,9 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -88,7 +92,7 @@ fun EmptyState(
     }
 }
 
-/** A quiet rounded banner with an icon, two lines of text and an optional action on the right. */
+/** A weighted, rounded inline infobox with a doodle or icon badge, text, and optional pill action. */
 @Composable
 fun InfoBanner(
     icon: ImageVector,
@@ -96,27 +100,72 @@ fun InfoBanner(
     message: String?,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: () -> Unit = {}
+    onAction: () -> Unit = {},
+    doodle: InfoboxDoodle? = null
 ) {
     val colors = LocalUiColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.card)
-            .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
-            .height(if (message == null) 44.dp else 48.dp)
+    Surface(
+        color = colors.card,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, colors.divider),
+        shadowElevation = 3.dp,
+        modifier = modifier.fillMaxWidth()
     ) {
-        Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = colors.textPrimary, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (message != null) {
-                Text(message, fontFamily = LibronFontFamily, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            if (doodle != null) {
+                InfoboxDoodleArt(kind = doodle, modifier = Modifier.size(38.dp))
+            } else {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.10f))
+                        .border(1.dp, colors.accent.copy(alpha = 0.25f), CircleShape)
+                ) {
+                    Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    color = colors.textPrimary,
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                if (message != null) {
+                    Text(
+                        message,
+                        fontFamily = LibronFontFamily,
+                        color = colors.textSecondary,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 2
+                    )
+                }
+            }
+            if (actionLabel != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.chip)
+                        .border(1.dp, colors.divider, RoundedCornerShape(50))
+                        .clickable(role = Role.Button, onClick = onAction)
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(actionLabel, color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
             }
         }
-        if (actionLabel != null) TextAction(actionLabel, onAction)
     }
 }
 

@@ -97,7 +97,7 @@
     <string name="start_main_player_fullscreen_key">start_main_player_fullscreen_key</string>
 
     <string name="autoplay_key">autoplay_key</string>
-    <string name="autoplay_value">@string/autoplay_wifi_key</string>
+    <string name="autoplay_value">@string/autoplay_always_key</string>
     <string name="autoplay_always_key">autoplay_always_key</string>
     <string name="autoplay_wifi_key">autoplay_wifi_key</string>
     <string name="autoplay_never_key">autoplay_never_key</string>
@@ -267,6 +267,7 @@
     <string name="default_theme_value">@string/auto_device_theme_key</string>
     <string name="default_night_theme_value">@string/black_theme_key</string>
     <string name="accent_color_key">accent_color</string>
+    <string name="colorful_mode_key">colorful_mode</string>
     <string name="default_accent_color_value">@string/accent_red_key</string>
     <string name="accent_red_key">red</string>
     <string name="accent_blue_key">blue</string>

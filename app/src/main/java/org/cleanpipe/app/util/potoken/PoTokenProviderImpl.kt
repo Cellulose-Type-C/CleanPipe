@@ -72,13 +72,13 @@ object PoTokenProviderImpl : PoTokenProvider {
                 webPoTokenVisitorData = null
                 webPoTokenStreamingPot = null
                 webPoTokenGenerator = PoTokenWebView
-                    .newPoTokenGenerator(App.instance).blockingGet()
+                    .newPoTokenGenerator(App.instance).get()
             }
             // Initialize streaming proof first, as required by this generator. The binding
             // comes from the account's client configuration, never an anonymous visitor.
             val streamingPot = webPoTokenGenerator!!
-                .generatePoToken(streamingIdentifier).blockingGet()
-            val playerPot = webPoTokenGenerator!!.generatePoToken(videoId).blockingGet()
+                .generatePoToken(streamingIdentifier).get()
+            val playerPot = webPoTokenGenerator!!.generatePoToken(videoId).get()
             return PoTokenResult(visitorData, playerPot, streamingPot)
         } catch (e: RuntimeException) {
             if (e.cause is BadWebViewException) {
@@ -123,12 +123,12 @@ object PoTokenProviderImpl : PoTokenProvider {
 
                     // create a new webPoTokenGenerator
                     webPoTokenGenerator = PoTokenWebView
-                        .newPoTokenGenerator(App.instance).blockingGet()
+                        .newPoTokenGenerator(App.instance).get()
 
                     // The streaming poToken needs to be generated exactly once before generating
                     // any other (player) tokens.
                     webPoTokenStreamingPot = webPoTokenGenerator!!
-                        .generatePoToken(webPoTokenVisitorData!!).blockingGet()
+                        .generatePoToken(webPoTokenVisitorData!!).get()
                 }
 
                 return@synchronized Quadruple(
@@ -142,7 +142,7 @@ object PoTokenProviderImpl : PoTokenProvider {
         val playerPot = try {
             // The public entry point holds the generation lock so requests for the same
             // identifier cannot overwrite each other's WebView callbacks.
-            poTokenGenerator.generatePoToken(videoId).blockingGet()
+            poTokenGenerator.generatePoToken(videoId).get()
         } catch (throwable: Throwable) {
             if (hasBeenRecreated) {
                 // the poTokenGenerator has just been recreated (and possibly this is already the

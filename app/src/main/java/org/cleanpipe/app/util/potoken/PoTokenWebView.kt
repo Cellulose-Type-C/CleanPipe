@@ -15,23 +15,24 @@ import androidx.annotation.MainThread
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import com.grack.nanojson.JsonWriter
-import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
-import io.reactivex.rxjava3.core.Single
-import io.reactivex.rxjava3.core.SingleEmitter
-import io.reactivex.rxjava3.disposables.CompositeDisposable
-import io.reactivex.rxjava3.schedulers.Schedulers
 import java.time.Instant
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.DownloaderImpl
 
 class PoTokenWebView private constructor(
     context: Context,
     // to be used exactly once only during initialization!
-    private val generatorEmitter: SingleEmitter<PoTokenGenerator>
+    private val generatorFuture: CompletableFuture<PoTokenGenerator>
 ) : PoTokenGenerator {
     private val webView = WebView(context)
-    private val disposables = CompositeDisposable() // used only during initialization
-    private val poTokenEmitters = mutableListOf<Pair<String, SingleEmitter<String>>>()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val poTokenFutures = mutableListOf<Pair<String, CompletableFuture<String>>>()
+
+    @Volatile
+    private var closed = false
     private lateinit var expirationInstant: Instant
 
     //region Initialization
@@ -70,7 +71,7 @@ class PoTokenWebView private constructor(
                     Log.e(TAG, "This WebView implementation is broken: $fmt")
 
                     onInitializationErrorCloseAndCancel(exception)
-                    popAllPoTokenEmitters().forEach { (_, emitter) -> emitter.onError(exception) }
+                    popAllPoTokenFutures().forEach { (_, future) -> future.completeExceptionally(exception) }
                 }
                 return super.onConsoleMessage(m)
             }
@@ -87,31 +88,28 @@ class PoTokenWebView private constructor(
             Log.d(TAG, "loadHtmlAndObtainBotguard() called")
         }
 
-        disposables.add(
-            Single.fromCallable {
+        IO_EXECUTOR.execute {
+            try {
                 val html = context.assets.open("po_token.html").bufferedReader()
                     .use { it.readText() }
-                return@fromCallable html
+                mainHandler.post {
+                    if (closed) return@post
+                    webView.loadDataWithBaseURL(
+                        "https://www.youtube.com",
+                        html.replaceFirst(
+                            "</script>",
+                            // calls downloadAndRunBotguard() when the page has finished loading
+                            "\n$JS_INTERFACE.downloadAndRunBotguard()</script>"
+                        ),
+                        "text/html",
+                        "utf-8",
+                        null
+                    )
+                }
+            } catch (t: Throwable) {
+                onInitializationErrorCloseAndCancel(t)
             }
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                    { html ->
-                        webView.loadDataWithBaseURL(
-                            "https://www.youtube.com",
-                            html.replaceFirst(
-                                "</script>",
-                                // calls downloadAndRunBotguard() when the page has finished loading
-                                "\n$JS_INTERFACE.downloadAndRunBotguard()</script>"
-                            ),
-                            "text/html",
-                            "utf-8",
-                            null
-                        )
-                    },
-                    this::onInitializationErrorCloseAndCancel
-                )
-        )
+        }
     }
 
     /**
@@ -185,19 +183,20 @@ class PoTokenWebView private constructor(
                 if (BuildConfig.DEBUG) {
                     Log.d(TAG, "initialization finished, expiration=${expirationTimeInSeconds}s")
                 }
-                generatorEmitter.onSuccess(this)
+                generatorFuture.complete(this)
             }
         }
     }
     //endregion
 
     //region Obtaining poTokens
-    override fun generatePoToken(identifier: String): Single<String> = Single.create { emitter ->
+    override fun generatePoToken(identifier: String): CompletableFuture<String> {
+        val future = CompletableFuture<String>()
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "Playback proof requested")
         }
-        runOnMainThread(emitter) {
-            addPoTokenEmitter(identifier, emitter)
+        runOnMainThread(future) {
+            addPoTokenFuture(identifier, future)
             val u8Identifier = stringToU8(identifier)
             val quotedIdentifier = JsonWriter.string(identifier)
             webView.evaluateJavascript(
@@ -216,6 +215,7 @@ class PoTokenWebView private constructor(
                     }"""
             ) {}
         }
+        return future
     }
 
     /**
@@ -227,7 +227,7 @@ class PoTokenWebView private constructor(
         if (BuildConfig.DEBUG) {
             Log.e(TAG, "obtainPoToken error from JavaScript: $error")
         }
-        popPoTokenEmitter(identifier)?.onError(buildExceptionForJsError(error))
+        popPoTokenFuture(identifier)?.completeExceptionally(buildExceptionForJsError(error))
     }
 
     /**
@@ -242,14 +242,14 @@ class PoTokenWebView private constructor(
         val poToken = try {
             u8ToBase64(poTokenU8)
         } catch (t: Throwable) {
-            popPoTokenEmitter(identifier)?.onError(t)
+            popPoTokenFuture(identifier)?.completeExceptionally(t)
             return
         }
 
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "Playback proof decoded")
         }
-        popPoTokenEmitter(identifier)?.onSuccess(poToken)
+        popPoTokenFuture(identifier)?.complete(poToken)
     }
 
     override fun isExpired(): Boolean {
@@ -257,40 +257,26 @@ class PoTokenWebView private constructor(
     }
     //endregion
 
-    //region Handling multiple emitters
+    //region Handling multiple futures
 
-    /**
-     * Adds the ([identifier], [emitter]) pair to the [poTokenEmitters] list. This makes it so that
-     * multiple poToken requests can be generated invparallel, and the results will be notified to
-     * the right emitters.
-     */
-    private fun addPoTokenEmitter(identifier: String, emitter: SingleEmitter<String>) {
-        synchronized(poTokenEmitters) {
-            poTokenEmitters.add(Pair(identifier, emitter))
+    private fun addPoTokenFuture(identifier: String, future: CompletableFuture<String>) {
+        synchronized(poTokenFutures) {
+            poTokenFutures.add(Pair(identifier, future))
         }
     }
 
-    /**
-     * Extracts and removes from the [poTokenEmitters] list a [SingleEmitter] based on its
-     * [identifier]. The emitter is supposed to be used immediately after to either signal a success
-     * or an error.
-     */
-    private fun popPoTokenEmitter(identifier: String): SingleEmitter<String>? {
-        return synchronized(poTokenEmitters) {
-            poTokenEmitters.indexOfFirst { it.first == identifier }.takeIf { it >= 0 }?.let {
-                poTokenEmitters.removeAt(it).second
+    private fun popPoTokenFuture(identifier: String): CompletableFuture<String>? {
+        return synchronized(poTokenFutures) {
+            poTokenFutures.indexOfFirst { it.first == identifier }.takeIf { it >= 0 }?.let {
+                poTokenFutures.removeAt(it).second
             }
         }
     }
 
-    /**
-     * Clears [poTokenEmitters] and returns its previous contents. The emitters are supposed to be
-     * used immediately after to either signal a success or an error.
-     */
-    private fun popAllPoTokenEmitters(): List<Pair<String, SingleEmitter<String>>> {
-        return synchronized(poTokenEmitters) {
-            val result = poTokenEmitters.toList()
-            poTokenEmitters.clear()
+    private fun popAllPoTokenFutures(): List<Pair<String, CompletableFuture<String>>> {
+        return synchronized(poTokenFutures) {
+            val result = poTokenFutures.toList()
+            poTokenFutures.clear()
             result
         }
     }
@@ -298,22 +284,14 @@ class PoTokenWebView private constructor(
 
     //region Utils
 
-    /**
-     * Makes a POST request to [url] with the given [data] by setting the correct headers. Calls
-     * [onInitializationErrorCloseAndCancel] in case of any network errors and also if the response
-     * does not have HTTP code 200, therefore this is supposed to be used only during
-     * initialization. Calls [handleResponseBody] with the response body if the response is
-     * successful. The request is performed in the background and a disposable is added to
-     * [disposables].
-     */
     private fun makeBotguardServiceRequest(
         url: String,
         data: String,
         handleResponseBody: (String) -> Unit
     ) {
-        disposables.add(
-            Single.fromCallable {
-                return@fromCallable DownloaderImpl.getInstance().post(
+        IO_EXECUTOR.execute {
+            try {
+                val response = DownloaderImpl.getInstance()!!.post(
                     url,
                     mapOf(
                         // replace the downloader user agent
@@ -325,43 +303,40 @@ class PoTokenWebView private constructor(
                     ),
                     data.toByteArray()
                 )
+                mainHandler.post {
+                    if (closed) return@post
+                    val httpCode = response.responseCode()
+                    if (httpCode != 200) {
+                        onInitializationErrorCloseAndCancel(
+                            PoTokenException("Invalid response code: $httpCode")
+                        )
+                        return@post
+                    }
+                    handleResponseBody(response.responseBody())
+                }
+            } catch (t: Throwable) {
+                onInitializationErrorCloseAndCancel(t)
             }
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                    { response ->
-                        val httpCode = response.responseCode()
-                        if (httpCode != 200) {
-                            onInitializationErrorCloseAndCancel(
-                                PoTokenException("Invalid response code: $httpCode")
-                            )
-                            return@subscribe
-                        }
-                        val responseBody = response.responseBody()
-                        handleResponseBody(responseBody)
-                    },
-                    this::onInitializationErrorCloseAndCancel
-                )
-        )
-    }
-
-    /**
-     * Handles any error happening during initialization, releasing resources and sending the error
-     * to [generatorEmitter].
-     */
-    private fun onInitializationErrorCloseAndCancel(error: Throwable) {
-        runOnMainThread(generatorEmitter) {
-            close()
-            generatorEmitter.onError(error)
         }
     }
 
     /**
-     * Releases all [webView] and [disposables] resources.
+     * Handles any error happening during initialization, releasing resources and sending the error
+     * to [generatorFuture].
+     */
+    private fun onInitializationErrorCloseAndCancel(error: Throwable) {
+        runOnMainThread(generatorFuture) {
+            close()
+            generatorFuture.completeExceptionally(error)
+        }
+    }
+
+    /**
+     * Releases all [webView] resources.
      */
     @MainThread
     override fun close() {
-        disposables.dispose()
+        closed = true
 
         webView.clearHistory()
         // clears RAM cache and disk cache (globally for all WebViews)
@@ -378,6 +353,7 @@ class PoTokenWebView private constructor(
 
     companion object : PoTokenGenerator.Factory {
         private val TAG = PoTokenWebView::class.simpleName
+        private val IO_EXECUTOR: ExecutorService = Executors.newCachedThreadPool()
 
         // Public API key used by BotGuard, which has been got by looking at BotGuard requests
         private const val GOOGLE_API_KEY = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw" // NOSONAR
@@ -386,24 +362,25 @@ class PoTokenWebView private constructor(
             "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
         private const val JS_INTERFACE = "PoTokenWebView"
 
-        override fun newPoTokenGenerator(context: Context): Single<PoTokenGenerator> = Single.create { emitter ->
-            runOnMainThread(emitter) {
-                val potWv = PoTokenWebView(context, emitter)
+        override fun newPoTokenGenerator(context: Context): CompletableFuture<PoTokenGenerator> {
+            val future = CompletableFuture<PoTokenGenerator>()
+            runOnMainThread(future) {
+                val potWv = PoTokenWebView(context, future)
                 potWv.loadHtmlAndObtainBotguard(context)
-                emitter.setDisposable(potWv.disposables)
             }
+            return future
         }
 
         /**
          * Runs [runnable] on the main thread using `Handler(Looper.getMainLooper()).post()`, and
-         * if the `post` fails emits an error on [emitterIfPostFails].
+         * if the `post` fails completes [futureIfPostFails] exceptionally.
          */
         private fun runOnMainThread(
-            emitterIfPostFails: SingleEmitter<out Any>,
+            futureIfPostFails: CompletableFuture<out Any>,
             runnable: Runnable
         ) {
             if (!Handler(Looper.getMainLooper()).post(runnable)) {
-                emitterIfPostFails.onError(PoTokenException("Could not run on main thread"))
+                futureIfPostFails.completeExceptionally(PoTokenException("Could not run on main thread"))
             }
         }
     }

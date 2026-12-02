@@ -81,6 +81,7 @@ import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.platform.PlatformFragment
 import org.cleanpipe.ui.platform.rememberPlatformContext
 import org.cleanpipe.ui.theme.LocalUiColors
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.ui.theme.UiIcons
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -167,7 +168,16 @@ internal fun LibraryTabContent(
     // A video can sit on several shelves; menus offer only the shelf it came from.
     val historyVideos = VideoRowActions(
         open = videos.open,
-        menu = { video -> menuFor = MenuTarget(video, state.history?.firstOrNull { it.video.localId == video.localId }) },
+        menu = { video ->
+            // Videos without a DB id all use -1, so also compare the URL to avoid picking the
+            // wrong history entry for the menu.
+            menuFor = MenuTarget(
+                video,
+                state.history?.firstOrNull {
+                    it.video.localId == video.localId && it.video.url == video.url
+                }
+            )
+        },
         press = videos.press
     )
     val lovedVideos = VideoRowActions(
@@ -269,9 +279,12 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
         ScreenTopBar(stringResource(Res.string.lb_library)) {
             IconAction(UiIcons.Search, stringResource(Res.string.lb_search), colors.textPrimary, actions.search)
         }
-        LazyColumn(contentPadding = PaddingValues(bottom = 8.dp), modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
             item(key = "history-header") {
-                ShelfHeader(Res.string.lb_history, null) {
+                ShelfHeader(Res.string.lb_history, null, topSpacing = 4.dp) {
                     if (!state.history.isNullOrEmpty()) TextAction(stringResource(Res.string.lb_view_all), actions.history)
                 }
             }
@@ -283,7 +296,7 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
             )
 
             item(key = "watch-later-header") {
-                ShelfHeader(Res.string.lb_watch_later, state.watchLater?.size) {
+                ShelfHeader(Res.string.lb_watch_later, state.watchLater?.size, topSpacing = 14.dp) {
                     if (!state.watchLater.isNullOrEmpty()) TextAction(stringResource(Res.string.lb_view_all), actions.watchLater)
                 }
             }
@@ -295,7 +308,7 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
             )
 
             item(key = "loved-header") {
-                ShelfHeader(Res.string.lb_loved_videos, state.loved?.size) {
+                ShelfHeader(Res.string.lb_loved_videos, state.loved?.size, topSpacing = 14.dp) {
                     if (!state.loved.isNullOrEmpty()) TextAction(stringResource(Res.string.lb_view_all), actions.loved)
                 }
             }
@@ -307,7 +320,7 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
             )
 
             item(key = "playlists-header") {
-                SectionHeader(stringResource(Res.string.lb_playlists), modifier = Modifier.padding(top = 8.dp)) {
+                SectionHeader(stringResource(Res.string.lb_playlists), modifier = Modifier.padding(top = 14.dp)) {
                     IconAction(
                         UiIcons.Plus,
                         stringResource(Res.string.lb_new_playlist),
@@ -327,7 +340,7 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
                 }
             }
 
-            item(key = "app-divider") { Divider(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp)) }
+            item(key = "app-divider") { Divider(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) }
             item(key = "downloads") { LinkRow(UiIcons.Download, stringResource(Res.string.lb_downloads), actions.downloads) }
             item(key = "settings") { LinkRow(UiIcons.Settings, stringResource(Res.string.lb_settings), actions.settings) }
             item(key = "about") { LinkRow(UiIcons.About, stringResource(Res.string.lb_about), actions.about) }
@@ -340,12 +353,13 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
 private fun ShelfHeader(
     title: StringResource,
     count: Int?,
+    topSpacing: androidx.compose.ui.unit.Dp = 12.dp,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     SectionHeader(
         stringResource(title),
         count = count?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.lb_videos, it, Formats.compactCount(it.toLong())) },
-        modifier = Modifier.padding(top = 4.dp),
+        modifier = Modifier.padding(top = topSpacing),
         actions = actions
     )
 }
@@ -356,14 +370,14 @@ private fun LazyListScope.shelf(key: String, videos: List<VideoItem>?, emptyHint
         when {
             videos == null -> Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
             ) {
                 repeat(3) { Skeleton(Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT)) }
             }
             videos.isEmpty() -> Hint(emptyHint)
             else -> LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(videos, key = { "${it.localId}-${it.url}" }) { video -> VideoTile(video, actions) }
@@ -381,7 +395,7 @@ private fun Hint(text: StringResource) {
         lineHeight = 18.sp,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp)
     )
 }
 

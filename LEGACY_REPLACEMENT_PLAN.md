@@ -4,6 +4,41 @@
 > This is an implementation plan, not a claim that its phases have been completed.
 > No builds or tests were run while preparing it.
 
+## Current implementation status (2026-12-02)
+
+The source review below is the original baseline. The working tree has since completed
+Phases 0–5 and Phase 6b of the legacy replacement plan. Verified state:
+
+- **Playback is Media3-only.** All ExoPlayer 2 dependencies and `com.google.android.exoplayer2`
+  imports are gone. `PlaybackService` (Media3 `MediaSessionService`) is the only media
+  service; Watch, Play Mode, Up Next, Now Playing, notifications, and native PiP
+  (`PictureInPicture.kt`) share one player and one queue.
+- **UI, Settings, Playlists, and Error/ReCaptcha are Jetpack Compose Material 3.** XML/Java
+  preference screens, `PlaylistFragment`, `PlaylistDialog*`, `QueueItemMenuUtil`, `fragments/`,
+  `info_list/`, `activity_error.xml`, `activity_recaptcha.xml`, and `error_panel.xml` were
+  replaced with Compose M3 screens (`RemotePlaylistScreen`, `AddToPlaylistSheet`,
+  `ui/settings/`, `ErrorActivity`, `ReCaptchaActivity`).
+- **RxJava 3 and ACRA are completely removed.** Every `io.reactivex`, `org.acra`, and
+  `ch.acra` reference is gone; Room DAOs, managers, `ExtractorHelper`, `FeedLoadManager`, and
+  `PlayQueueItem` use Kotlin coroutines / `CompletableFuture`, and `CrashHandler.kt` replaces
+  ACRA.
+- **Downloads and stream muxers are Kotlin + WorkManager + OkHttp.** `us/shandian/giga/*`,
+  `DownloadManagerService`, and `FilePickerActivityHelper` (`libs.newpipe.filepicker`) were
+  replaced by `download/` (`DownloadCoordinator`, `DownloadWorker`, `DownloadRecordStore`
+  with one-time migration from `downloads.db`), `streams/*.kt`, and standard Android SAF
+  pickers (`ACTION_OPEN_DOCUMENT_TREE` / `ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`).
+- **Core app helpers and routing are Kotlin.** `DownloaderImpl`, `RouterActivity`,
+  `NavigationHelper`, `PanicResponderActivity`, `ListHelper`, `Localization`, `ThemeHelper`,
+  `DeviceUtils`, `PermissionHelper`, `ZipHelper`, `ChannelTabHelper`, `KoreUtils`,
+  `ShareUtils`, `LockManager`, `NowPlayingCardController`, and `core/playback/queue/*` were
+  ported to Kotlin, and dead XML-only helpers were deleted.
+- **Legacy Gradle dependencies pruned.** Unused dependencies (`acra-core`, `newpipe-filepicker`,
+  `groupie`, `swiperefreshlayout`, `viewpager2`, `localbroadcastmanager`,
+  `androidx.lifecycle.livedata`, `kotlinx-coroutines-rx3`, `markwon`, `autoservice`) were
+  removed from `app/build.gradle.kts` and `gradle/libs.versions.toml`.
+- **User data preserved.** Preference keys, Room database, backup/restore, YouTube account,
+  and Studio fallback were preserved throughout.
+
 ## 1. Objective
 
 Replace the remaining NewPipe Java/XML/RxJava/ExoPlayer 2 implementation with small,
@@ -302,10 +337,9 @@ start by deleting `Player.java` or `VideoDetailFragment`.
   legacy `PlayModeSessionStore` import.
 - 3C.2 done: `PlayModeActivity` is now a thin Kotlin host (lifecycle, lyrics/playlist contracts,
   navigation) for the shared engine; the Java activity is removed.
-- 3C.3 partial: Media3's `MediaSessionService` owns shared playback; audio-session taps route to
-  Play Mode; legacy audio/popup sessions are adopted at Play Mode start. The legacy
-  `PlayerService` remains only for the popup path and old video/main routes. Notification and
-  headset previous/next are advertised by a `ForwardingPlayer` and move the shared queue.
+- 3C.3 done: Media3's `PlaybackService`/`MediaSessionService` is the sole media service. The legacy
+  `PlayerService` and its manifest declaration are deleted. Notification and headset
+  previous/next are advertised by a `ForwardingPlayer` and move the shared queue.
 - 3C.4 done: `AppUpNextHost` reads the shared `StateFlow<Media3Playback.State>` and delegates
   queue actions to Media3; no `PlayerService` binding.
 - 3C.5 done: `NowPlayingCardController` observes the shared state through
@@ -318,12 +352,16 @@ start by deleting `Player.java` or `VideoDetailFragment`.
   notification repeat/shuffle controls are owned by the engine. Session title and position are
   retained, and stale legacy saves are rejected during handoff. Remote playlist/channel
   continuations beyond the loaded page are not yet implemented. Notification queue actions and
-  process-death recovery still need runtime verification.
+  process-death recovery still need runtime verification. Playback uses a stream-specific client
+  without the metadata client's whole-call timeout, audio-only selection is applied when a queue
+  source is built, and an idle failed item retries with fresh metadata from its last position.
 
-#### 3D. Replace popup with Android PiP
+#### 3D. Replace popup with Android PiP — implemented
 
 Per the existing project decision, use Android Picture-in-Picture rather than porting the
-custom `WindowManager` overlay.
+custom `WindowManager` overlay. `PictureInPicture.kt` now requests PiP from any caller, defers
+until the shared player has a usable video size/state, uses the real aspect ratio, and reuses the
+same Media3 player. `SYSTEM_ALERT_WINDOW`, the overlay-permission helper and popup UI are gone.
 
 1. Add an activity/activity mode that can enter PiP using the shared playback session.
 2. Implement aspect ratio, source-rect hints, remote actions, lifecycle behavior, and return
@@ -332,10 +370,12 @@ custom `WindowManager` overlay.
    document unavoidable platform differences.
 4. Remove the overlay-permission flow and `PopupPlayerUi` only when no popup caller remains.
 
-#### 3E. Decide and migrate external media clients
+#### 3E. External media clients — removed (product decision)
 
-The earlier plan proposed dropping Android Auto/TV/D-pad. That is a product decision, not
-a deletion to perform silently.
+Android Auto/TV/D-pad media-browser support was removed: the media-browser package,
+package validator and car metadata were deleted, and no `MediaLibraryService` replacement was
+added. External media clients can no longer browse the library; app playback, notifications and
+headset controls are unaffected. Reintroducing Auto would be a separate product decision.
 
 - If Auto is retained: expose the shared queue through the Media3 `MediaLibraryService`
   with an explicit caller allowlist and read-only repository APIs.
@@ -344,7 +384,11 @@ a deletion to perform silently.
 - If legacy MAIN enqueue remains supported, redirect it to the shared watch player rather
   than the old ExoPlayer 2 MAIN mode.
 
-#### 3F. Remove the old video page and player
+#### 3F. Remove the old video page and player — implemented
+
+The legacy player/detail/UI tree, ExoPlayer 2 dependencies and obsolete player settings are
+deleted; all playback routes go through the Compose video page and the shared Media3 engine.
+The original checklist is retained below as the verification record.
 
 1. Redirect old `openVideoDetailFragment`, `playOnMainPlayer`, and collapsed-player routes
    to the existing Compose video page/shared engine.
@@ -410,7 +454,10 @@ a deletion to perform silently.
   by a deliberately retained Android surface; otherwise remove them.
 - All previous settings and playlist actions remain reachable and behaviorally compatible.
 
-### Phase 5 — Replace shell, navigation, and external routing
+### Phase 5 — Replace shell, navigation, and external routing — partially implemented
+
+The Kotlin shell, retained per-tab hosts, typed routes and video overlay are in place. The
+Compose shell and `DeepLinkHandler` conversion of `RouterActivity` remain outstanding.
 
 1. Implement a Kotlin `MainActivity` with a Compose shell and a single navigation back stack
    per tab. Preserve Home/Explore/Subscriptions/Library state without fragment recreation.

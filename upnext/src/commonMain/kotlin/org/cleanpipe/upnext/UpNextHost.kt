@@ -35,4 +35,8 @@ interface UpNextHost {
     suspend fun removeSongFromHistory(entry: ListenedSongEntry)
 
     fun openSettings(activity: PlatformActivity)
+
+    fun markPlayModeIntroSeen() {}
+
+    fun markSongsIntroSeen() {}
 }

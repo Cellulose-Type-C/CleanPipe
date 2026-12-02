@@ -62,6 +62,7 @@ internal class VideoPageOverlay(
     private var started = false
     private var isLandscape by mutableStateOf(isLandscape(activity.resources.configuration))
     private var isLargeScreen by mutableStateOf(isLargeScreen(activity.resources.configuration))
+    private var miniBottomShiftPx by mutableStateOf(0f)
 
     /** Tablets are landscape when held normally, and the sensor angles start from there. */
     private val naturallyLandscape = naturallyLandscape()
@@ -140,7 +141,7 @@ internal class VideoPageOverlay(
         onSave = { withInfo { VideoPage.host.openAddToPlaylist(activity, it) } },
         onPopup = {
             withInfo { info ->
-                dismiss()
+                // Keep the shared player and its surface alive: PiP re-parents this same video.
                 VideoPage.host.openInPopup(activity, info)
             }
         },
@@ -168,10 +169,17 @@ internal class VideoPageOverlay(
     // endregion
 
     /** However the page closes (here, or for Play mode from elsewhere), it forgets its video. */
-    private val closeListener: () -> Unit = { viewModel.close() }
+    private val closeListener: () -> Unit = {
+        viewModel.close()
+        if (!isLargeScreen && activity.requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+    private val expandFullscreenListener: () -> Unit = { enterFullscreenIfNeeded() }
 
     init {
         PageController.addCloseListener(closeListener)
+        PageController.addExpandFullscreenListener(expandFullscreenListener)
         val accent = themeAccent()
         val view = ComposeView(activity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -186,7 +194,8 @@ internal class VideoPageOverlay(
                         landscapeIsFullscreen = isLandscape && !isLargeScreen,
                         onToggleFullscreen = ::toggleFullscreen,
                         onLayerChanged = listener::onLayerChanged,
-                        onDismiss = ::dismiss
+                        onDismiss = ::dismiss,
+                        miniBottomShiftPx = { miniBottomShiftPx }
                     )
                 }
             }
@@ -209,6 +218,7 @@ internal class VideoPageOverlay(
         // A phone turned back upright by the user leaves fullscreen, even if it was asked for with
         // the button. While the orientation is still locked, the turn to landscape is on its way.
         if (!isLargeScreen && !isLandscape &&
+            !PageController.pendingFullscreenFromPopup &&
             activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         ) {
             PageController.fullscreenRequested.value = false
@@ -217,6 +227,10 @@ internal class VideoPageOverlay(
 
     override fun handleBack(): Boolean = PageController.handleBack()
 
+    override fun setMiniBottomOffsetPx(offsetPx: Float) {
+        miniBottomShiftPx = offsetPx
+    }
+
     override fun onStart(owner: LifecycleOwner) {
         if (!started) {
             started = true
@@ -224,6 +238,17 @@ internal class VideoPageOverlay(
         }
         PlaybackEngine.onOverlayVisibilityChanged(true)
         if (orientationListener.canDetectOrientation()) orientationListener.enable()
+        if (PageController.pendingFullscreenFromPopup) {
+            enterFullscreenIfNeeded()
+        }
+    }
+
+    private fun enterFullscreenIfNeeded() {
+        PageController.pendingFullscreenFromPopup = false
+        PageController.fullscreenRequested.value = true
+        if (!isLargeScreen && !isLandscape) {
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
     }
 
     override fun onStop(owner: LifecycleOwner) {
@@ -243,11 +268,12 @@ internal class VideoPageOverlay(
             started = false
             PageController.startedLayers--
         }
-        if (activity.isFinishing) {
-            // Leaving the app's main screen closes the video.
+        if (activity.isFinishing && !org.cleanpipe.videopage.VideoPopup.isActive) {
+            // Leaving the app's main screen closes the video unless the floating popup owns it.
             dismiss()
         }
         PageController.removeCloseListener(closeListener)
+        PageController.removeExpandFullscreenListener(expandFullscreenListener)
     }
 
     /** Stops the video and closes the page; [closeListener] then forgets the video shown. */

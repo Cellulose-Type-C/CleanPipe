@@ -1,13 +1,24 @@
 package org.cleanpipe.videopage.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import org.cleanpipe.ui.theme.ColorfulMode
+import org.cleanpipe.ui.theme.YouTubeShapes
+import org.cleanpipe.ui.theme.accentForLightSurface
+import org.cleanpipe.ui.theme.cleanPipeTypography
+import org.cleanpipe.ui.theme.contrastInkFor
+import org.cleanpipe.ui.theme.defaultAmbientPalette
 import org.cleanpipe.videopage.PageTheme
 
 /** The page's colors, named after where they are used in the design. */
@@ -112,11 +123,31 @@ internal val DEFAULT_ACCENT = Color(0xFFCC2F2F)
 
 @Composable
 internal fun VideoPageTheme(theme: PageTheme, accent: Color, content: @Composable () -> Unit) {
-    val colors = when (theme) {
+    val colorfulOn by ColorfulMode.enabled.collectAsState()
+    val mediaPalette by ColorfulMode.palette.collectAsState()
+    val effectivePalette = if (colorfulOn) (mediaPalette ?: defaultAmbientPalette()) else null
+    val base = when (theme) {
         PageTheme.LIGHT -> lightColors(accent)
         PageTheme.DARK -> darkColors(accent)
         PageTheme.BLACK -> blackColors(accent)
     }
+    val tintActive = colorfulOn && effectivePalette != null
+    // Only colorize the area right near the video playback (ControlStrip and upper InfoCard);
+    // keep the rest of the page, comments, sheets, and Up Next clean.
+    val cardTarget = if (!tintActive) base.card else {
+        lerp(base.card, effectivePalette.primary, if (base.isDark) 0.36f else 0.20f)
+            .copy(alpha = if (base.isDark) 0.56f else 0.68f)
+    }
+    val stripTarget = if (!tintActive) base.strip else {
+        lerp(base.strip, effectivePalette.primary, if (base.isDark) 0.48f else 0.26f)
+            .copy(alpha = if (base.isDark) 0.62f else 0.72f)
+    }
+
+    val animSpec = tween<Color>(durationMillis = 650)
+    val colors = base.copy(
+        card = animateColorAsState(cardTarget, animSpec, label = "vpCard").value,
+        strip = animateColorAsState(stripTarget, animSpec, label = "vpStrip").value
+    )
     val scheme = if (colors.isDark) {
         darkColorScheme(
             primary = colors.accent,
@@ -136,7 +167,8 @@ internal fun VideoPageTheme(theme: PageTheme, accent: Color, content: @Composabl
             surfaceContainer = colors.sheet
         )
     }
+    val typography = cleanPipeTypography()
     CompositionLocalProvider(LocalPageColors provides colors) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, shapes = YouTubeShapes, typography = typography, content = content)
     }
 }

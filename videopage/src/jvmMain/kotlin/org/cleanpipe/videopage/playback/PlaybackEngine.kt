@@ -357,18 +357,25 @@ actual object PlaybackEngine {
         if (!sharedQueueActive) return
         val context = appContext ?: return
         val currentUrl = _nowPlaying.value?.request?.url
-        val visibleQueue = if (sharedShuffle) queue else queueSource
-        val position = if (currentUrl == null) pendingIndex else visibleQueue.indexOfFirst { it.url == currentUrl }
+        val visibleQueue = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
+        val position = if (currentUrl == null) {
+            visibleQueue.indexOfFirst { it.url == queueSource.getOrNull(pendingIndex)?.url }
+        } else {
+            visibleQueue.indexOfFirst { it.url == currentUrl }
+        }
         if (position !in visibleQueue.indices) return
         val target = if (position + delta in visibleQueue.indices) {
             visibleQueue[position + delta]
         } else if (sharedRepeat == PlaybackConsts.REPEAT_MODE_ALL) {
             if (delta > 0) visibleQueue.first() else visibleQueue.last()
         } else {
+            if (delta < 0 && position == 0) {
+                existingSession()?.seekTo(0L)
+            }
             return
         }
         val sourceIndex = queueSource.indexOfFirst { it.url == target.url }
-        if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true)
+        if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true, reshuffle = false)
     }
 
     actual fun cycleRepeat() {
@@ -550,19 +557,26 @@ actual object PlaybackEngine {
         context: PlatformContext,
         index: Int,
         playWhenReady: Boolean,
-        startPositionMs: Long = -1
+        startPositionMs: Long = -1,
+        reshuffle: Boolean = false
     ) {
         if (!sharedQueueActive || index !in queueSource.indices) return
+        appContext = context
         pendingIndex = index
         val orderedRequests = if (sharedShuffle) {
-            val current = queueSource[index]
-            listOf(current) + queueSource.filterIndexed { i, _ -> i != index }.shuffled()
+            if (reshuffle || queue.isEmpty()) {
+                val current = queueSource[index]
+                listOf(current) + queueSource.filterIndexed { i, _ -> i != index }.shuffled()
+            } else {
+                queue
+            }
         } else {
             queueSource
         }
         val request = queueSource[index]
         val info = sharedInfos[request.url]
         queue = orderedRequests
+        publishSnapshot()
         if (info != null) {
             play(context, request, info, startPositionMs, playWhenReady)
             return
@@ -599,7 +613,10 @@ actual object PlaybackEngine {
     actual fun playIndex(index: Int) {
         val context = appContext ?: return
         if (sharedQueueActive) {
-            playSharedIndex(context, index, true)
+            val visible = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
+            val target = visible.getOrNull(index) ?: return
+            val sourceIndex = queueSource.indexOfFirst { it.url == target.url }
+            if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true, reshuffle = false)
         } else if (index in queue.indices) {
             playFromQueue(context, index)
         }
@@ -610,20 +627,28 @@ actual object PlaybackEngine {
             val visible = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
             if (index !in visible.indices) return
             val currentUrl = _nowPlaying.value?.request?.url
-            val selectedUrl = currentUrl ?: visible.getOrNull(pendingIndex)?.url
+            val selectedUrl = currentUrl ?: queueSource.getOrNull(pendingIndex)?.url
             val removed = visible[index]
             queueSource = queueSource.filterNot { it.url == removed.url }
             sharedInfos = sharedInfos - removed.url
-            queue = queue.filterNot { it.url == removed.url }
+            val updatedVisible = visible.filterNot { it.url == removed.url }
+            queue = if (sharedShuffle) updatedVisible else queueSource
             if (queueSource.isEmpty()) {
                 release()
             } else if (removed.url == selectedUrl) {
-                val next = visible.getOrNull(index) ?: visible.lastOrNull()
-                if (next == null) release() else playSharedIndex(
-                    requireNotNull(appContext),
-                    queueSource.indexOfFirst { it.url == next.url },
-                    true
-                )
+                val next = updatedVisible.getOrNull(index) ?: updatedVisible.lastOrNull()
+                val nextSourceIndex = next?.let { candidate ->
+                    queueSource.indexOfFirst { it.url == candidate.url }
+                } ?: -1
+                val context = appContext
+                if (next == null || nextSourceIndex < 0) {
+                    release()
+                } else if (context == null) {
+                    pendingIndex = nextSourceIndex
+                    publishSnapshot()
+                } else {
+                    playSharedIndex(context, nextSourceIndex, true, reshuffle = false)
+                }
             } else {
                 publishSnapshot()
             }
@@ -636,7 +661,8 @@ actual object PlaybackEngine {
         if (queue.isEmpty()) {
             release()
         } else if (removed.url == currentUrl) {
-            playFromQueue(requireNotNull(appContext), index.coerceAtMost(queue.lastIndex))
+            val context = appContext ?: return
+            playFromQueue(context, index.coerceAtMost(queue.lastIndex))
         }
     }
 
@@ -705,7 +731,8 @@ actual object PlaybackEngine {
                 if (sharedQueueActive) {
                     val visible = if (sharedShuffle) queue else queueSource
                     if (visible !== snapshot || visible.indexOfFirst { it.url == next.url } < 0) return@launch
-                    playSharedIndex(context, queueSource.indexOfFirst { it.url == next.url }, true)
+                    val sourceIndex = queueSource.indexOfFirst { it.url == next.url }
+                    if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true, reshuffle = false)
                 } else {
                     if (queue !== snapshot) return@launch
                     play(context, next, info, startPositionMs = -1, playWhenReady = true)

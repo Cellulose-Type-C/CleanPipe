@@ -1,5 +1,6 @@
 package org.cleanpipe.desktop.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,9 @@ import org.cleanpipe.desktop.account.FirefoxProfileSession
 import org.cleanpipe.desktop.data.AppThemeMode
 import org.cleanpipe.desktop.data.DesktopDatabase
 import org.cleanpipe.ui.VideoItem
+import org.cleanpipe.ui.components.InfoBoxDialog
+import org.cleanpipe.ui.components.InfoBoxPillButton
+import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.ScreenTopBar
 import org.cleanpipe.ui.platform.copyToClipboard
 import org.cleanpipe.ui.platform.rememberPlatformContext
@@ -69,6 +73,7 @@ import org.cleanpipe.ui.platform.showToast
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.videopage.VideoPage
 import org.cleanpipe.extractor.InfoItem
 import org.cleanpipe.extractor.ServiceList
@@ -176,41 +181,55 @@ internal fun YouTubeSignInDialog(
     }
 
     val busy = busyMessage != null
+    val primaryLabel = when {
+        busy && activeProcess != null -> "Abort Browser"
+        embeddedAvailable == null -> "Checking browser engine..."
+        embeddedAvailable == true -> "Sign in in Browser Window"
+        else -> "Browser Window unavailable"
+    }
+    val primaryEnabled = if (busy && activeProcess != null) true else (!busy && embeddedAvailable == true)
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Sign in to YouTube") },
-        text = {
+    InfoBoxDialog(
+        title = "Sign in to YouTube",
+        message = "Your password is entered directly on Google's sign-in page inside an isolated private window. CleanPipe only stores the resulting session cookies locally.",
+        onDismiss = { if (!busy) onDismiss() },
+        doodle = InfoboxDoodle.SIGN_IN,
+        primaryLabel = primaryLabel,
+        primaryEnabled = primaryEnabled,
+        onPrimary = {
+            if (busy && activeProcess != null) {
+                activeProcess?.destroy()
+                activeProcess = null
+                busyMessage = null
+            } else {
+                startBrowserLogin()
+            }
+        },
+        secondaryLabel = "Close",
+        secondaryEnabled = !busy,
+        onSecondary = onDismiss,
+        dismissible = !busy
+    ) {
+        if (embeddedAvailable == false) {
+            Text(
+                "Install PySide6 or WebKit2GTK for embedded browser login, or use Firefox / cookies below.",
+                fontSize = 12.sp,
+                color = colors.textSecondary,
+                fontFamily = LibronFontFamily
+            )
+        }
+
+        Surface(
+            color = colors.card,
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, colors.divider),
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    "Your password is entered directly on Google's sign-in page inside an isolated private window. CleanPipe only stores the resulting session cookies locally.",
-                    fontSize = 13.sp,
-                    color = colors.textSecondary,
-                    fontFamily = LibronFontFamily
-                )
-
-                Button(
-                    enabled = !busy && embeddedAvailable == true,
-                    onClick = ::startBrowserLogin,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        when (embeddedAvailable) {
-                            null -> "Checking browser engine..."
-                            true -> "Sign in in Browser Window"
-                            false -> "Browser Window unavailable (install PySide6 or WebKit2GTK)"
-                        }
-                    )
-                }
-
                 if (firefoxSessions.isNotEmpty()) {
-                    HorizontalDivider(Modifier.padding(vertical = 2.dp))
                     Text(
                         "Detected signed-in Firefox session:",
                         fontSize = 12.sp,
@@ -218,13 +237,13 @@ internal fun YouTubeSignInDialog(
                         color = colors.textPrimary
                     )
                     firefoxSessions.forEach { session ->
-                        OutlinedButton(
-                            enabled = !busy,
+                        InfoBoxPillButton(
+                            label = "Use Firefox (${session.profileName})",
                             onClick = { importFirefoxSession(session) },
+                            emphasized = false,
+                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Use Firefox (${session.profileName})")
-                        }
+                        )
                     }
                 } else {
                     Row(
@@ -234,27 +253,38 @@ internal fun YouTubeSignInDialog(
                         TextButton(
                             enabled = !busy,
                             onClick = { DesktopBrowserLogin.openYoutubeInSystemBrowser() }
-                        ) { Text("Open in Firefox / Browser") }
+                        ) { Text("Open in Firefox / Browser", color = colors.link) }
                         TextButton(
                             enabled = !busy,
                             onClick = { refreshTick++ }
-                        ) { Text("Re-scan Firefox") }
+                        ) { Text("Re-scan Firefox", color = colors.textSecondary) }
                     }
                 }
+            }
+        }
 
-                HorizontalDivider(Modifier.padding(vertical = 2.dp))
+        Surface(
+            color = colors.card,
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, colors.divider),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .clickable(enabled = !busy) { showManual = !showManual }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         if (showManual) "▼ Manual cookies / cookies.txt" else "▶ Manual cookies / cookies.txt",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         color = colors.textSecondary
                     )
                 }
@@ -264,6 +294,7 @@ internal fun YouTubeSignInDialog(
                         value = cookieInput,
                         onValueChange = { cookieInput = it; error = null },
                         label = { Text("Cookies (header or cookies.txt)") },
+                        shape = RoundedCornerShape(14.dp),
                         maxLines = 4,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
@@ -272,6 +303,7 @@ internal fun YouTubeSignInDialog(
                         value = dataSyncId,
                         onValueChange = { dataSyncId = it },
                         label = { Text("DATASYNC_ID (optional, Brand Accounts)") },
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
@@ -279,6 +311,7 @@ internal fun YouTubeSignInDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             enabled = !busy,
+                            shape = RoundedCornerShape(50),
                             onClick = {
                                 pickFile(save = false, title = "Select cookies.txt") { file ->
                                     if (file != null && file.isFile) {
@@ -288,8 +321,10 @@ internal fun YouTubeSignInDialog(
                                 }
                             }
                         ) { Text("Load cookies.txt") }
-                        Button(
+                        InfoBoxPillButton(
+                            label = "Verify",
                             enabled = !busy && cookieInput.isNotBlank(),
+                            emphasized = true,
                             onClick = {
                                 busyMessage = "Verifying cookies with YouTube..."
                                 error = null
@@ -308,34 +343,22 @@ internal fun YouTubeSignInDialog(
                                     }
                                 }
                             }
-                        ) { Text("Verify") }
-                    }
-                }
-
-                if (error != null) {
-                    Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                }
-                if (busyMessage != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp))
-                        Text(busyMessage!!, fontSize = 12.sp)
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            if (busy && activeProcess != null) {
-                TextButton(onClick = {
-                    activeProcess?.destroy()
-                    activeProcess = null
-                    busyMessage = null
-                }) { Text("Abort Browser") }
-            }
-        },
-        dismissButton = {
-            TextButton(enabled = !busy, onClick = onDismiss) { Text("Close") }
         }
-    )
+
+        if (error != null) {
+            Text(error!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        }
+        if (busyMessage != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), color = colors.accent)
+                Text(busyMessage!!, fontSize = 12.sp, color = colors.textPrimary)
+            }
+        }
+    }
 }
 
 @Composable
@@ -345,105 +368,109 @@ internal fun AddToPlaylistDialog(
     onDismiss: () -> Unit
 ) {
     val context = rememberPlatformContext()
+    val colors = LocalUiColors.current
     val playlists by db.observePlaylists().collectAsState(initial = emptyList())
     var newName by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Save to playlist") },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    video.title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable {
-                            val id = db.watchLaterId()
-                            db.addToPlaylist(id, video)
-                            showToast(context, "Added to Watch later")
-                            onDismiss()
-                        }
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(UiIcons.History, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text("Watch later", fontSize = 14.sp)
+    InfoBoxDialog(
+        title = "Save to playlist",
+        message = video.title,
+        onDismiss = onDismiss,
+        doodle = InfoboxDoodle.PLAYLIST,
+        primaryLabel = "Close",
+        onPrimary = onDismiss
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PlaylistChoiceRow(
+                icon = UiIcons.History,
+                label = "Watch later",
+                onClick = {
+                    val id = db.watchLaterId()
+                    db.addToPlaylist(id, video)
+                    showToast(context, "Added to Watch later")
+                    onDismiss()
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable {
-                            db.toggleLoved(video)
-                            showToast(context, "Updated Loved videos")
-                            onDismiss()
-                        }
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(UiIcons.ThumbUpFilled, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text("Loved videos", fontSize = 14.sp)
+            )
+            PlaylistChoiceRow(
+                icon = UiIcons.ThumbUpFilled,
+                label = "Loved videos",
+                onClick = {
+                    db.toggleLoved(video)
+                    showToast(context, "Updated Loved videos")
+                    onDismiss()
                 }
-                playlists.filter { it.bookmark == null }.forEach { pl ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                db.addToPlaylist(pl.id, video)
-                                showToast(context, "Added to ${pl.name}")
-                                onDismiss()
-                            }
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(UiIcons.PlaylistStack, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Text("${pl.name} (${pl.videoCount})", fontSize = 14.sp)
+            )
+            playlists.filter { it.bookmark == null }.forEach { pl ->
+                PlaylistChoiceRow(
+                    icon = UiIcons.PlaylistStack,
+                    label = "${pl.name} (${pl.videoCount})",
+                    onClick = {
+                        db.addToPlaylist(pl.id, video)
+                        showToast(context, "Added to ${pl.name}")
+                        onDismiss()
                     }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = newName,
-                        onValueChange = { newName = it },
-                        label = { Text("New playlist") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(
-                        enabled = newName.isNotBlank(),
-                        onClick = {
-                            val name = newName.trim()
-                            val id = db.createPlaylist(name)
-                            db.addToPlaylist(id, video)
-                            showToast(context, "Created & saved to $name")
-                            onDismiss()
-                        }
-                    ) { Text("Add") }
-                }
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            HorizontalDivider(color = colors.divider, modifier = Modifier.padding(vertical = 4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    placeholder = { Text("New playlist") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                InfoBoxPillButton(
+                    label = "Add",
+                    emphasized = true,
+                    enabled = newName.isNotBlank(),
+                    onClick = {
+                        val name = newName.trim()
+                        val id = db.createPlaylist(name)
+                        db.addToPlaylist(id, video)
+                        showToast(context, "Created & saved to $name")
+                        onDismiss()
+                    }
+                )
+            }
         }
-    )
+    }
+}
+
+@Composable
+private fun PlaylistChoiceRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    val colors = LocalUiColors.current
+    val shape = RoundedCornerShape(16.dp)
+    Surface(
+        color = colors.card,
+        shape = shape,
+        border = BorderStroke(1.dp, colors.divider),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+        }
+    }
 }
 
 @Composable

@@ -8,7 +8,7 @@ package org.cleanpipe.app.database.history.dao
 
 import androidx.room.Dao
 import androidx.room.Query
-import io.reactivex.rxjava3.core.Flowable
+import kotlinx.coroutines.flow.Flow
 import org.cleanpipe.app.database.BasicDAO
 import org.cleanpipe.app.database.history.model.SearchHistoryEntry
 
@@ -25,13 +25,13 @@ interface SearchHistoryDAO : BasicDAO<SearchHistoryEntry> {
     fun deleteAllWhereQuery(query: String): Int
 
     @Query("SELECT * FROM search_history ORDER BY creation_date DESC")
-    override fun getAll(): Flowable<List<SearchHistoryEntry>>
+    override fun getAll(): Flow<List<SearchHistoryEntry>>
 
     @Query("SELECT search FROM search_history GROUP BY search ORDER BY MAX(creation_date) DESC LIMIT :limit")
-    fun getUniqueEntries(limit: Int): Flowable<MutableList<String>>
+    fun getUniqueEntries(limit: Int): Flow<List<String>>
 
     @Query("SELECT * FROM search_history WHERE service_id = :serviceId ORDER BY creation_date DESC")
-    override fun listByService(serviceId: Int): Flowable<List<SearchHistoryEntry>>
+    override fun listByService(serviceId: Int): Flow<List<SearchHistoryEntry>>
 
     @Query(
         """
@@ -39,5 +39,5 @@ interface SearchHistoryDAO : BasicDAO<SearchHistoryEntry> {
         '%' GROUP BY search ORDER BY MAX(creation_date) DESC LIMIT :limit
         """
     )
-    fun getSimilarEntries(query: String, limit: Int): Flowable<MutableList<String>>
+    fun getSimilarEntries(query: String, limit: Int): Flow<List<String>>
 }

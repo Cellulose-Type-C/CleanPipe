@@ -137,6 +137,7 @@ import org.cleanpipe.ui.components.VideoRowSkeleton
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.ui.isWebUri
 import org.cleanpipe.ui.videoDetailsText
 

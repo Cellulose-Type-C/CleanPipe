@@ -15,21 +15,18 @@ import org.cleanpipe.app.DownloaderImpl
 import org.cleanpipe.app.MainActivity
 import org.cleanpipe.app.R
 import org.cleanpipe.app.core.AppServices
+import org.cleanpipe.app.core.playback.Media3Playback
 import org.cleanpipe.app.database.stream.model.StreamEntity
 import org.cleanpipe.app.download.DownloadDialogLauncher
 import org.cleanpipe.app.error.ReCaptchaActivity
 import org.cleanpipe.app.liked.LikedVideosStore
-import org.cleanpipe.app.local.dialog.PlaylistDialog
+import org.cleanpipe.app.local.dialog.AddToPlaylistSheet
 import org.cleanpipe.app.local.feed.notifications.NotificationHelper
 import org.cleanpipe.app.localization.ChannelCountryResolver
 import org.cleanpipe.app.localization.CountryLocationManager
-import org.cleanpipe.app.player.PlayerService
-import org.cleanpipe.app.player.helper.PlayerHelper
-import org.cleanpipe.app.player.helper.PlayerHolder
-import org.cleanpipe.app.player.playqueue.SinglePlayQueue
+import org.cleanpipe.app.playmode.PlayerHelper
 import org.cleanpipe.app.util.ListHelper
 import org.cleanpipe.app.util.NavigationHelper
-import org.cleanpipe.app.util.PlayModeHelper
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.youtubeaccount.YoutubeAccounts
 import org.cleanpipe.app.youtubeaccount.YoutubeLoginActivity
@@ -56,7 +53,7 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
     private val metadata = services.metadata
 
     override val context: Context get() = app
-    override val httpClient: OkHttpClient get() = DownloaderImpl.getInstance().client
+    override val httpClient: OkHttpClient get() = DownloaderImpl.getInstance()!!.client
     override val userAgent: String = DownloaderImpl.USER_AGENT
     override val notificationSmallIcon: Int = R.drawable.ic_newpipe_triangle_white
 
@@ -91,54 +88,28 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
     }
 
     override fun openAddToPlaylist(activity: FragmentActivity, info: StreamInfo) {
-        // The returned disposable completes on its own once the dialog is created.
-        PlaylistDialog.createCorrespondingDialog(activity, listOf(StreamEntity(info))) { dialog ->
-            dialog.show(activity.supportFragmentManager, "playlistDialog")
-        }
+        AddToPlaylistSheet.show(activity, listOf(StreamEntity(info)))
     }
 
     override fun playInPlayMode(activity: Activity, info: StreamInfo) {
-        org.cleanpipe.app.core.playback.Media3Playback.playAudio(activity, info)
+        Media3Playback.playAudio(activity, info)
         activity.startActivity(NavigationHelper.getPlayModeActivityIntent(activity))
     }
 
     override fun enqueueInPlayMode(info: StreamInfo): Boolean {
-        return org.cleanpipe.app.core.playback.Media3Playback.enqueue(info) ||
-            PlayModeHelper.enqueue(app, SinglePlayQueue(info))
+        return Media3Playback.enqueue(info)
     }
 
     override fun openInPopup(activity: Activity, info: StreamInfo) {
-        NavigationHelper.playOnPopupPlayer(activity, SinglePlayQueue(info), true)
+        org.cleanpipe.videopage.VideoPopup.openFromPage(activity, info)
     }
 
-    override fun isBackgroundPlaybackActive(): Boolean {
-        val player = PlayerService.getRunningInstance()?.player
-        if (player != null && player.playQueue != null &&
-            (player.audioPlayerSelected() || player.popupPlayerSelected())
-        ) {
-            return true
-        }
-        val snapshot = VideoPagePlayback.snapshot.value
-        return snapshot.items.isNotEmpty() && snapshot.audioMode
-    }
+    override fun isBackgroundPlaybackActive(): Boolean = Media3Playback.isAudioActivelyPlaying()
 
-    override fun isPlayModeActive(): Boolean {
-        val player = PlayerService.getRunningInstance()?.player
-        if (player != null && player.audioPlayerSelected() && player.playQueue != null) {
-            return true
-        }
-        val snapshot = VideoPagePlayback.snapshot.value
-        return snapshot.items.isNotEmpty() && snapshot.audioMode
-    }
+    override fun isPlayModeActive(): Boolean = Media3Playback.isAudioActive()
 
     override fun onPlaybackStarting(context: Context) {
-        // Only one player at a time: the old service stops when the new page plays.
-        val holder = PlayerHolder.getInstance()
-        if (!holder.isBound) {
-            // Play Mode has its own binding, so stopService alone may leave its player alive.
-            PlayerService.getRunningInstance()?.destroyPlayerAndStopService()
-        }
-        holder.stopService()
+        // Media3 owns audio focus and the only playback service. There is no second engine to stop.
     }
 
     // An account gets past the check for bots, and there is one to offer only for YouTube

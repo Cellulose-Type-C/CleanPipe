@@ -6,7 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,16 +27,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -44,8 +45,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
+import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.ui.theme.LibronFontFamily
+import org.cleanpipe.ui.theme.computeAnimatedPaletteAt
+import org.cleanpipe.ui.theme.rememberContinuousSeconds
 import org.cleanpipe.videopage.playback.VideoPlaybackSession
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_age_restricted_message
@@ -65,7 +68,6 @@ import org.cleanpipe.videopage.ui.sections.DescriptionSheet
 import org.cleanpipe.videopage.ui.sections.InfoCard
 import org.cleanpipe.videopage.ui.sections.InfoCardActions
 import org.cleanpipe.videopage.ui.sections.InfoCardModel
-import org.cleanpipe.videopage.ui.sections.UpNextHeader
 import org.cleanpipe.videopage.ui.sections.UpNextRow
 import org.cleanpipe.videopage.ui.sections.UpNextRowSkeleton
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
@@ -74,10 +76,7 @@ import org.cleanpipe.extractor.stream.StreamInfoItem
 
 internal enum class Sheet { NONE, COMMENTS, DESCRIPTION }
 
-private const val UP_NEXT_HEADER_INDEX = 2
-
 /** Everything below the video: the playback strip, the details list and the sliding panels. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun PageBody(
     viewModel: VideoPageViewModel,
@@ -103,13 +102,15 @@ internal fun PageBody(
     val comments by viewModel.comments.collectAsStateWithLifecycle()
     val subscription by viewModel.subscription.collectAsStateWithLifecycle()
     val reaction by viewModel.reaction.collectAsStateWithLifecycle()
-    val autoplayNext by viewModel.autoplayNext.collectAsStateWithLifecycle()
     val playModeActive by viewModel.playModeActive.collectAsStateWithLifecycle()
     val info = (details as? DetailsState.Loaded)?.info
 
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
+    val colorfulOn by ColorfulMode.enabled.collectAsState()
+    val mediaPalette by ColorfulMode.palette.collectAsState()
+    val seed by ColorfulMode.activeSeed.collectAsState()
+    val elapsed = rememberContinuousSeconds(colorfulOn)
 
     LaunchedEffect(request?.url) {
         sheet = Sheet.NONE
@@ -118,7 +119,47 @@ internal fun PageBody(
     // While the page is minimized the sheet is off screen, so Back must not spend itself on it.
     PageBackHandler(BackPriority.SHEET, enabled = sheet != Sheet.NONE && expanded) { sheet = Sheet.NONE }
 
-    Column(modifier.background(colors.page)) {
+    Box(modifier.background(colors.page)) {
+        if (colorfulOn) {
+            Canvas(Modifier.fillMaxSize()) {
+                val anim = computeAnimatedPaletteAt(
+                    palette = mediaPalette ?: org.cleanpipe.ui.theme.defaultAmbientPalette(),
+                    seed = seed ?: request?.url ?: "videopage_ambient",
+                    elapsedSeconds = elapsed.value,
+                    enabled = true
+                )
+                val bandHeight = minOf(size.height, 320.dp.toPx())
+                val topWashAlpha = if (colors.isDark) 0.68f else 0.36f
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to anim.primary.copy(alpha = topWashAlpha),
+                        0.45f to anim.secondary.copy(alpha = topWashAlpha * 0.46f),
+                        1f to Color.Transparent,
+                        startY = 0f,
+                        endY = bandHeight
+                    ),
+                    size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
+                )
+                val glowAlpha = if (colors.isDark) 0.72f else 0.40f
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(anim.primary.copy(alpha = glowAlpha), Color.Transparent),
+                        center = Offset(size.width * anim.orb1X, bandHeight * (0.28f + 0.18f * anim.orb1Y)),
+                        radius = size.width * 0.72f
+                    ),
+                    size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(anim.secondary.copy(alpha = glowAlpha * 0.85f), Color.Transparent),
+                        center = Offset(size.width * anim.orb2X, bandHeight * (0.34f + 0.20f * anim.orb2Y)),
+                        radius = size.width * 0.68f
+                    ),
+                    size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
+                )
+            }
+        }
+        Column(Modifier.fillMaxSize()) {
         ControlStrip(
             state = playerState,
             enabled = activePlayer != null,
@@ -135,7 +176,6 @@ internal fun PageBody(
         )
 
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            val stuck by remember { derivedStateOf { listState.firstVisibleItemIndex >= UP_NEXT_HEADER_INDEX } }
             val related = filteredRelated.orEmpty()
             val relatedLoading = details is DetailsState.Loading || (info != null && filteredRelated == null)
             LazyColumn(
@@ -167,24 +207,20 @@ internal fun PageBody(
                         )
                     }
                 }
-                item(key = "comments") {
-                    // Fetched when the teaser is actually shown, not for every video opened.
-                    LaunchedEffect(request?.url) { viewModel.ensureCommentsLoaded() }
-                    CommentsTeaser(
-                        state = comments,
-                        onOpen = { sheet = Sheet.COMMENTS },
-                        onRetry = viewModel::retryComments
-                    )
+                if (details !is DetailsState.Failed && details !is DetailsState.AgeRestricted) {
+                    item(key = "comments") {
+                        // Fetched when the teaser is actually shown, not for every video opened.
+                        LaunchedEffect(request?.url) { viewModel.ensureCommentsLoaded() }
+                        CommentsTeaser(
+                            state = comments,
+                            onOpen = { sheet = Sheet.COMMENTS },
+                            onRetry = viewModel::retryComments
+                        )
+                    }
                 }
                 if (preferences.showRelated && (relatedLoading || related.isNotEmpty())) {
-                    stickyHeader(key = "upNext") {
-                        UpNextHeader(
-                            autoplay = autoplayNext,
-                            onAutoplayChange = viewModel::setAutoplayNext,
-                            stuck = stuck,
-                            currentTitle = title,
-                            onBackToTop = { scope.launch { listState.animateScrollToItem(0) } }
-                        )
+                    item(key = "upNextGap") {
+                        Spacer(Modifier.height(10.dp))
                     }
                     if (relatedLoading) {
                         items(4) { UpNextRowSkeleton() }
@@ -206,6 +242,7 @@ internal fun PageBody(
                 onSeekTo = onSeekTo
             )
         }
+    }
     }
 }
 

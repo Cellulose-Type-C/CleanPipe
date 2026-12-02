@@ -61,7 +61,7 @@ fun VideoMenuSheet(
     val context = rememberPlatformContext()
     val entries = buildList {
         addAll(extraEntries(video))
-        add(VideoMenuEntry(UiIcons.Background, stringResource(Res.string.ui_play_in_play_mode)) { actions.playInPlayMode(fragment, video) })
+        add(VideoMenuEntry(UiIcons.Music, stringResource(Res.string.ui_play_in_play_mode)) { actions.playInPlayMode(fragment, video) })
         add(VideoMenuEntry(UiIcons.Popup, stringResource(Res.string.ui_play_in_popup)) { actions.playInPopup(fragment, video) })
         add(VideoMenuEntry(UiIcons.AddToQueue, stringResource(Res.string.ui_add_to_play_mode_queue)) { actions.addToQueue(context, video) })
         add(VideoMenuEntry(UiIcons.Save, stringResource(Res.string.ui_save_to_playlist)) { actions.saveToPlaylist(fragment, video) })

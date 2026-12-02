@@ -47,6 +47,11 @@ interface ExploreSource {
     /** Clears stored pagination tokens, e.g. after switching the content country. */
     fun clearPagination() {}
 
+    /** Clears any stored state for [kioskId] before an explicit user refresh. */
+    fun prepareRefresh(kioskId: String) {
+        clearPagination()
+    }
+
     /** The first page of the videos of the list [kioskId]. Throws when the service can't provide it. */
     suspend fun load(kioskId: String): ExplorePage
 

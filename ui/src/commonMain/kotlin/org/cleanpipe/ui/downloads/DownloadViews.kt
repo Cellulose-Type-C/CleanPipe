@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -43,6 +42,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import org.cleanpipe.ui.components.CleanDropdownMenu
+import org.cleanpipe.ui.components.InfoboxDoodle
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -404,14 +405,19 @@ private fun DownloadCard(row: DownloadRow, onAction: (DownloadAction) -> Unit) {
                 }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(UiIcons.More, stringResource(Res.string.dl_more), tint = colors.textPrimary) }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    CleanDropdownMenu(
+                        expanded = menu,
+                        onDismissRequest = { menu = false },
+                        title = stringResource(Res.string.dl_more),
+                        doodle = InfoboxDoodle.DOWNLOADS
+                    ) {
                         if (done) {
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_share)) }, onClick = { menu = false; onAction(DownloadAction.SHARE) })
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_remove)) }, onClick = { menu = false; onAction(DownloadAction.REMOVE) })
+                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_share), color = colors.textPrimary) }, onClick = { menu = false; onAction(DownloadAction.SHARE) })
+                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_remove), color = colors.textPrimary) }, onClick = { menu = false; onAction(DownloadAction.REMOVE) })
                         }
                         DropdownMenuItem(
                             enabled = done || row.canToggle,
-                            text = { Text(stringResource(if (done) Res.string.dl_delete else Res.string.dl_cancel_download)) },
+                            text = { Text(stringResource(if (done) Res.string.dl_delete else Res.string.dl_cancel_download), color = colors.textPrimary) },
                             onClick = { menu = false; onAction(DownloadAction.DELETE) }
                         )
                     }

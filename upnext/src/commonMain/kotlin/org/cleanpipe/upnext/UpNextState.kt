@@ -29,5 +29,7 @@ data class ListenedSongEntry(
 data class UpNextState(
     val playlists: List<PlayModePlaylistItem>? = null,
     val songs: List<ListenedSongEntry>? = null,
-    val historyEnabled: Boolean = true
+    val historyEnabled: Boolean = true,
+    val playModeIntroSeen: Boolean = true,
+    val songsIntroSeen: Boolean = true
 )

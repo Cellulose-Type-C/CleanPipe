@@ -2,6 +2,7 @@ package org.cleanpipe.search.ui.sections
 
 import org.cleanpipe.search.resources.Res
 import org.cleanpipe.search.resources.sp_back
+import org.cleanpipe.search.resources.sp_cancel
 import org.cleanpipe.search.resources.sp_clear
 import org.cleanpipe.search.resources.sp_edit_search
 import org.cleanpipe.search.resources.sp_hint
@@ -15,7 +16,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -59,6 +62,7 @@ internal fun SearchTopBar(
     onQueryChange: (TextFieldValue) -> Unit,
     onSubmit: (String) -> Unit,
     onBack: () -> Unit,
+    onCancel: () -> Unit,
     onStartEditing: () -> Unit,
     onClear: () -> Unit,
     onVoiceSearch: () -> Unit
@@ -126,6 +130,22 @@ internal fun SearchTopBar(
                     iconSize = 22.dp
                 )
             }
+        }
+        if (editing) {
+            Text(
+                text = stringResource(Res.string.sp_cancel),
+                color = colors.accent,
+                fontSize = 15.sp,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(
+                        onClickLabel = stringResource(Res.string.sp_cancel),
+                        role = Role.Button,
+                        onClick = onCancel
+                    )
+                    .padding(horizontal = 12.dp)
+                    .wrapContentHeight(Alignment.CenterVertically)
+            )
         }
     }
 }

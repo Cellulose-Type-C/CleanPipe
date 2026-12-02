@@ -78,6 +78,7 @@ import org.cleanpipe.ui.platform.PlatformFragment
 import org.cleanpipe.ui.platform.rememberPlatformContext
 import org.cleanpipe.ui.shareText
 import org.cleanpipe.ui.theme.LocalUiColors
+import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.ui.totalDurationText
 import org.cleanpipe.ui.videoDetailsText
@@ -211,8 +212,12 @@ internal fun PlaylistTabContent(
                         modifier = Modifier.fillMaxWidth().padding(16.dp)
                     )
                 }
-                // A playlist may hold the same video twice: the entry's position tells them apart.
-                else -> itemsIndexed(videos, key = { _, video -> "entry-${video.localId}" }, contentType = { _, _ -> "video" }) { _, video ->
+                // A playlist may hold the same video twice: the entry's localId tells them apart.
+                else -> itemsIndexed(
+                    videos,
+                    key = { index, video -> if (video.localId >= 0L) "entry-${video.localId}" else "idx-$index-${video.url}" },
+                    contentType = { _, _ -> "video" }
+                ) { _, video ->
                     VideoRow(video, videoDetailsText(video, withChannel = false), rowActions)
                 }
             }

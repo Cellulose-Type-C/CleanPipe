@@ -7,10 +7,10 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.io.Serializable
 import java.time.OffsetDateTime
+import org.cleanpipe.app.core.playback.queue.PlayQueueItem
 import org.cleanpipe.app.database.stream.model.StreamEntity.Companion.STREAM_SERVICE_ID
 import org.cleanpipe.app.database.stream.model.StreamEntity.Companion.STREAM_TABLE
 import org.cleanpipe.app.database.stream.model.StreamEntity.Companion.STREAM_URL
-import org.cleanpipe.app.player.playqueue.PlayQueueItem
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.extractor.localization.DateWrapper
 import org.cleanpipe.extractor.stream.StreamInfo

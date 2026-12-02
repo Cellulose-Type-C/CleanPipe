@@ -47,7 +47,6 @@ fun HomeTab(
         search = { host.openSearch(activity) },
         relaxCountryFilter = { host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) },
         settings = { host.openSettings(activity) },
-        explore = { host.openExplore(activity) },
         turnOn = viewModel::turnOn,
         startSetup = viewModel::startSetup,
         editInterests = viewModel::editInterests,
@@ -111,6 +110,7 @@ fun ExploreTab(
             relaxCountryFilter = { host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) },
             select = viewModel::select,
             retry = viewModel::retry,
+            refresh = viewModel::refresh,
             loadMore = viewModel::loadMore,
             openChannel = { host.openChannel(activity, it.serviceId, it.url, it.name) },
             videos = VideoRowActions(

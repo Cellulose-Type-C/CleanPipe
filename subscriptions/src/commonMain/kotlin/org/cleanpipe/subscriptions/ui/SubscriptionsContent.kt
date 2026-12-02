@@ -85,6 +85,7 @@ import org.cleanpipe.ui.components.VideoRowActions
 import org.cleanpipe.ui.relativeTimeText
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 
 /** What the user can do on the Subscriptions tab. */
 internal class SubscriptionsActions(
@@ -101,7 +102,7 @@ internal class SubscriptionsActions(
 internal fun SubscriptionsContent(state: SubscriptionsUiState, actions: SubscriptionsActions) {
     val colors = LocalUiColors.current
     val hasChannels = state is SubscriptionsUiState.Feed || state is SubscriptionsUiState.Loading
-    Column(Modifier.fillMaxSize().background(colors.page)) {
+    Column(Modifier.fillMaxSize().colorfulSmokeBackground(colors.page, colors.isDark)) {
         ScreenTopBar(stringResource(Res.string.sb_title)) {
             IconAction(UiIcons.Search, stringResource(Res.string.sb_search), colors.textPrimary, actions.search)
             if (hasChannels) {

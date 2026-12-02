@@ -23,14 +23,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.reactive.asFlow
-import kotlinx.coroutines.rx3.await
-import kotlinx.coroutines.rx3.awaitSingle
-import kotlinx.coroutines.rx3.awaitSingleOrNull
 import kotlinx.coroutines.withContext
-import org.cleanpipe.app.MainActivity
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
+import org.cleanpipe.app.core.navigation.AppTab
+import org.cleanpipe.app.core.navigation.appNavigator
 import org.cleanpipe.app.database.subscription.NotificationMode
 import org.cleanpipe.app.database.subscription.SubscriptionEntity
 import org.cleanpipe.app.local.feed.FeedDatabaseManager
@@ -41,7 +38,6 @@ import org.cleanpipe.app.local.subscription.workers.SubscriptionImportInput
 import org.cleanpipe.app.local.subscription.workers.SubscriptionImportWorker
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.ExtractorHelper
-import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.extractor.exceptions.ParsingException
 import org.cleanpipe.subscriptions.Channel
@@ -74,7 +70,7 @@ class AppSubscriptionsHost(
         get() = uiTheme(app)
 
     override val channels: Flow<List<Channel>> by lazy {
-        subscriptions.subscriptions().asFlow()
+        subscriptions.subscriptions()
             .map { entities -> entities.mapNotNull { it.toChannel() } }
             .flowOn(Dispatchers.Default)
     }
@@ -82,7 +78,7 @@ class AppSubscriptionsHost(
     @OptIn(ExperimentalCoroutinesApi::class)
     override val groups: Flow<List<ChannelGroup>> by lazy {
         val groupTable = database.feedGroupDAO()
-        groupTable.getAll().asFlow()
+        groupTable.getAll()
             .flatMapLatest { groups ->
                 if (groups.isEmpty()) {
                     flowOf(emptyList())
@@ -90,7 +86,7 @@ class AppSubscriptionsHost(
                     // Every group keeps its own list of members, so the lists are watched together.
                     combine(
                         groups.map { group ->
-                            groupTable.getSubscriptionIdsFor(group.uid).asFlow()
+                            groupTable.getSubscriptionIdsFor(group.uid)
                                 .map { ids -> ChannelGroup(group.uid, group.name, ids.toSet()) }
                         }
                     ) { it.toList() }
@@ -104,24 +100,24 @@ class AppSubscriptionsHost(
     }
 
     override suspend fun unsubscribe(channel: Channel) {
-        subscriptions.deleteSubscription(channel.serviceId, channel.url).await()
+        subscriptions.deleteSubscription(channel.serviceId, channel.url)
     }
 
     override suspend fun saveGroup(groupId: Long?, name: String, channelIds: Set<Long>) {
         val id = if (groupId == null) {
-            feedDatabase.createGroup(name, FeedGroupIcon.ALL).awaitSingle()
+            feedDatabase.createGroup(name, FeedGroupIcon.ALL)
         } else {
-            feedDatabase.getGroup(groupId).awaitSingleOrNull()?.let { group ->
+            feedDatabase.getGroup(groupId)?.let { group ->
                 group.name = name
-                feedDatabase.updateGroup(group).await()
+                feedDatabase.updateGroup(group)
             }
             groupId
         }
-        feedDatabase.updateSubscriptionsForGroup(id, channelIds.toList()).await()
+        feedDatabase.updateSubscriptionsForGroup(id, channelIds.toList())
     }
 
     override suspend fun deleteGroup(groupId: Long) {
-        feedDatabase.deleteGroup(groupId).await()
+        feedDatabase.deleteGroup(groupId)
     }
 
     override suspend fun follow(address: String): FollowResult = withContext(Dispatchers.IO) {
@@ -132,8 +128,8 @@ class AppSubscriptionsHost(
             return@withContext FollowResult.NotAChannel
         }
         try {
-            val info = ExtractorHelper.getChannelInfo(youtube.serviceId, url, true).await()
-            if (database.subscriptionDAO().getSubscription(info.serviceId, info.url).blockingGet() != null) {
+            val info = ExtractorHelper.getChannelInfo(youtube.serviceId, url, true)
+            if (database.subscriptionDAO().getSubscription(info.serviceId, info.url) != null) {
                 return@withContext FollowResult.AlreadyFollowing(info.name)
             }
             subscriptions.upsertAll(listOf(info to null))
@@ -166,21 +162,22 @@ class AppSubscriptionsHost(
 
     override fun openChannel(activity: Activity, channel: Channel) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openChannelFragment(fragmentActivity.supportFragmentManager, channel.serviceId, channel.url, channel.name)
+        fragmentActivity.appNavigator().openChannel(fragmentActivity, channel.serviceId, channel.url, channel.name)
     }
 
     override fun openSearch(activity: Activity) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.openSearchFragment(fragmentActivity.supportFragmentManager, youtube.serviceId, "")
+        fragmentActivity.appNavigator().openSearch(fragmentActivity, youtube.serviceId)
     }
 
     override fun openExplore(activity: Activity) {
-        (activity as? MainActivity)?.selectBottomTab(R.id.bottom_nav_explore)
+        val fragmentActivity = activity as? FragmentActivity ?: return
+        fragmentActivity.appNavigator().selectTab(fragmentActivity, AppTab.EXPLORE)
     }
 
     override fun showScreen(activity: Activity, screen: Fragment) {
         val fragmentActivity = activity as? FragmentActivity ?: return
-        NavigationHelper.showScreen(fragmentActivity.supportFragmentManager, screen)
+        fragmentActivity.appNavigator().showScreen(fragmentActivity, screen)
     }
 
     private fun SubscriptionEntity.toChannel(): Channel? {

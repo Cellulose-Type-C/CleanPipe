@@ -50,7 +50,7 @@
     <string name="hm_survey_custom_note">Homeplays searches for this phrase as text.</string>
     <string name="hm_survey_other_hint">Add your own phrase (optional)</string>
     <string name="hm_survey_review_title">Your interests</string>
-    <string name="hm_survey_review_message">These build the Home feed. Add more, or remove the ones you don\'t want.</string>
+    <string name="hm_survey_review_message">These build the Home feed. Add more, or remove the ones you don't want.</string>
     <string name="hm_survey_review_empty">No interests yet.</string>
     <string name="hm_survey_add_another">Add another interest</string>
     <string name="hm_survey_save">Save changes</string>
@@ -65,24 +65,30 @@
     <!-- Homeplays feed states -->
     <string name="hm_feed_empty_title">No videos for these interests</string>
     <string name="hm_feed_empty_message">Try a broader topic, or refresh to look again.</string>
-    <string name="hm_feed_failed_title">Couldn\'t load Homeplays</string>
+    <string name="hm_feed_failed_title">Couldn't load Homeplays</string>
     <string name="hm_feed_failed_message">Your interests are saved. Check your connection and try again.</string>
-    <string name="hm_feed_refresh_failed_title">Couldn\'t refresh Homeplays</string>
+    <string name="hm_feed_refresh_failed_title">Couldn't refresh Homeplays</string>
     <string name="hm_feed_refresh_failed_message">Showing the videos saved before</string>
 
     <!-- Banners above the feed -->
-    <string name="hm_offline_title">You\'re offline</string>
+    <string name="hm_offline_title">You're offline</string>
     <string name="hm_offline_saved_at">Showing what was saved at %1$s</string>
     <string name="hm_offline_saved_on">Showing what was saved on %1$s</string>
 
     <string name="ex_title">Explore</string>
     <string name="ex_search">Search</string>
-    <string name="ex_failed_title">Couldn\'t load this list</string>
-    <string name="ex_failed_message">YouTube didn\'t return it. Check your connection and try again.</string>
+    <string name="ex_tab_podcasts">Podcasts</string>
+    <string name="ex_tab_news">News</string>
+    <string name="ex_tab_travel">Travel</string>
+    <string name="ex_tab_lofi">Lofi &amp; Focus</string>
+    <string name="ex_tab_documentaries">Documentaries</string>
+    <string name="ex_tab_channels">Channels</string>
+    <string name="ex_failed_title">Couldn't load this category</string>
+    <string name="ex_failed_message">YouTube didn't return it. Check your connection and try again.</string>
     <string name="ex_retry">Try again</string>
     <string name="ex_empty_title">Nothing here right now</string>
-    <string name="ex_empty_message">YouTube returned no videos for this list.</string>
-    <string name="ex_empty_channels_message">YouTube suggested no channels.</string>
+    <string name="ex_empty_message">No videos matched this category.</string>
+    <string name="ex_empty_channels_message">No channels found right now.</string>
     <plurals name="ex_subscribers">
         <item quantity="one">%1$s subscriber</item>
         <item quantity="other">%1$s subscribers</item>

@@ -7,17 +7,18 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.Subtitle
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Request
 import org.cleanpipe.ui.platform.PlatformContext
 import org.cleanpipe.videopage.VideoPage
 import org.cleanpipe.videopage.VideoPagePlayback
@@ -55,6 +57,7 @@ import org.cleanpipe.extractor.stream.SubtitlesStream
 actual object PlaybackEngine {
     private const val TAG = "PlaybackEngine"
     private const val PROGRESS_SAVE_INTERVAL_MS = 30_000L
+    private const val MAX_TRANSIENT_RETRIES = 2
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -77,8 +80,12 @@ actual object PlaybackEngine {
     private val _captionsEnabled = MutableStateFlow(false)
     actual val captionsEnabled: StateFlow<Boolean> = _captionsEnabled.asStateFlow()
 
+    private val _activeSubtitle = MutableStateFlow<Subtitle?>(null)
+    internal val activeSubtitle: StateFlow<Subtitle?> = _activeSubtitle.asStateFlow()
+
     actual fun currentRequest(): VideoRequest? = _nowPlaying.value?.request
     actual fun currentStreamInfo(): StreamInfo? = _nowPlaying.value?.plan?.info
+    fun isAudioOnly(): Boolean = audioMode
 
     /**
      * Videos to play one after another (a playlist's "Play all", or videos added to the queue).
@@ -99,10 +106,17 @@ actual object PlaybackEngine {
     private var serviceStarted = false
     private var activeService: PlaybackService? = null
     private var loadJob: Job? = null
+    private var subtitleJob: Job? = null
+    private var cachedSubtitle: Pair<String, Subtitle>? = null
     private var lazyLoadJob: Job? = null
     private var progressJob: Job? = null
     private var markedViewed = false
+    private var pageOverlayVisible = true
+    private var popupOverlayVisible = false
     private var retriedExpiredLinks = false
+    private var retryJob: Job? = null
+    private var transientRetries = 0
+    private var transientRetryUrl: String? = null
 
     private val listener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -123,6 +137,8 @@ actual object PlaybackEngine {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
+                // Recreate the media session if the system tore it down mid-playback.
+                if (!serviceStarted) ensureService()
                 markViewedOnce()
                 startSavingProgress()
             } else {
@@ -132,14 +148,14 @@ actual object PlaybackEngine {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED) {
+            if (playbackState == Player.STATE_READY) {
+                // A successful preparation clears any transient failure bookkeeping.
+                transientRetries = 0
+                transientRetryUrl = null
+            } else if (playbackState == Player.STATE_ENDED) {
                 saveProgress()
                 maybePlayNext()
             }
-        }
-
-        override fun onTracksChanged(tracks: Tracks) {
-            if (_captionsEnabled.value) applyCaptions()
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -177,7 +193,6 @@ actual object PlaybackEngine {
         player.addListener(listener)
         player.setPlaybackSpeed(host.preferences.playbackSpeed)
         _captionsEnabled.value = host.preferences.captionsEnabled
-        applyCaptions(player)
 
         exoPlayer = player
         sourceBuilder = MediaSourceBuilder(app, host.httpClient, host.userAgent)
@@ -208,9 +223,15 @@ actual object PlaybackEngine {
     }
 
     internal fun onServiceDestroyed(service: PlaybackService) {
-        if (activeService === service) {
-            activeService = null
-            serviceStarted = false
+        if (activeService !== service) return
+        activeService = null
+        serviceStarted = false
+        // A MediaSessionService can be torn down by the system without the user choosing to
+        // stop playback. Preserve the queue, index, position and player in that case; the next
+        // playback event recreates the service. Only an idle player is safe to fully release.
+        if (isInUse) {
+            publishSnapshot()
+        } else {
             release()
         }
     }
@@ -255,6 +276,12 @@ actual object PlaybackEngine {
     ) {
         val player = obtainPlayer(context)
         ensureService()
+        if (request.url != transientRetryUrl || (!refreshingExpiredLinks && info !== _nowPlaying.value?.plan?.info)) {
+            retryJob?.cancel()
+            retryJob = null
+            transientRetries = 0
+            transientRetryUrl = request.url
+        }
         // A shared queue is one player item at a time, so Play Mode owns order and repeat.
         if (audioMode) {
             player.repeatMode = Player.REPEAT_MODE_OFF
@@ -270,6 +297,12 @@ actual object PlaybackEngine {
             audioMode = false
         }
         loadJob?.cancel()
+        subtitleJob?.cancel()
+        subtitleJob = null
+        if (request.url != _nowPlaying.value?.request?.url) {
+            cachedSubtitle = null
+        }
+        _activeSubtitle.value = null
         lazyLoadJob?.cancel()
         lazyLoadJob = null
         _failure.value = null
@@ -278,22 +311,20 @@ actual object PlaybackEngine {
         retriedExpiredLinks = refreshingExpiredLinks
 
         val preferences = selectionPreferences()
-        val captionsOn = _captionsEnabled.value
         val builder = requireNotNull(sourceBuilder)
         loadJob = scope.launch {
             // Choosing streams and building DASH manifests is CPU work; keep it off the main
             // thread, which is busy animating the page while a video opens.
             val prepared = withContext(Dispatchers.Default) {
-                val plan = StreamSelector.select(info, preferences, requestedQuality)
+                val plan = StreamSelector.select(info, preferences, requestedQuality, audioOnly = audioMode)
                 if (!plan.isPlayable) return@withContext null
                 val start = when {
                     startPositionMs >= 0 -> startPositionMs
                     plan.live != null -> C.TIME_UNSET
                     else -> runCatching { host.history.resumePositionMs(info) }.getOrNull() ?: 0L
                 }
-                val subtitles = if (captionsOn) listOfNotNull(preferredSubtitle(plan)) else emptyList()
                 val source = try {
-                    builder.build(plan, metadataOf(plan.info, request), plan.info.url, subtitles)
+                    builder.build(plan, metadataOf(plan.info, request), plan.info.url)
                 } catch (e: Exception) {
                     Log.e(TAG, "Could not build a source for ${plan.info.url}", e)
                     return@withContext PreparedSource(plan, start, null, e)
@@ -312,6 +343,9 @@ actual object PlaybackEngine {
             if (playWhenReady) host.onPlaybackStarting(context)
             setVideoTrackEnabled(!audioMode)
             setSource(player, request, prepared, playWhenReady)
+            if (_captionsEnabled.value) {
+                preferredSubtitle(prepared.plan)?.let { loadSubtitles(it, request.url) }
+            }
         }
     }
 
@@ -386,9 +420,9 @@ actual object PlaybackEngine {
         if (!sharedQueueActive) return
         val context = appContext ?: return
         val currentUrl = _nowPlaying.value?.request?.url
-        val visibleQueue = if (sharedShuffle) queue else queueSource
+        val visibleQueue = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
         val position = if (currentUrl == null) {
-            pendingIndex
+            visibleQueue.indexOfFirst { it.url == queueSource.getOrNull(pendingIndex)?.url }
         } else {
             visibleQueue.indexOfFirst { it.url == currentUrl }
         }
@@ -398,10 +432,13 @@ actual object PlaybackEngine {
         } else if (sharedRepeat == Player.REPEAT_MODE_ALL) {
             if (delta > 0) visibleQueue.first() else visibleQueue.last()
         } else {
+            if (delta < 0 && position == 0) {
+                exoPlayer?.seekTo(0)
+            }
             return
         }
         val sourceIndex = queueSource.indexOfFirst { it.url == target.url }
-        if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true)
+        if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true, reshuffle = false)
     }
 
     actual fun cycleRepeat() {
@@ -437,21 +474,54 @@ actual object PlaybackEngine {
     actual fun setCaptionsEnabled(enabled: Boolean, context: PlatformContext) {
         VideoPage.host.preferences.captionsEnabled = enabled
         _captionsEnabled.value = enabled
-        val player = exoPlayer
-        val current = _nowPlaying.value
-        val hasTextTrack = player?.currentTracks?.groups?.any { it.type == C.TRACK_TYPE_TEXT } == true
-        if (enabled && !hasTextTrack && player != null && current != null && current.plan.subtitles.isNotEmpty()) {
-            // The subtitle track isn't attached yet: rebuild the source where we are.
-            play(
-                context,
-                current.request,
-                current.plan.info,
-                player.currentPosition,
-                player.playWhenReady,
-                current.plan.selectedQuality.takeIf { current.plan.qualityChosenByUser }
-            )
+        if (!enabled) {
+            subtitleJob?.cancel()
+            subtitleJob = null
+            _activeSubtitle.value = null
         } else {
-            applyCaptions()
+            val current = _nowPlaying.value ?: return
+            preferredSubtitle(current.plan)?.let { loadSubtitles(it, current.request.url) }
+        }
+    }
+
+    /**
+     * Fetches and parses [subtitle] off the player thread so toggling CC shows or hides captions in
+     * Compose without rebuilding the MediaSource or reselecting ExoPlayer text tracks.
+     */
+    private fun loadSubtitles(subtitle: SubtitlesStream, videoUrl: String) {
+        subtitleJob?.cancel()
+        cachedSubtitle?.takeIf { it.first == subtitle.content }?.second?.let {
+            _activeSubtitle.value = it
+            return
+        }
+        val mimeType = subtitle.format?.mimeType ?: return
+        val format = Format.Builder()
+            .setId("${subtitle.languageTag}:${subtitle.isAutoGenerated}")
+            .setSampleMimeType(mimeType)
+            .setLanguage(subtitle.languageTag)
+            .build()
+        val parserFactory = DefaultSubtitleParserFactory()
+        if (!parserFactory.supportsFormat(format)) return
+        subtitleJob = scope.launch {
+            val parsed = withContext(Dispatchers.IO) {
+                runCatching {
+                    val req = Request.Builder()
+                        .url(subtitle.content)
+                        .header("User-Agent", VideoPage.host.userAgent)
+                        .build()
+                    val bytes = VideoPage.host.httpClient.newCall(req).execute().use { response ->
+                        if (!response.isSuccessful) return@runCatching null
+                        response.body.bytes()
+                    }
+                    parserFactory.create(format).parseToLegacySubtitle(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+            if (_captionsEnabled.value && _nowPlaying.value?.request?.url == videoUrl) {
+                if (parsed != null) {
+                    cachedSubtitle = subtitle.content to parsed
+                }
+                _activeSubtitle.value = parsed
+            }
         }
     }
 
@@ -479,6 +549,14 @@ actual object PlaybackEngine {
     /** Stops playback and frees the player and the session service. */
     actual fun release() {
         loadJob?.cancel()
+        subtitleJob?.cancel()
+        subtitleJob = null
+        cachedSubtitle = null
+        _activeSubtitle.value = null
+        retryJob?.cancel()
+        retryJob = null
+        transientRetries = 0
+        transientRetryUrl = null
         lazyLoadJob?.cancel()
         lazyLoadJob = null
         progressJob?.cancel()
@@ -488,6 +566,8 @@ actual object PlaybackEngine {
         sharedInfos = emptyMap()
         sharedQueueActive = false
         audioMode = false
+        popupOverlayVisible = false
+        org.cleanpipe.videopage.VideoPopup.onEngineReleased()
         sharedQueueTitle = null
         sharedShuffle = false
         sharedRepeat = Player.REPEAT_MODE_OFF
@@ -599,6 +679,38 @@ actual object PlaybackEngine {
             }
             return
         }
+        // Ordinary I/O failures (timeout, reset, EOF) are usually transient. Retry the same
+        // item from its last position a bounded number of times before giving up. Invalid HTTP
+        // responses have their own recovery paths above and must not be retried here.
+        val causes = generateSequence<Throwable>(error) { it.cause }.toList()
+        val transientIo = causes.any { it is java.io.IOException } &&
+            causes.none { it is HttpDataSource.InvalidResponseCodeException }
+        if (transientIo && transientRetries < MAX_TRANSIENT_RETRIES &&
+            _nowPlaying.value === current && exoPlayer === player
+        ) {
+            transientRetries++
+            val position = player.currentPosition
+            val playWhenReady = player.playWhenReady
+            val refreshingExpiredLinks = retriedExpiredLinks
+            retryJob?.cancel()
+            retryJob = scope.launch {
+                delay(250L * transientRetries)
+                // Navigation, a quality change or a new item supersedes this retry.
+                if (_nowPlaying.value !== current || exoPlayer !== player) return@launch
+                play(
+                    context,
+                    current.request,
+                    current.plan.info,
+                    position,
+                    playWhenReady,
+                    requestedQuality = current.plan.selectedQuality.takeIf {
+                        current.plan.qualityChosenByUser
+                    },
+                    refreshingExpiredLinks = refreshingExpiredLinks
+                )
+            }
+            return
+        }
         _failure.value = PlaybackFailure(current.request, error)
     }
 
@@ -613,7 +725,82 @@ actual object PlaybackEngine {
     }
 
     actual fun onOverlayVisibilityChanged(visible: Boolean) {
-        setVideoTrackEnabled(visible && !audioMode)
+        pageOverlayVisible = visible
+        setVideoTrackEnabled((pageOverlayVisible || popupOverlayVisible) && !audioMode)
+    }
+
+    /** Keeps video decoding active while the floating popup overlay is visible. */
+    fun onPopupVisibilityChanged(visible: Boolean, context: Context? = null) {
+        popupOverlayVisible = visible
+        if (!visible) {
+            setVideoTrackEnabled(pageOverlayVisible && !audioMode)
+            return
+        }
+        val wasAudioOnly = audioMode
+        // Rebuilding the item as video must preserve the user's play/pause state: switching from a
+        // paused Play Mode queue must not unexpectedly start playback.
+        val wasPlaying = exoPlayer?.playWhenReady ?: true
+        if (wasAudioOnly) {
+            audioMode = false
+            sharedQueueActive = false
+            publishSnapshot()
+        }
+        val current = _nowPlaying.value
+        val activeContext = context?.applicationContext ?: appContext
+        if (current != null && activeContext != null &&
+            (wasAudioOnly || current.plan.video == null) &&
+            (current.plan.info.videoStreams.isNotEmpty() || current.plan.info.videoOnlyStreams.isNotEmpty())
+        ) {
+            val pos = exoPlayer?.currentPosition?.takeIf { it >= 0 } ?: -1L
+            play(
+                context = activeContext,
+                request = current.request,
+                info = current.plan.info,
+                startPositionMs = pos,
+                playWhenReady = wasPlaying,
+                requestedQuality = current.plan.selectedQuality.takeIf { current.plan.qualityChosenByUser }
+            )
+            return
+        }
+        setVideoTrackEnabled(true)
+    }
+
+    /** Plays [requests] starting at [startIndex] directly (used by the floating popup). */
+    fun playQueueDirect(
+        context: Context,
+        requests: List<VideoRequest>,
+        startIndex: Int = 0,
+        onFailure: ((Throwable) -> Unit)? = null
+    ) {
+        if (requests.isEmpty()) return
+        val bounded = startIndex.coerceIn(requests.indices)
+        val first = requests[bounded]
+        queue = requests
+        queueSource = emptyList()
+        sharedInfos = emptyMap()
+        sharedQueueActive = false
+        audioMode = false
+        obtainPlayer(context)
+        publishSnapshot()
+        loadJob?.cancel()
+        lazyLoadJob?.cancel()
+        lazyLoadJob = null
+        loadJob = scope.launch {
+            val loaded = runCatching { StreamRepository.load(first.serviceId, first.url) }
+                .onFailure { err ->
+                    Log.w(TAG, "Could not load popup video ${first.url}", err)
+                    _failure.value = PlaybackFailure(first, err)
+                    onFailure?.invoke(err)
+                }
+                .getOrNull() ?: return@launch
+            play(
+                context = context,
+                request = first,
+                info = loaded,
+                startPositionMs = first.startPositionMs,
+                playWhenReady = true
+            )
+        }
     }
 
     /** Starts a shared audio queue without requiring a video-page overlay. */
@@ -686,27 +873,41 @@ actual object PlaybackEngine {
         index: Int,
         playWhenReady: Boolean,
         startPositionMs: Long = -1,
+        reshuffle: Boolean = false,
     ) {
         if (!sharedQueueActive || index !in queueSource.indices) return
+        appContext = context.applicationContext
         pendingIndex = index
-        // Never rotate the user's original queue: doing so wraps repeat-off into earlier items
-        // and makes Previous select the tail instead of the preceding entry.
+        // Never rotate or re-shuffle an active shuffled queue on normal track changes,
+        // so Previous/Next and auto-advance step cleanly without infinite shuffle loops.
         val orderedRequests = if (sharedShuffle) {
-            val current = queueSource[index]
-            listOf(current) + queueSource.filterIndexed { i, _ -> i != index }.shuffled()
+            if (reshuffle || queue.isEmpty()) {
+                val current = queueSource[index]
+                listOf(current) + queueSource.filterIndexed { i, _ -> i != index }.shuffled()
+            } else {
+                queue
+            }
         } else {
             queueSource
         }
         val request = queueSource[index]
-        val info = sharedInfos[request.url]
+        val player = exoPlayer
+        val recoverPosition = startPositionMs >= 0 || currentRequest()?.url != request.url ||
+            player?.playbackState != Player.STATE_IDLE || isLive()
+        val position = if (recoverPosition) startPositionMs else player.currentPosition
+        val refreshFailedSource = player?.playbackState == Player.STATE_IDLE && _failure.value != null
+        val info = if (refreshFailedSource) null else sharedInfos[request.url]
         queue = orderedRequests
+        publishSnapshot()
         if (info != null) {
-            play(context, request, info, startPositionMs, playWhenReady)
+            play(context, request, info, position, playWhenReady)
             return
         }
         lazyLoadJob?.cancel()
         lazyLoadJob = scope.launch {
-            val loaded = runCatching { StreamRepository.load(request.serviceId, request.url) }
+            val loaded = runCatching {
+                StreamRepository.load(request.serviceId, request.url, forceRefresh = refreshFailedSource)
+            }
                 .onFailure { Log.w(TAG, "Could not load ${request.url}", it) }
                 .getOrNull()
             if (!sharedQueueActive || queueSource.getOrNull(index)?.url != request.url) {
@@ -718,18 +919,27 @@ actual object PlaybackEngine {
                     request,
                     SourceBuildException("Could not load the queued stream"),
                 )
-                playFromQueue(context, orderedRequests.indexOfFirst { it.url == request.url } + 1)
+                // A missing item means the queue changed while loading: do not replay it from the
+                // beginning, just stop advancing.
+                val failedIndex = orderedRequests.indexOfFirst { it.url == request.url }
+                playFromQueue(
+                    context,
+                    if (failedIndex >= 0) failedIndex + 1 else orderedRequests.size
+                )
                 return@launch
             }
             sharedInfos = sharedInfos + (loaded.url to loaded)
-            play(context, request, loaded, startPositionMs, playWhenReady)
+            play(context, request, loaded, position, playWhenReady)
         }
     }
 
     actual fun playIndex(index: Int) {
         val context = appContext ?: return
         if (sharedQueueActive) {
-            playSharedIndex(context, index, true)
+            val visible = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
+            val target = visible.getOrNull(index) ?: return
+            val sourceIndex = queueSource.indexOfFirst { it.url == target.url }
+            if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true, reshuffle = false)
         } else if (index in queue.indices) {
             playFromQueue(context, index)
         }
@@ -776,22 +986,31 @@ actual object PlaybackEngine {
             val visible = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
             if (index !in visible.indices) return
             val currentUrl = _nowPlaying.value?.request?.url
-            val selectedUrl = currentUrl ?: visible.getOrNull(pendingIndex)?.url
+            val selectedUrl = currentUrl ?: queueSource.getOrNull(pendingIndex)?.url
             val removed = visible[index]
             queueSource = queueSource.filterNot { it.url == removed.url }
             sharedInfos = sharedInfos - removed.url
-            queue = queue.filterNot { it.url == removed.url }
+            val updatedVisible = visible.filterNot { it.url == removed.url }
+            queue = if (sharedShuffle) updatedVisible else queueSource
             if (queueSource.isEmpty()) {
                 release()
             } else if (removed.url == selectedUrl) {
-                val next = visible.getOrNull(index) ?: visible.lastOrNull()
-                if (next == null) {
+                val next = updatedVisible.getOrNull(index) ?: updatedVisible.lastOrNull()
+                val nextSourceIndex = next?.let { candidate ->
+                    queueSource.indexOfFirst { it.url == candidate.url }
+                } ?: -1
+                val context = appContext
+                if (next == null || nextSourceIndex < 0) {
                     release()
+                } else if (context == null) {
+                    pendingIndex = nextSourceIndex
+                    publishSnapshot()
                 } else {
                     playSharedIndex(
-                        context = requireNotNull(appContext),
-                        index = queueSource.indexOfFirst { it.url == next.url },
+                        context = context,
+                        index = nextSourceIndex,
                         playWhenReady = true,
+                        reshuffle = false,
                     )
                 }
             } else {
@@ -806,7 +1025,8 @@ actual object PlaybackEngine {
         if (queue.isEmpty()) {
             release()
         } else if (removed.url == currentUrl) {
-            playFromQueue(requireNotNull(appContext), index.coerceAtMost(queue.lastIndex))
+            val context = appContext ?: return
+            playFromQueue(context, index.coerceAtMost(queue.lastIndex))
         }
     }
 
@@ -822,7 +1042,14 @@ actual object PlaybackEngine {
         } else {
             visibleQueue.indexOfFirst { it.url == currentUrl }
         }
-        val index = if (match >= 0) match else pendingIndex
+        val index = if (match >= 0) {
+            match
+        } else if (sharedQueueActive && sharedShuffle && queue.isNotEmpty()) {
+            val pendingUrl = queueSource.getOrNull(pendingIndex)?.url
+            visibleQueue.indexOfFirst { it.url == pendingUrl }.coerceAtLeast(0)
+        } else {
+            pendingIndex
+        }
         _publicSnapshot.value = VideoPagePlayback.Snapshot(
             items = visibleQueue.map { request ->
                 VideoPagePlayback.QueueItem(
@@ -918,7 +1145,8 @@ actual object PlaybackEngine {
                     if (visible !== snapshot || visible.indexOfFirst { it.url == next.url } < 0) {
                         return@launch
                     }
-                    playSharedIndex(context, queueSource.indexOfFirst { it.url == next.url }, true)
+                    val sourceIndex = queueSource.indexOfFirst { it.url == next.url }
+                    if (sourceIndex >= 0) playSharedIndex(context, sourceIndex, true, reshuffle = false)
                 } else {
                     if (queue !== snapshot) return@launch
                     play(context, next, info, startPositionMs = -1, playWhenReady = true)
@@ -926,22 +1154,6 @@ actual object PlaybackEngine {
                 return@launch
             }
         }
-    }
-
-    private fun applyCaptions(player: Player? = exoPlayer) {
-        player ?: return
-        val builder = player.trackSelectionParameters.buildUpon()
-        if (!_captionsEnabled.value) {
-            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).clearOverridesOfType(C.TRACK_TYPE_TEXT)
-        } else {
-            builder.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-            // Only the preferred subtitle track is attached, so selecting the text group is enough.
-            val textGroup = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.isSupported }
-            if (textGroup != null && !textGroup.isSelected) {
-                builder.setOverrideForType(TrackSelectionOverride(textGroup.mediaTrackGroup, 0))
-            }
-        }
-        player.trackSelectionParameters = builder.build()
     }
 
     private fun startSavingProgress() {

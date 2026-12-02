@@ -9,7 +9,7 @@ package org.cleanpipe.app.database.playlist.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
-import io.reactivex.rxjava3.core.Flowable
+import kotlinx.coroutines.flow.Flow
 import org.cleanpipe.app.database.BasicDAO
 import org.cleanpipe.app.database.playlist.model.PlaylistRemoteEntity
 
@@ -17,22 +17,22 @@ import org.cleanpipe.app.database.playlist.model.PlaylistRemoteEntity
 interface PlaylistRemoteDAO : BasicDAO<PlaylistRemoteEntity> {
 
     @Query("SELECT * FROM remote_playlists")
-    override fun getAll(): Flowable<List<PlaylistRemoteEntity>>
+    override fun getAll(): Flow<List<PlaylistRemoteEntity>>
 
     @Query("DELETE FROM remote_playlists")
     override fun deleteAll(): Int
 
     @Query("SELECT * FROM remote_playlists WHERE service_id = :serviceId")
-    override fun listByService(serviceId: Int): Flowable<List<PlaylistRemoteEntity>>
+    override fun listByService(serviceId: Int): Flow<List<PlaylistRemoteEntity>>
 
     @Query("SELECT * FROM remote_playlists WHERE uid = :playlistId")
-    fun getPlaylist(playlistId: Long): Flowable<PlaylistRemoteEntity>
+    fun getPlaylist(playlistId: Long): Flow<PlaylistRemoteEntity>
 
     @Query("SELECT * FROM remote_playlists WHERE url = :url AND service_id = :serviceId")
-    fun getPlaylist(serviceId: Long, url: String?): Flowable<MutableList<PlaylistRemoteEntity>>
+    fun getPlaylist(serviceId: Long, url: String?): Flow<List<PlaylistRemoteEntity>>
 
     @get:Query("SELECT * FROM remote_playlists ORDER BY display_index")
-    val playlists: Flowable<MutableList<PlaylistRemoteEntity>>
+    val playlists: Flow<List<PlaylistRemoteEntity>>
 
     @Query("SELECT uid FROM remote_playlists WHERE url = :url AND service_id = :serviceId")
     fun getPlaylistIdInternal(serviceId: Long, url: String?): Long?

@@ -17,7 +17,7 @@
     <string name="lb_watch_later_empty">Saved videos appear here.</string>
     <string name="lb_loved_videos_empty">Loved videos appear here.</string>
     <string name="lb_playlists_empty">No playlists yet.</string>
-    <string name="lb_playlist_empty">No videos yet. Add via a video\'s menu → Save to playlist.</string>
+    <string name="lb_playlist_empty">No videos yet. Add via a video's menu → Save to playlist.</string>
 
     <!-- Playlists -->
     <string name="lb_new_playlist">New playlist</string>
@@ -60,7 +60,7 @@
     <string name="lb_clear_history_message">Forgets all watched videos and positions.</string>
     <string name="lb_remove_from_history">Remove from history</string>
     <string name="lb_history_off_title">Watch history is off</string>
-    <string name="lb_history_off_message">New videos you watch aren\'t added</string>
+    <string name="lb_history_off_message">New videos you watch aren't added</string>
     <string name="lb_history_empty_title">Nothing watched yet</string>
     <string name="lb_history_empty_message">Watched videos appear here, newest first.</string>
     <string name="lb_no_match">No videos match “%1$s”</string>

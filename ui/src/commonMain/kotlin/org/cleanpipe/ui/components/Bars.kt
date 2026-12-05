@@ -101,7 +101,7 @@ fun OverflowMenu(
         ) {
             items.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
+                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         open = false
                         item.onClick()

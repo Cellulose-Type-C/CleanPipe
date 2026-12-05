@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,14 +104,18 @@ internal fun PageBody(
     val subscription by viewModel.subscription.collectAsStateWithLifecycle()
     val reaction by viewModel.reaction.collectAsStateWithLifecycle()
     val playModeActive by viewModel.playModeActive.collectAsStateWithLifecycle()
+    val fetchedDislikeCount by viewModel.dislikeCount.collectAsStateWithLifecycle()
     val info = (details as? DetailsState.Loaded)?.info
+    val resolvedDislikeCount = fetchedDislikeCount ?: info?.dislikeCount ?: -1L
 
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
     val listState = rememberLazyListState()
     val colorfulOn by ColorfulMode.enabled.collectAsState()
+    var ambientOverride by remember { mutableStateOf<Boolean?>(null) }
+    val ambientOn = ambientOverride ?: colorfulOn
     val mediaPalette by ColorfulMode.palette.collectAsState()
     val seed by ColorfulMode.activeSeed.collectAsState()
-    val elapsed = rememberContinuousSeconds(colorfulOn)
+    val elapsed = rememberContinuousSeconds(ambientOn)
 
     LaunchedEffect(request?.url) {
         sheet = Sheet.NONE
@@ -120,7 +125,7 @@ internal fun PageBody(
     PageBackHandler(BackPriority.SHEET, enabled = sheet != Sheet.NONE && expanded) { sheet = Sheet.NONE }
 
     Box(modifier.background(colors.page)) {
-        if (colorfulOn) {
+        if (ambientOn) {
             Canvas(Modifier.fillMaxSize()) {
                 val anim = computeAnimatedPaletteAt(
                     palette = mediaPalette ?: org.cleanpipe.ui.theme.defaultAmbientPalette(),
@@ -160,11 +165,17 @@ internal fun PageBody(
             }
         }
         Column(Modifier.fillMaxSize()) {
+        val expectPlaying = activePlayer == null &&
+            !waitsForPlay &&
+            details !is DetailsState.Failed &&
+            details !is DetailsState.AgeRestricted &&
+            preferences.autoplayOnOpen()
         ControlStrip(
             state = playerState,
             enabled = activePlayer != null,
             seekStepMs = preferences.seekStepMs,
             playEnabled = activePlayer != null || waitsForPlay,
+            expectPlaying = expectPlaying,
             onPlayPause = onPlayPause,
             onSeekBy = { direction ->
                 activePlayer?.let { p ->
@@ -195,15 +206,19 @@ internal fun PageBody(
                                 channelAvatarUrl = Images.small(info?.channelAvatars) ?: request?.uploaderAvatarUrl,
                                 subscriberCount = info?.uploaderSubscriberCount,
                                 likeCount = info?.likeCount ?: -1,
-                                dislikeCount = info?.dislikeCount ?: -1,
+                                dislikeCount = resolvedDislikeCount,
                                 reaction = reaction,
                                 loaded = info != null,
                                 hasChannel = !(info?.channelUrl ?: request?.uploaderUrl).isNullOrEmpty(),
-                                playModeActive = playModeActive
+                                playModeActive = playModeActive,
+                                ambientMode = ambientOn
                             ),
                             subscription = subscription,
                             // The ⌄ opens the description, whose panel state lives here.
-                            actions = actions.copy(onOpenDescription = { sheet = Sheet.DESCRIPTION })
+                            actions = actions.copy(
+                                onOpenDescription = { sheet = Sheet.DESCRIPTION },
+                                onToggleAmbientMode = { ambientOverride = !ambientOn }
+                            )
                         )
                     }
                 }
@@ -236,6 +251,7 @@ internal fun PageBody(
                 sheet = sheet,
                 comments = comments,
                 info = info,
+                dislikeCount = resolvedDislikeCount,
                 videoUrl = request?.url,
                 viewModel = viewModel,
                 onClose = { sheet = Sheet.NONE },
@@ -252,6 +268,7 @@ private fun SheetLayer(
     sheet: Sheet,
     comments: CommentsUi,
     info: StreamInfo?,
+    dislikeCount: Long,
     videoUrl: String?,
     viewModel: VideoPageViewModel,
     onClose: () -> Unit,
@@ -279,7 +296,7 @@ private fun SheetLayer(
         enter = slideInVertically(tween(260)) { it } + fadeIn(tween(160)),
         exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160))
     ) {
-        info?.let { DescriptionSheet(it, onClose = onClose, onSeekTo = onSeekTo) }
+        info?.let { DescriptionSheet(it, dislikeCount = dislikeCount, onClose = onClose, onSeekTo = onSeekTo) }
     }
 }
 

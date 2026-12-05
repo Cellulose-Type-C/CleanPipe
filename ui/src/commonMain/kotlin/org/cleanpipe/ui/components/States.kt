@@ -107,7 +107,6 @@ fun InfoBanner(
     Surface(
         color = colors.card,
         shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, colors.divider),
         shadowElevation = 3.dp,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -127,7 +126,6 @@ fun InfoBanner(
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.10f))
-                        .border(1.dp, colors.accent.copy(alpha = 0.25f), CircleShape)
                 ) {
                     Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
                 }
@@ -158,7 +156,6 @@ fun InfoBanner(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(colors.chip)
-                        .border(1.dp, colors.divider, RoundedCornerShape(50))
                         .clickable(role = Role.Button, onClick = onAction)
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 ) {

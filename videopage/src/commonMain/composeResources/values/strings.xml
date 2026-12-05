@@ -26,6 +26,16 @@
     <string name="vp_open_browser">Open in browser</string>
     <string name="vp_copy_link">Copy link</string>
     <string name="vp_link_copied">Link copied</string>
+    <string name="vp_loop">Loop</string>
+    <string name="vp_ambient_mode">Ambient mode</string>
+    <string name="vp_stable_volume">Stable volume</string>
+    <string name="vp_sleep_timer">Sleep timer</string>
+    <string name="vp_sleep_timer_off">Off</string>
+    <string name="vp_sleep_timer_minutes">%1$d minutes</string>
+    <string name="vp_sleep_timer_end_of_video">End of video</string>
+    <string name="vp_sleep_timer_short_minutes">%1$dm</string>
+    <string name="vp_on">On</string>
+    <string name="vp_off">Off</string>
 
     <!-- Info -->
     <string name="vp_views">%1$s views</string>

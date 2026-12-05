@@ -412,12 +412,12 @@ private fun DownloadCard(row: DownloadRow, onAction: (DownloadAction) -> Unit) {
                         doodle = InfoboxDoodle.DOWNLOADS
                     ) {
                         if (done) {
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_share), color = colors.textPrimary) }, onClick = { menu = false; onAction(DownloadAction.SHARE) })
-                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_remove), color = colors.textPrimary) }, onClick = { menu = false; onAction(DownloadAction.REMOVE) })
+                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_share), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }, onClick = { menu = false; onAction(DownloadAction.SHARE) })
+                            DropdownMenuItem(text = { Text(stringResource(Res.string.dl_remove), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }, onClick = { menu = false; onAction(DownloadAction.REMOVE) })
                         }
                         DropdownMenuItem(
                             enabled = done || row.canToggle,
-                            text = { Text(stringResource(if (done) Res.string.dl_delete else Res.string.dl_cancel_download), color = colors.textPrimary) },
+                            text = { Text(stringResource(if (done) Res.string.dl_delete else Res.string.dl_cancel_download), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
                             onClick = { menu = false; onAction(DownloadAction.DELETE) }
                         )
                     }

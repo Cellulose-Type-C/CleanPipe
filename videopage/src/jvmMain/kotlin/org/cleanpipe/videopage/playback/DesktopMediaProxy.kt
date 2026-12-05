@@ -573,7 +573,13 @@ internal object DesktopMediaProxy {
         var proc: Process? = null
         val errBuf = ByteArrayOutputStream()
         try {
-            val started = ProcessBuilder(cmd).start()
+            val pb = ProcessBuilder(cmd)
+            pb.environment().keys.removeAll {
+                it.equals("http_proxy", ignoreCase = true) ||
+                    it.equals("https_proxy", ignoreCase = true) ||
+                    it.equals("all_proxy", ignoreCase = true)
+            }
+            val started = pb.start()
             proc = started
             executor.execute {
                 runCatching { started.errorStream.copyTo(errBuf) }

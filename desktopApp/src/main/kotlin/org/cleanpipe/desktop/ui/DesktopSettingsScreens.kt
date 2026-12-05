@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -333,7 +334,6 @@ internal fun DesktopSettingsScreen(
                 activeListDialog = null
             },
             onDismiss = { activeListDialog = null },
-            doodle = doodleForSettingsPage(page, dlg.title),
             cancelLabel = "Cancel"
         )
     }
@@ -538,7 +538,7 @@ private fun ContentSettingsPage(
         val systemOpt = countryState.options.firstOrNull { it.isSystem }
         add(DesktopCountryLocationManager.SYSTEM_KEY to "System default (${systemOpt?.name ?: countryState.effectiveCode})")
         countryState.options.filter { !it.isSystem }.forEach { opt ->
-            add(opt.code to "${opt.flagEmoji} ${opt.name}")
+            add(opt.code to opt.name)
         }
     }
     val filterModes = listOf(
@@ -571,7 +571,7 @@ private fun ContentSettingsPage(
         title = "Default content country",
         summary = countries.firstOrNull {
             it.first.equals(settings.contentCountry, ignoreCase = true)
-        }?.second ?: "${countryState.flagEmoji} ${countryState.displayName}",
+        }?.second ?: countryState.displayName,
         onClick = {
             val selected = if (countryState.selectedCode == null) {
                 DesktopCountryLocationManager.SYSTEM_KEY
@@ -1073,7 +1073,7 @@ private fun SettingsSearchBar(query: String, onQuery: (String) -> Unit, onClose:
             onValueChange = onQuery,
             singleLine = true,
             textStyle = TextStyle(color = colors.textPrimary, fontSize = 16.sp, fontFamily = LibronFontFamily),
-            cursorBrush = SolidColor(colors.accent),
+            cursorBrush = SolidColor(colors.textPrimary),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
@@ -1130,11 +1130,11 @@ private fun PreferenceCategoryHeader(title: String) {
         Text(
             text = title,
             color = colors.textPrimary,
-            fontSize = 15.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
         )
     }
 }
@@ -1168,10 +1168,10 @@ private fun PreferenceRow(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(22.dp)
+                tint = colors.textPrimary,
+                modifier = Modifier.size(24.dp)
             )
-            Spacer(Modifier.width(24.dp))
+            Spacer(Modifier.width(20.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -1229,7 +1229,17 @@ private fun SwitchPreferenceRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.page,
+                checkedTrackColor = colors.textPrimary,
+                uncheckedThumbColor = colors.textSecondary,
+                uncheckedTrackColor = colors.chip
+            )
+        )
     }
 }
 

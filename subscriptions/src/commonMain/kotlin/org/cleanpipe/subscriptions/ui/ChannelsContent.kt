@@ -48,7 +48,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import org.cleanpipe.ui.components.CleanDropdownMenu
-import org.cleanpipe.ui.components.InfoboxDoodle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -242,17 +241,16 @@ private fun SortRow(state: ChannelsState, actions: ChannelsActions) {
             TextAction(stringResource(Res.string.sb_change), { open = true })
             CleanDropdownMenu(
                 expanded = open,
-                onDismissRequest = { open = false },
-                doodle = InfoboxDoodle.NOTIFICATIONS
+                onDismissRequest = { open = false }
             ) {
                 ChannelSort.entries.forEach { sort ->
                     DropdownMenuItem(
                         text = {
                             Text(
                                 sortOption(sort),
-                                color = if (sort == state.sort) colors.accent else colors.textPrimary,
+                                color = colors.textPrimary,
                                 fontSize = 15.sp,
-                                fontWeight = if (sort == state.sort) FontWeight.SemiBold else FontWeight.Normal
+                                fontWeight = if (sort == state.sort) FontWeight.Bold else FontWeight.SemiBold
                             )
                         },
                         onClick = {

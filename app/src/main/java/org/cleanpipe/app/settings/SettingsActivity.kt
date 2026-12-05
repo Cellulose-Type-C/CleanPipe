@@ -159,9 +159,8 @@ private fun SettingsHost(
             }
         }
 
-        Divider()
-
         if (searchActive && currentRoute == SettingsRoute.MAIN) {
+            Divider()
             val filtered = remember(searchQuery, searchIndex) {
                 val q = searchQuery.trim()
                 if (q.isEmpty()) {
@@ -204,7 +203,7 @@ private fun SettingsHost(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = item.category,
-                            color = colors.accent,
+                            color = colors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -278,7 +277,7 @@ private fun SettingsSearchTopBar(
                 color = colors.textPrimary,
                 fontSize = 16.sp
             ),
-            cursorBrush = SolidColor(colors.accent),
+            cursorBrush = SolidColor(colors.textPrimary),
             decorationBox = { innerTextField ->
                 if (query.isEmpty()) {
                     Text(
@@ -319,6 +318,8 @@ private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
             onClick = { onNavigate(SettingsRoute.YOUTUBE_ACCOUNT) }
         )
 
+        Spacer(Modifier.height(8.dp))
+        Divider()
         SettingsCategoryHeader(stringResource(R.string.content))
         SettingsNavRow(
             title = stringResource(R.string.homepage_content),
@@ -336,6 +337,8 @@ private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
             onClick = { onNavigate(SettingsRoute.NOTIFICATIONS) }
         )
 
+        Spacer(Modifier.height(8.dp))
+        Divider()
         SettingsCategoryHeader(stringResource(R.string.playback))
         SettingsNavRow(
             title = stringResource(R.string.settings_category_video_audio_title),
@@ -343,6 +346,8 @@ private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
             onClick = { onNavigate(SettingsRoute.VIDEO_AUDIO) }
         )
 
+        Spacer(Modifier.height(8.dp))
+        Divider()
         SettingsCategoryHeader(stringResource(R.string.settings_category_storage_data_title))
         SettingsNavRow(
             title = stringResource(R.string.settings_category_downloads_title),
@@ -360,6 +365,8 @@ private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
             onClick = { onNavigate(SettingsRoute.BACKUP_RESTORE) }
         )
 
+        Spacer(Modifier.height(8.dp))
+        Divider()
         SettingsCategoryHeader(stringResource(R.string.advanced_settings))
         SettingsNavRow(
             title = stringResource(R.string.advanced_settings),

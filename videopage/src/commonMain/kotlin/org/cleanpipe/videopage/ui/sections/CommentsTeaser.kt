@@ -1,7 +1,6 @@
 package org.cleanpipe.videopage.ui.sections
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,10 +48,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun CommentsTeaser(state: CommentsUi, onOpen: () -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     if (state.status == CommentsUi.Status.HIDDEN) return
     val colors = LocalPageColors.current
-    // On dark surfaces the box only reads as a touch target when it is one step above the
-    // section around it and has a lit edge; on light surfaces the palette border is enough.
-    val surfaceBorder = if (colors.isDark) Color.White.copy(alpha = 0.10f) else colors.tileBorder
-    val avatarRing = if (colors.isDark) Color.White.copy(alpha = 0.15f) else colors.tileBorder
     val canOpen = state.status == CommentsUi.Status.LOADED && state.comments.isNotEmpty()
     Column(
         modifier
@@ -60,7 +55,6 @@ internal fun CommentsTeaser(state: CommentsUi, onOpen: () -> Unit, onRetry: () -
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(colors.miniCard)
-            .border(1.dp, surfaceBorder, RoundedCornerShape(16.dp))
             .clickable(
                 enabled = canOpen || state.status == CommentsUi.Status.FAILED,
                 role = Role.Button,
@@ -96,8 +90,7 @@ internal fun CommentsTeaser(state: CommentsUi, onOpen: () -> Unit, onRetry: () -
                         Avatar(
                             top.authorAvatarUrl,
                             top.author,
-                            24.dp,
-                            modifier = Modifier.border(1.dp, avatarRing, CircleShape)
+                            24.dp
                         )
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {

@@ -52,6 +52,7 @@ internal fun ControlStrip(
     seekStepMs: Long,
     /** The play button alone also works for a video that waits for it, as while Play mode plays. */
     playEnabled: Boolean = enabled,
+    expectPlaying: Boolean = false,
     onPlayPause: () -> Unit,
     onSeekBy: (Int) -> Unit,
     onToggleFullscreen: () -> Unit,
@@ -89,7 +90,7 @@ internal fun ControlStrip(
                 SeekButton(back = true, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(-1) }
             }
             Box(Modifier.alpha(if (playEnabled) 1f else DISABLED_ALPHA)) {
-                PlayPauseButton(state, playEnabled, onPlayPause)
+                PlayPauseButton(state, playEnabled, expectPlaying, onPlayPause)
             }
             Box(Modifier.alpha(seekAlpha)) {
                 SeekButton(back = false, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(1) }
@@ -106,17 +107,23 @@ internal fun ControlStrip(
 }
 
 @Composable
-private fun PlayPauseButton(state: PlayerUiState, enabled: Boolean, onClick: () -> Unit) {
+private fun PlayPauseButton(
+    state: PlayerUiState,
+    enabled: Boolean,
+    expectPlaying: Boolean,
+    onClick: () -> Unit
+) {
     val colors = LocalPageColors.current
+    val showPause = !state.hasEnded && (state.playWhenReady || expectPlaying)
     val icon = when {
         state.hasEnded -> PageIcons.Replay
-        state.playWhenReady -> PageIcons.Pause
+        showPause -> PageIcons.Pause
         else -> PageIcons.Play
     }
     val label = stringResource(
         when {
             state.hasEnded -> Res.string.vp_replay
-            state.playWhenReady -> Res.string.vp_pause
+            showPause -> Res.string.vp_pause
             else -> Res.string.vp_play
         }
     )

@@ -121,6 +121,7 @@ internal fun PageLayer(
     val inPictureInPicture by PageController.pictureInPicture.collectAsState()
 
     val expansion = remember { Animatable(if (mode == PageMode.EXPANDED) 1f else 0f) }
+    var wasHidden by remember { mutableStateOf(mode == PageMode.HIDDEN) }
     val dismissOffset = remember { Animatable(0f) }
     var dismissJob by remember { mutableStateOf<Job?>(null) }
 
@@ -151,11 +152,21 @@ internal fun PageLayer(
 
     // The mode can also change from outside (Back, opening a channel, the notification).
     LaunchedEffect(mode) {
-        val resting = when (mode) {
-            PageMode.EXPANDED -> 1f
-            else -> 0f
+        when {
+            mode == PageMode.HIDDEN -> {
+                wasHidden = true
+                animateTo(PageMode.HIDDEN)
+            }
+            mode == PageMode.EXPANDED && wasHidden -> {
+                expansion.snapTo(1f)
+                wasHidden = false
+            }
+            else -> {
+                wasHidden = false
+                val resting = if (mode == PageMode.EXPANDED) 1f else 0f
+                if (expansion.targetValue != resting) animateTo(mode)
+            }
         }
-        if (expansion.targetValue != resting || mode == PageMode.HIDDEN) animateTo(mode)
     }
 
     // A new video (or the same one again) opens the page in full.
@@ -163,10 +174,9 @@ internal fun PageLayer(
         val current = show ?: return@LaunchedEffect
         dismissOffset.snapTo(0f)
         viewModel.open(current.request)
-        // The first frame builds the page; start moving only once it is on screen.
-        withFrameNanos { }
-        withFrameNanos { }
-        settle(PageMode.EXPANDED)
+        if (PageController.mode.value != PageMode.EXPANDED) {
+            settle(PageMode.EXPANDED)
+        }
     }
 
     // Tell the app how far the page is open, so it can move its navigation in step.
@@ -298,7 +308,8 @@ internal fun PageLayer(
         val shadowRadius = with(density) { 14.dp.toPx() }
 
         // Read only inside layout/draw lambdas.
-        fun fraction() = if (isFullscreen) 1f else expansion.value
+        val snapExpanded = wasHidden && mode == PageMode.EXPANDED
+        fun fraction() = if (isFullscreen || snapExpanded) 1f else expansion.value
         fun miniShift(f: Float) = miniBottomShiftPx() * (1f - f)
         fun videoRect(): Rect {
             val f = fraction()
@@ -306,8 +317,12 @@ internal fun PageLayer(
         }
 
         // A few switches flip once per transition, so recomposing on them is cheap.
-        val compactVideo by remember(isFullscreen) { derivedStateOf { !isFullscreen && expansion.value < 0.5f } }
-        val showMiniBar by remember { derivedStateOf { expansion.value < 0.3f } }
+        val compactVideo by remember(isFullscreen, snapExpanded) {
+            derivedStateOf { !isFullscreen && !snapExpanded && expansion.value < 0.5f }
+        }
+        val showMiniBar by remember(snapExpanded) {
+            derivedStateOf { !snapExpanded && expansion.value < 0.3f }
+        }
 
         // Dim the app behind the page, and draw the surface that grows from the card into the page.
         Box(
@@ -343,15 +358,6 @@ internal fun PageLayer(
                         size = Size(surface.width, surface.height),
                         cornerRadius = CornerRadius(radius, radius)
                     )
-                    if (f < 0.5f) {
-                        drawRoundRect(
-                            color = colors.divider.copy(alpha = fade * (1f - f * 2f) * 0.45f),
-                            topLeft = Offset(surface.left, surface.top),
-                            size = Size(surface.width, surface.height),
-                            cornerRadius = CornerRadius(radius, radius),
-                            style = Stroke(width = 1.dp.toPx())
-                        )
-                    }
                     // Above the full player, the status bar area belongs to the video.
                     if (!isFullscreen && statusTop > 0f && f > 0f) {
                         val video = videoRect()

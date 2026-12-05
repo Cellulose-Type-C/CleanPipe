@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import org.cleanpipe.library.PlaylistSummary
 import org.cleanpipe.ui.Formats
 import org.cleanpipe.ui.components.CleanDropdownMenu
-import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.MenuItem
 import org.cleanpipe.ui.components.PlaylistCover
 import org.cleanpipe.ui.theme.LocalUiColors
@@ -84,12 +83,11 @@ internal fun PlaylistRow(playlist: PlaylistSummary, onOpen: () -> Unit, menu: Li
         }
         CleanDropdownMenu(
             expanded = menuOpen,
-            onDismissRequest = { menuOpen = false },
-            doodle = InfoboxDoodle.PLAYLIST
+            onDismissRequest = { menuOpen = false }
         ) {
             menu.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium) },
+                    text = { Text(item.label, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) },
                     onClick = {
                         menuOpen = false
                         item.onClick()

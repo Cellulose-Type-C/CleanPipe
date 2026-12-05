@@ -21,11 +21,13 @@ import org.cleanpipe.videopage.data.Comment
 import org.cleanpipe.videopage.data.CommentNode
 import org.cleanpipe.videopage.data.CommentThreading
 import org.cleanpipe.videopage.data.CommentsRepository
+import org.cleanpipe.videopage.data.ReturnYouTubeDislikeRepository
 import org.cleanpipe.videopage.data.StreamRepository
 import org.cleanpipe.videopage.data.channelUrl
 import org.cleanpipe.videopage.playback.PlaybackEngine
 import org.cleanpipe.extractor.NewPipe
 import org.cleanpipe.extractor.Page
+import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.extractor.StreamingService
 import org.cleanpipe.extractor.stream.StreamExtractor
 import org.cleanpipe.extractor.stream.StreamInfo
@@ -145,6 +147,9 @@ internal class VideoPageViewModel : ViewModel() {
      */
     val playbackHeld: StateFlow<Boolean> = _playbackHeld.asStateFlow()
 
+    private val _dislikeCount = MutableStateFlow<Long?>(null)
+    val dislikeCount: StateFlow<Long?> = _dislikeCount.asStateFlow()
+
     /**
      * Whether Play mode is playing its own queue, so the page offers to add the video to it. The
      * app answers with a cheap lookup, so the page re-asks while it is shown and the pill follows
@@ -163,6 +168,7 @@ internal class VideoPageViewModel : ViewModel() {
     val captionsEnabled = PlaybackEngine.captionsEnabled
 
     private var detailsJob: Job? = null
+    private var dislikeJob: Job? = null
     private var relatedJob: Job? = null
     private var commentsJob: Job? = null
     /** The URL whose comments were already asked for, so they are asked for once per video. */
@@ -225,6 +231,9 @@ internal class VideoPageViewModel : ViewModel() {
         // Only a change of video resets them: the same video reopened after a failure keeps
         // its retry-able comment state, as the page does not recompose for the same url.
         if (urlChanged) {
+            _dislikeCount.value = null
+            dislikeJob?.cancel()
+            dislikeJob = null
             commentsJob?.cancel()
             commentsJob = null
             _comments.value = CommentsUi()
@@ -351,6 +360,17 @@ internal class VideoPageViewModel : ViewModel() {
                     }
                     if (state !is DetailsState.Loaded) {
                         return@onSuccess
+                    }
+                    if (info.dislikeCount >= 0L) {
+                        _dislikeCount.value = info.dislikeCount
+                    } else if (info.serviceId == ServiceList.YouTube.serviceId) {
+                        dislikeJob?.cancel()
+                        dislikeJob = viewModelScope.launch {
+                            val count = ReturnYouTubeDislikeRepository.fetchDislikes(info.id)
+                            if (_request.value?.url == request.url && count != null) {
+                                _dislikeCount.value = count
+                            }
+                        }
                     }
                     // Play Mode may have started while the details were loading.
                     if (startPlayback && host.isBackgroundPlaybackActive()) {

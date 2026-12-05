@@ -2,7 +2,10 @@ package org.cleanpipe.videopage.playback
 
 import android.content.Context
 import android.content.Intent
+import android.media.audiofx.DynamicsProcessing
+import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
+import android.os.Build
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -80,6 +83,15 @@ actual object PlaybackEngine {
     private val _captionsEnabled = MutableStateFlow(false)
     actual val captionsEnabled: StateFlow<Boolean> = _captionsEnabled.asStateFlow()
 
+    private val _repeatModeFlow = MutableStateFlow(PlaybackConsts.REPEAT_MODE_OFF)
+    actual val repeatModeFlow: StateFlow<Int> = _repeatModeFlow.asStateFlow()
+
+    private val _stableVolumeEnabled = MutableStateFlow(false)
+    actual val stableVolumeEnabled: StateFlow<Boolean> = _stableVolumeEnabled.asStateFlow()
+
+    private val _sleepTimerState = MutableStateFlow(SleepTimerState())
+    actual val sleepTimerState: StateFlow<SleepTimerState> = _sleepTimerState.asStateFlow()
+
     private val _activeSubtitle = MutableStateFlow<Subtitle?>(null)
     internal val activeSubtitle: StateFlow<Subtitle?> = _activeSubtitle.asStateFlow()
 
@@ -117,6 +129,9 @@ actual object PlaybackEngine {
     private var retryJob: Job? = null
     private var transientRetries = 0
     private var transientRetryUrl: String? = null
+    private var sleepTimerJob: Job? = null
+    private var loudnessEnhancer: LoudnessEnhancer? = null
+    private var dynamicsProcessing: DynamicsProcessing? = null
 
     private val listener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -132,7 +147,25 @@ actual object PlaybackEngine {
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
+            _repeatModeFlow.value = this@PlaybackEngine.repeatMode
             publishSnapshot()
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            applyStableVolume(audioSessionId)
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int
+        ) {
+            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION &&
+                _sleepTimerState.value.option == SleepTimerOption.END_OF_VIDEO
+            ) {
+                setSleepTimer(SleepTimerOption.OFF)
+                exoPlayer?.pause()
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -154,6 +187,11 @@ actual object PlaybackEngine {
                 transientRetryUrl = null
             } else if (playbackState == Player.STATE_ENDED) {
                 saveProgress()
+                if (_sleepTimerState.value.option == SleepTimerOption.END_OF_VIDEO) {
+                    setSleepTimer(SleepTimerOption.OFF)
+                    exoPlayer?.pause()
+                    return
+                }
                 maybePlayNext()
             }
         }
@@ -365,6 +403,7 @@ actual object PlaybackEngine {
     ) {
         val source = requireNotNull(prepared.source)
         val startPositionMs = prepared.startPositionMs
+        player.playWhenReady = playWhenReady
         _nowPlaying.value = NowPlaying(request, prepared.plan)
         pendingIndex = queueSource.indexOfFirst { it.url == request.url }.takeIf { it >= 0 }
             ?: pendingIndex
@@ -374,7 +413,6 @@ actual object PlaybackEngine {
         } else {
             player.setMediaSource(source, startPositionMs)
         }
-        player.playWhenReady = playWhenReady
         player.prepare()
     }
 
@@ -468,7 +506,99 @@ actual object PlaybackEngine {
         } else {
             exoPlayer?.repeatMode = mode
         }
+        _repeatModeFlow.value = repeatMode
         publishSnapshot()
+    }
+
+    actual fun setStableVolumeEnabled(enabled: Boolean) {
+        _stableVolumeEnabled.value = enabled
+        applyStableVolume(exoPlayer?.audioSessionId ?: C.AUDIO_SESSION_ID_UNSET)
+    }
+
+    actual fun setSleepTimer(option: SleepTimerOption) {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        val durationMs = option.durationMs
+        if (option == SleepTimerOption.OFF) {
+            _sleepTimerState.value = SleepTimerState()
+            return
+        }
+        if (durationMs == null || durationMs < 0L) {
+            _sleepTimerState.value = SleepTimerState(option = option, endTimeMs = null)
+            return
+        }
+        val endTimeMs = System.currentTimeMillis() + durationMs
+        _sleepTimerState.value = SleepTimerState(option = option, endTimeMs = endTimeMs)
+        sleepTimerJob = scope.launch {
+            delay(durationMs)
+            exoPlayer?.pause()
+            _sleepTimerState.value = SleepTimerState()
+        }
+    }
+
+    actual fun remainingSleepMinutes(): Int? {
+        val end = _sleepTimerState.value.endTimeMs ?: return null
+        val remainingMs = (end - System.currentTimeMillis()).coerceAtLeast(0L)
+        return ((remainingMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+    }
+
+    private fun releaseAudioEffects() {
+        runCatching { loudnessEnhancer?.release() }
+        loudnessEnhancer = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching { dynamicsProcessing?.release() }
+            dynamicsProcessing = null
+        }
+    }
+
+    private fun applyStableVolume(audioSessionId: Int) {
+        releaseAudioEffects()
+        if (!_stableVolumeEnabled.value || audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId == 0) {
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val applied = runCatching {
+                val config = DynamicsProcessing.Config.Builder(
+                    DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    2,
+                    false,
+                    0,
+                    true,
+                    1,
+                    false,
+                    0,
+                    true
+                ).build()
+                val mbcBand = DynamicsProcessing.MbcBand(
+                    true,
+                    20_000f,
+                    12f,
+                    1.2f,
+                    0.8f,
+                    2.5f,
+                    -22f,
+                    6f,
+                    6f,
+                    -65f,
+                    1f
+                )
+                config.setMbcBandAllChannelsTo(0, mbcBand)
+                config.setLimiterAllChannelsTo(
+                    DynamicsProcessing.Limiter(true, true, 0, 1f, 60f, 4f, -1.5f, 3f)
+                )
+                DynamicsProcessing(0, audioSessionId, config).apply { enabled = true }
+            }.getOrNull()
+            if (applied != null) {
+                dynamicsProcessing = applied
+                return
+            }
+        }
+        loudnessEnhancer = runCatching {
+            LoudnessEnhancer(audioSessionId).apply {
+                setTargetGain(400)
+                enabled = true
+            }
+        }.getOrNull()
     }
 
     actual fun setCaptionsEnabled(enabled: Boolean, context: PlatformContext) {
@@ -571,6 +701,9 @@ actual object PlaybackEngine {
         sharedQueueTitle = null
         sharedShuffle = false
         sharedRepeat = Player.REPEAT_MODE_OFF
+        _repeatModeFlow.value = PlaybackConsts.REPEAT_MODE_OFF
+        setSleepTimer(SleepTimerOption.OFF)
+        releaseAudioEffects()
         exoPlayer?.let {
             it.removeListener(listener)
             it.release()
@@ -826,6 +959,9 @@ actual object PlaybackEngine {
         sharedQueueTitle = null
         sharedShuffle = false
         sharedRepeat = Player.REPEAT_MODE_OFF
+        _repeatModeFlow.value = PlaybackConsts.REPEAT_MODE_OFF
+        setSleepTimer(SleepTimerOption.OFF)
+        releaseAudioEffects()
         pendingIndex = boundedIndex
         sharedInfos = infos.associateBy { it.url }
         audioMode = audio
@@ -856,6 +992,9 @@ actual object PlaybackEngine {
         sharedQueueTitle = queueTitle
         sharedShuffle = false
         sharedRepeat = Player.REPEAT_MODE_OFF
+        _repeatModeFlow.value = PlaybackConsts.REPEAT_MODE_OFF
+        setSleepTimer(SleepTimerOption.OFF)
+        releaseAudioEffects()
         pendingIndex = startIndex.coerceIn(requests.indices)
         queue = emptyList()
         sharedInfos = emptyMap()
@@ -1069,6 +1208,7 @@ actual object PlaybackEngine {
             shuffled = shuffled,
             repeatMode = repeatMode,
         )
+        _repeatModeFlow.value = repeatMode
     }
 
     /** Plays [requests] in order once the video page opens the first one. */

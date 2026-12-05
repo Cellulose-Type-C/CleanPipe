@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 internal object PageIcons {
     val ChevronDown by lazy { stroke("M6 9l6 6 6-6", width = 2f) }
     val ChevronUp by lazy { stroke("M6 15l6-6 6 6", width = 2f) }
+    val ChevronRight by lazy { stroke("M9 6l6 6-6 6", width = 2f) }
     val SeekBack by lazy { stroke("M12 5a7 7 0 1 1-6.6 4.7", "M5 4v5h5") }
     val SeekForward by lazy { stroke("M12 5a7 7 0 1 0 6.6 4.7", "M19 4v5h-5") }
     val Play by lazy { fill("M8.5 5.5v13l10.5-6.5z") }
@@ -98,6 +99,15 @@ internal object PageIcons {
     val Heart by lazy { fill("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z") }
     val Pin by lazy { stroke("M9 4h6l-1 6 3 3H7l3-3z", "M12 13v7") }
     val OpenExternal by lazy { stroke("M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5") }
+    val Loop by lazy { stroke("M17 2l4 4-4 4", "M3 11V9a4 4 0 0 1 4-4h14", "M7 22l-4-4 4-4", "M21 13v2a4 4 0 0 1-4 4H3") }
+    val Ambient by lazy {
+        stroke(
+            "M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41",
+            "M12 8a4 4 0 1 1 0 8a4 4 0 0 1 0-8z"
+        )
+    }
+    val StableVolume by lazy { stroke("M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4") }
+    val SleepTimer by lazy { stroke("M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z") }
     val Popup by lazy { stroke("M4 6h16v12H4z", "M12 11h6v5h-6z") }
     val Link by lazy { stroke("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1") }
     val Retry by lazy { stroke("M20 12a8 8 0 1 1-2.4-5.7", "M20 4v5h-5") }

@@ -75,28 +75,29 @@ fun InfoBoxPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     emphasized: Boolean = true,
+    monochrome: Boolean = false,
     enabled: Boolean = true
 ) {
     val colors = LocalUiColors.current
     val shape = RoundedCornerShape(50)
     val background = when {
         !enabled -> colors.chip.copy(alpha = 0.6f)
+        emphasized && monochrome -> colors.textPrimary
         emphasized -> colors.accent
         else -> colors.chip
     }
     val textColor = when {
         !enabled -> colors.textTertiary
+        emphasized && monochrome -> if (colors.isDark) Color(0xFF0F0F0F) else Color.White
         emphasized -> colors.onAccent
         else -> colors.chipText
     }
-    val border = if (!emphasized) BorderStroke(1.dp, colors.divider) else null
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(46.dp)
             .clip(shape)
             .background(background)
-            .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp)
     ) {
@@ -128,15 +129,17 @@ fun InfoBoxCard(
     neutralLabel: String? = null,
     onNeutral: () -> Unit = {},
     codeBlock: String? = null,
+    primaryEmphasized: Boolean = true,
+    monochromeActions: Boolean = false,
     content: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val colors = LocalUiColors.current
     val centered = doodle != null
+    val surfaceColor = if (colors.isDark) Color(0xFF212121) else colors.sheet
     Surface(
-        color = colors.sheet,
-        shape = RoundedCornerShape(28.dp),
-        border = BorderStroke(1.dp, colors.divider),
-        shadowElevation = 14.dp,
+        color = surfaceColor,
+        shape = RoundedCornerShape(24.dp),
+        shadowElevation = 20.dp,
         modifier = modifier
             .widthIn(max = 420.dp)
             .fillMaxWidth()
@@ -184,7 +187,6 @@ fun InfoBoxCard(
                         Surface(
                             color = colors.card,
                             shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, colors.divider),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             SelectionContainer {
@@ -214,13 +216,15 @@ fun InfoBoxCard(
                         label = secondaryLabel,
                         onClick = onSecondary,
                         emphasized = false,
+                        monochrome = monochromeActions,
                         enabled = secondaryEnabled,
                         modifier = Modifier.weight(1f)
                     )
                     InfoBoxPillButton(
                         label = primaryLabel,
                         onClick = onPrimary,
-                        emphasized = true,
+                        emphasized = primaryEmphasized,
+                        monochrome = monochromeActions,
                         enabled = primaryEnabled,
                         modifier = Modifier.weight(1f)
                     )
@@ -229,7 +233,8 @@ fun InfoBoxCard(
                 InfoBoxPillButton(
                     label = primaryLabel,
                     onClick = onPrimary,
-                    emphasized = true,
+                    emphasized = primaryEmphasized,
+                    monochrome = monochromeActions,
                     enabled = primaryEnabled,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -461,7 +466,7 @@ fun SingleChoiceBoxCard(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     message: String? = null,
-    doodle: InfoboxDoodle? = InfoboxDoodle.INFO
+    doodle: InfoboxDoodle? = null
 ) {
     val colors = LocalUiColors.current
     InfoBoxCard(
@@ -470,14 +475,15 @@ fun SingleChoiceBoxCard(
         primaryLabel = cancelLabel,
         onPrimary = onCancel,
         modifier = modifier,
-        doodle = doodle
+        doodle = doodle,
+        primaryEmphasized = false,
+        monochromeActions = true
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEachIndexed { index, label ->
                 val selected = index == selectedIndex
-                val shape = RoundedCornerShape(16.dp)
-                val rowBg = if (selected) colors.accent.copy(alpha = if (colors.isDark) 0.18f else 0.12f) else colors.card
-                val rowBorder = if (selected) colors.accent else colors.divider
+                val shape = RoundedCornerShape(14.dp)
+                val rowBg = if (selected) colors.chip else Color.Transparent
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -485,32 +491,31 @@ fun SingleChoiceBoxCard(
                         .fillMaxWidth()
                         .clip(shape)
                         .background(rowBg)
-                        .border(1.dp, rowBorder, shape)
                         .clickable(role = Role.RadioButton) { onSelect(index) }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .padding(horizontal = 14.dp, vertical = 13.dp)
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(20.dp)
                             .clip(CircleShape)
-                            .border(2.dp, if (selected) colors.accent else colors.textTertiary, CircleShape)
+                            .border(2.dp, if (selected) colors.textPrimary else colors.textTertiary, CircleShape)
                     ) {
                         if (selected) {
                             Box(
                                 Modifier
                                     .size(10.dp)
                                     .clip(CircleShape)
-                                    .background(colors.accent)
+                                    .background(colors.textPrimary)
                             )
                         }
                     }
                     Text(
                         text = label,
                         color = colors.textPrimary,
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -529,7 +534,7 @@ fun SingleChoiceBoxDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     message: String? = null,
-    doodle: InfoboxDoodle? = InfoboxDoodle.INFO,
+    doodle: InfoboxDoodle? = null,
     cancelLabel: String? = null
 ) {
     val resolvedCancel = cancelLabel ?: stringResource(Res.string.ui_cancel)
@@ -568,7 +573,7 @@ fun MultiChoiceBoxCard(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     message: String? = null,
-    doodle: InfoboxDoodle? = InfoboxDoodle.INFO
+    doodle: InfoboxDoodle? = null
 ) {
     val colors = LocalUiColors.current
     val checkedState = remember(options.size, initialSelectedIndices) {
@@ -587,14 +592,14 @@ fun MultiChoiceBoxCard(
         modifier = modifier,
         doodle = doodle,
         secondaryLabel = cancelLabel,
-        onSecondary = onCancel
+        onSecondary = onCancel,
+        monochromeActions = true
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEachIndexed { index, label ->
                 val checked = checkedState[index]
-                val shape = RoundedCornerShape(16.dp)
-                val rowBg = if (checked) colors.accent.copy(alpha = if (colors.isDark) 0.18f else 0.12f) else colors.card
-                val rowBorder = if (checked) colors.accent else colors.divider
+                val shape = RoundedCornerShape(14.dp)
+                val rowBg = if (checked) colors.chip else Color.Transparent
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -602,24 +607,24 @@ fun MultiChoiceBoxCard(
                         .fillMaxWidth()
                         .clip(shape)
                         .background(rowBg)
-                        .border(1.dp, rowBorder, shape)
                         .clickable(role = Role.Checkbox) { checkedState[index] = !checked }
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .padding(horizontal = 14.dp, vertical = 13.dp)
                 ) {
                     val boxShape = RoundedCornerShape(6.dp)
+                    val checkTint = if (colors.isDark) Color(0xFF0F0F0F) else Color.White
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(20.dp)
                             .clip(boxShape)
-                            .background(if (checked) colors.accent else Color.Transparent)
-                            .border(2.dp, if (checked) colors.accent else colors.textTertiary, boxShape)
+                            .background(if (checked) colors.textPrimary else Color.Transparent)
+                            .border(2.dp, if (checked) colors.textPrimary else colors.textTertiary, boxShape)
                     ) {
                         if (checked) {
                             Icon(
                                 imageVector = UiIcons.Check,
                                 contentDescription = null,
-                                tint = colors.onAccent,
+                                tint = checkTint,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
@@ -627,14 +632,50 @@ fun MultiChoiceBoxCard(
                     Text(
                         text = label,
                         color = colors.textPrimary,
-                        fontSize = 14.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = if (checked) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 15.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = if (checked) FontWeight.Bold else FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
+    }
+}
+
+/** Modal [MultiChoiceBoxCard] for Compose screens and desktop dialogs. */
+@Composable
+fun MultiChoiceBoxDialog(
+    title: String,
+    options: List<String>,
+    initialSelectedIndices: Set<Int>,
+    confirmLabel: String,
+    cancelLabel: String,
+    onConfirm: (Set<Int>) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    doodle: InfoboxDoodle? = null
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        MultiChoiceBoxCard(
+            title = title,
+            options = options,
+            initialSelectedIndices = initialSelectedIndices,
+            confirmLabel = confirmLabel,
+            cancelLabel = cancelLabel,
+            onConfirm = { chosen ->
+                onDismiss()
+                onConfirm(chosen)
+            },
+            onCancel = onDismiss,
+            modifier = modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+            message = message,
+            doodle = doodle
+        )
     }
 }
 
@@ -650,7 +691,7 @@ fun CleanDropdownMenu(
     offset: DpOffset = DpOffset(0.dp, 4.dp),
     title: String? = null,
     doodle: InfoboxDoodle? = null,
-    containerColor: Color = LocalUiColors.current.sheet,
+    containerColor: Color = if (LocalUiColors.current.isDark) Color(0xFF212121) else LocalUiColors.current.sheet,
     borderColor: Color = LocalUiColors.current.divider,
     titleColor: Color = LocalUiColors.current.textPrimary,
     content: @Composable ColumnScope.() -> Unit
@@ -659,31 +700,29 @@ fun CleanDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         offset = offset,
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
         containerColor = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 12.dp,
-        modifier = modifier.widthIn(min = 196.dp)
+        border = null,
+        shadowElevation = 16.dp,
+        modifier = modifier.widthIn(min = 216.dp)
     ) {
-        if (doodle != null || title != null) {
+        if (title != null) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 if (doodle != null) {
-                    InfoboxDoodleArt(kind = doodle, modifier = Modifier.size(30.dp))
+                    InfoboxDoodleArt(kind = doodle, modifier = Modifier.size(28.dp))
                 }
-                if (title != null) {
-                    Text(
-                        text = title,
-                        color = titleColor,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Text(
+                    text = title,
+                    color = titleColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
             HorizontalDivider(color = borderColor, modifier = Modifier.padding(bottom = 4.dp))
         }

@@ -520,7 +520,6 @@ private fun PopupOverlayContent(
     Surface(
         color = Color.Black,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
         shadowElevation = 10.dp,
         modifier = Modifier
             .fillMaxSize()

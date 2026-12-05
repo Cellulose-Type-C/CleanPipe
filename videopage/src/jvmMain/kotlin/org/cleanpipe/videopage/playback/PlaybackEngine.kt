@@ -52,6 +52,15 @@ actual object PlaybackEngine {
     private val _captionsEnabled = MutableStateFlow(false)
     actual val captionsEnabled: StateFlow<Boolean> = _captionsEnabled.asStateFlow()
 
+    private val _repeatModeFlow = MutableStateFlow(PlaybackConsts.REPEAT_MODE_OFF)
+    actual val repeatModeFlow: StateFlow<Int> = _repeatModeFlow.asStateFlow()
+
+    private val _stableVolumeEnabled = MutableStateFlow(false)
+    actual val stableVolumeEnabled: StateFlow<Boolean> = _stableVolumeEnabled.asStateFlow()
+
+    private val _sleepTimerState = MutableStateFlow(SleepTimerState())
+    actual val sleepTimerState: StateFlow<SleepTimerState> = _sleepTimerState.asStateFlow()
+
     actual fun currentRequest(): VideoRequest? = _nowPlaying.value?.request
     actual fun currentStreamInfo(): StreamInfo? = _nowPlaying.value?.plan?.info
 
@@ -66,12 +75,14 @@ actual object PlaybackEngine {
     private var sharedQueueActive = false
     private var sharedShuffle = false
     private var sharedRepeat = PlaybackConsts.REPEAT_MODE_OFF
+    private var singleRepeat = PlaybackConsts.REPEAT_MODE_OFF
     private var sharedQueueTitle: String? = null
 
     private var loadJob: Job? = null
     private var subtitleJob: Job? = null
     private var lazyLoadJob: Job? = null
     private var progressJob: Job? = null
+    private var sleepTimerJob: Job? = null
     private var markedViewed = false
     private var retriedExpiredLinks = false
 
@@ -121,6 +132,16 @@ actual object PlaybackEngine {
 
     private fun handleEnded() {
         saveProgress()
+        if (_sleepTimerState.value.option == SleepTimerOption.END_OF_VIDEO) {
+            setSleepTimer(SleepTimerOption.OFF)
+            vlcSession?.pause()
+            return
+        }
+        if (!sharedQueueActive && singleRepeat == PlaybackConsts.REPEAT_MODE_ONE) {
+            vlcSession?.seekTo(0)
+            vlcSession?.play()
+            return
+        }
         maybePlayNext()
     }
 
@@ -144,7 +165,7 @@ actual object PlaybackEngine {
         get() = sharedQueueActive && sharedShuffle
 
     actual val repeatMode: Int
-        get() = if (sharedQueueActive) sharedRepeat else PlaybackConsts.REPEAT_MODE_OFF
+        get() = if (sharedQueueActive) sharedRepeat else singleRepeat
 
     actual fun play(
         context: PlatformContext,
@@ -392,8 +413,42 @@ actual object PlaybackEngine {
         require(mode in PlaybackConsts.REPEAT_MODE_OFF..PlaybackConsts.REPEAT_MODE_ALL)
         if (sharedQueueActive) {
             sharedRepeat = mode
-            publishSnapshot()
+        } else {
+            singleRepeat = mode
         }
+        _repeatModeFlow.value = repeatMode
+        publishSnapshot()
+    }
+
+    actual fun setStableVolumeEnabled(enabled: Boolean) {
+        _stableVolumeEnabled.value = enabled
+    }
+
+    actual fun setSleepTimer(option: SleepTimerOption) {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        val durationMs = option.durationMs
+        if (option == SleepTimerOption.OFF) {
+            _sleepTimerState.value = SleepTimerState()
+            return
+        }
+        if (durationMs == null || durationMs < 0L) {
+            _sleepTimerState.value = SleepTimerState(option = option, endTimeMs = null)
+            return
+        }
+        val endTimeMs = System.currentTimeMillis() + durationMs
+        _sleepTimerState.value = SleepTimerState(option = option, endTimeMs = endTimeMs)
+        sleepTimerJob = scope.launch {
+            delay(durationMs)
+            vlcSession?.pause()
+            _sleepTimerState.value = SleepTimerState()
+        }
+    }
+
+    actual fun remainingSleepMinutes(): Int? {
+        val end = _sleepTimerState.value.endTimeMs ?: return null
+        val remainingMs = (end - System.currentTimeMillis()).coerceAtLeast(0L)
+        return ((remainingMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
     }
 
     actual fun setCaptionsEnabled(enabled: Boolean, context: PlatformContext) {
@@ -805,5 +860,6 @@ actual object PlaybackEngine {
             shuffled = shuffled,
             repeatMode = repeatMode
         )
+        _repeatModeFlow.value = repeatMode
     }
 }

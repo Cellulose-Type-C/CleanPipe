@@ -20,10 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import org.cleanpipe.ui.components.CleanDropdownMenu
-import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.SingleChoiceBoxDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,18 +42,31 @@ import androidx.compose.ui.unit.sp
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_add_in_queue
 import org.cleanpipe.videopage.resources.vp_add_to_play_mode_queue
+import org.cleanpipe.videopage.resources.vp_ambient_mode
 import org.cleanpipe.videopage.resources.vp_copy_link
 import org.cleanpipe.videopage.resources.vp_dislike
 import org.cleanpipe.videopage.resources.vp_download
 import org.cleanpipe.videopage.resources.vp_like
+import org.cleanpipe.videopage.resources.vp_loop
 import org.cleanpipe.videopage.resources.vp_more
+import org.cleanpipe.videopage.resources.vp_off
+import org.cleanpipe.videopage.resources.vp_on
 import org.cleanpipe.videopage.resources.vp_open_browser
 import org.cleanpipe.videopage.resources.vp_open_popup
 import org.cleanpipe.videopage.resources.vp_play_mode
 import org.cleanpipe.videopage.resources.vp_save
 import org.cleanpipe.videopage.resources.vp_share
+import org.cleanpipe.videopage.resources.vp_sleep_timer
+import org.cleanpipe.videopage.resources.vp_sleep_timer_end_of_video
+import org.cleanpipe.videopage.resources.vp_sleep_timer_minutes
+import org.cleanpipe.videopage.resources.vp_sleep_timer_off
+import org.cleanpipe.videopage.resources.vp_sleep_timer_short_minutes
+import org.cleanpipe.videopage.resources.vp_stable_volume
 import org.cleanpipe.videopage.VideoReaction
 import org.cleanpipe.videopage.data.Formats
+import org.cleanpipe.videopage.playback.PlaybackConsts
+import org.cleanpipe.videopage.playback.PlaybackEngine
+import org.cleanpipe.videopage.playback.SleepTimerOption
 import org.cleanpipe.videopage.ui.components.Skeleton
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
 import org.cleanpipe.videopage.ui.theme.PageIcons
@@ -82,6 +97,11 @@ internal fun ActionRail(
             } else {
                 stringResource(Res.string.vp_like)
             },
+            dislikeLabel = if (model.dislikeCount >= 0) {
+                Formats.compactCount(model.dislikeCount)
+            } else {
+                null
+            },
             onLike = actions.onLike,
             onDislike = actions.onDislike
         )
@@ -94,7 +114,13 @@ internal fun ActionRail(
         ActionPill(PageIcons.PlaylistAdd, stringResource(Res.string.vp_save), actions.onSave)
         Box {
             IconPill(PageIcons.More, stringResource(Res.string.vp_more)) { moreOpen = true }
-            MoreMenu(moreOpen, { moreOpen = false }, actions, canEnqueue = model.loaded)
+            MoreMenu(
+                expanded = moreOpen,
+                onDismiss = { moreOpen = false },
+                actions = actions,
+                canEnqueue = model.loaded,
+                ambientMode = model.ambientMode
+            )
         }
     }
 }
@@ -191,6 +217,7 @@ private fun LikeDislikePill(
     liked: Boolean,
     disliked: Boolean,
     likeLabel: String,
+    dislikeLabel: String?,
     onLike: () -> Unit,
     onDislike: () -> Unit,
     modifier: Modifier = Modifier
@@ -238,12 +265,12 @@ private fun LikeDislikePill(
                     .height(20.dp)
                     .background(colors.chipText.copy(alpha = 0.24f))
             )
-            Box(
-                contentAlignment = Alignment.Center,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxHeight()
                     .clickable(onClickLabel = dislikeDescription, role = Role.Button, onClick = onDislike)
-                    .padding(horizontal = 16.dp)
+                    .padding(start = if (dislikeLabel != null) 12.dp else 16.dp, end = 16.dp)
             ) {
                 Icon(
                     if (disliked) PageIcons.ThumbDownFilled else PageIcons.ThumbDown,
@@ -251,6 +278,17 @@ private fun LikeDislikePill(
                     tint = if (disliked) colors.accent else colors.chipText,
                     modifier = Modifier.size(18.dp)
                 )
+                if (dislikeLabel != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        dislikeLabel,
+                        color = if (disliked) colors.accent else colors.chipText,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }
@@ -261,15 +299,31 @@ private fun MoreMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     actions: InfoCardActions,
-    canEnqueue: Boolean
+    canEnqueue: Boolean,
+    ambientMode: Boolean
 ) {
     val colors = LocalPageColors.current
+    val repeatMode by PlaybackEngine.repeatModeFlow.collectAsState()
+    val loopEnabled = repeatMode == PlaybackConsts.REPEAT_MODE_ONE
+    val stableVolume by PlaybackEngine.stableVolumeEnabled.collectAsState()
+    val sleepTimer by PlaybackEngine.sleepTimerState.collectAsState()
+    var moreSubmenuOpen by remember { mutableStateOf(false) }
+    var sleepTimerDialogOpen by remember { mutableStateOf(false) }
+
+    val sleepStatus = when (sleepTimer.option) {
+        SleepTimerOption.OFF -> stringResource(Res.string.vp_off)
+        SleepTimerOption.END_OF_VIDEO -> stringResource(Res.string.vp_sleep_timer_end_of_video)
+        else -> {
+            val mins = PlaybackEngine.remainingSleepMinutes()
+            if (mins != null) stringResource(Res.string.vp_sleep_timer_short_minutes, mins)
+            else stringResource(Res.string.vp_on)
+        }
+    }
+
     CleanDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        doodle = InfoboxDoodle.PLAYBACK,
-        containerColor = colors.sheet,
-        borderColor = colors.divider,
+        containerColor = if (colors.isDark) Color(0xFF212121) else colors.sheet,
         titleColor = colors.textPrimary
     ) {
         DropdownMenuItem(
@@ -277,7 +331,8 @@ private fun MoreMenu(
                 Text(
                     stringResource(Res.string.vp_add_to_play_mode_queue),
                     color = colors.textPrimary,
-                    fontSize = 14.sp
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             },
             leadingIcon = {
@@ -285,7 +340,7 @@ private fun MoreMenu(
                     PageIcons.PlaylistAdd,
                     contentDescription = null,
                     tint = colors.icon,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             },
             enabled = canEnqueue,
@@ -304,7 +359,8 @@ private fun MoreMenu(
                     Text(
                         stringResource(label),
                         color = colors.textPrimary,
-                        fontSize = 14.sp
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 leadingIcon = {
@@ -312,7 +368,7 @@ private fun MoreMenu(
                         icon,
                         contentDescription = null,
                         tint = colors.icon,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 },
                 onClick = {
@@ -321,5 +377,148 @@ private fun MoreMenu(
                 }
             )
         }
+        DropdownMenuItem(
+            text = {
+                Text(
+                    stringResource(Res.string.vp_more),
+                    color = colors.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    PageIcons.Gear,
+                    contentDescription = null,
+                    tint = colors.icon,
+                    modifier = Modifier.size(22.dp)
+                )
+            },
+            trailingIcon = {
+                Icon(
+                    PageIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            onClick = {
+                onDismiss()
+                moreSubmenuOpen = true
+            }
+        )
     }
+
+    CleanDropdownMenu(
+        expanded = moreSubmenuOpen,
+        onDismissRequest = { moreSubmenuOpen = false },
+        containerColor = if (colors.isDark) Color(0xFF212121) else colors.sheet,
+        titleColor = colors.textPrimary
+    ) {
+        MoreToggleMenuItem(
+            icon = PageIcons.Loop,
+            label = stringResource(Res.string.vp_loop),
+            status = stringResource(if (loopEnabled) Res.string.vp_on else Res.string.vp_off),
+            active = loopEnabled,
+            onClick = {
+                moreSubmenuOpen = false
+                PlaybackEngine.setRepeatMode(
+                    if (loopEnabled) PlaybackConsts.REPEAT_MODE_OFF else PlaybackConsts.REPEAT_MODE_ONE
+                )
+            }
+        )
+        MoreToggleMenuItem(
+            icon = PageIcons.Ambient,
+            label = stringResource(Res.string.vp_ambient_mode),
+            status = stringResource(if (ambientMode) Res.string.vp_on else Res.string.vp_off),
+            active = ambientMode,
+            onClick = {
+                moreSubmenuOpen = false
+                actions.onToggleAmbientMode()
+            }
+        )
+        MoreToggleMenuItem(
+            icon = PageIcons.StableVolume,
+            label = stringResource(Res.string.vp_stable_volume),
+            status = stringResource(if (stableVolume) Res.string.vp_on else Res.string.vp_off),
+            active = stableVolume,
+            onClick = {
+                moreSubmenuOpen = false
+                PlaybackEngine.setStableVolumeEnabled(!stableVolume)
+            }
+        )
+        MoreToggleMenuItem(
+            icon = PageIcons.SleepTimer,
+            label = stringResource(Res.string.vp_sleep_timer),
+            status = sleepStatus,
+            active = sleepTimer.option != SleepTimerOption.OFF,
+            onClick = {
+                moreSubmenuOpen = false
+                sleepTimerDialogOpen = true
+            }
+        )
+    }
+
+    if (sleepTimerDialogOpen) {
+        val options = SleepTimerOption.entries
+        val labels = options.map { opt ->
+            when (opt) {
+                SleepTimerOption.OFF -> stringResource(Res.string.vp_sleep_timer_off)
+                SleepTimerOption.MINUTES_10 -> stringResource(Res.string.vp_sleep_timer_minutes, 10)
+                SleepTimerOption.MINUTES_15 -> stringResource(Res.string.vp_sleep_timer_minutes, 15)
+                SleepTimerOption.MINUTES_20 -> stringResource(Res.string.vp_sleep_timer_minutes, 20)
+                SleepTimerOption.MINUTES_30 -> stringResource(Res.string.vp_sleep_timer_minutes, 30)
+                SleepTimerOption.MINUTES_45 -> stringResource(Res.string.vp_sleep_timer_minutes, 45)
+                SleepTimerOption.MINUTES_60 -> stringResource(Res.string.vp_sleep_timer_minutes, 60)
+                SleepTimerOption.END_OF_VIDEO -> stringResource(Res.string.vp_sleep_timer_end_of_video)
+            }
+        }
+        SingleChoiceBoxDialog(
+            title = stringResource(Res.string.vp_sleep_timer),
+            options = labels,
+            selectedIndex = options.indexOf(sleepTimer.option),
+            onSelect = { idx ->
+                options.getOrNull(idx)?.let(PlaybackEngine::setSleepTimer)
+            },
+            onDismiss = { sleepTimerDialogOpen = false }
+        )
+    }
+}
+
+@Composable
+private fun MoreToggleMenuItem(
+    icon: ImageVector,
+    label: String,
+    status: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalPageColors.current
+    DropdownMenuItem(
+        text = {
+            Text(
+                label,
+                color = colors.textPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        leadingIcon = {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = colors.icon,
+                modifier = Modifier.size(22.dp)
+            )
+        },
+        trailingIcon = {
+            Text(
+                status,
+                color = if (active) colors.textPrimary else colors.textSecondary,
+                fontSize = 13.sp,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+            )
+        },
+        onClick = onClick
+    )
 }

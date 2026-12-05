@@ -14,8 +14,8 @@
     <string name="dl_folder_picked">Downloads will be saved in this folder from now on.</string>
     <string name="dl_starting">Starting download…</string>
     <string name="dl_started">Download started. Find it in Library → Downloads.</string>
-    <string name="dl_active_count">Active (%1$d)</string>
-    <string name="dl_completed_count">Completed (%1$d)</string>
+    <string name="dl_active_count">Active (%1$s)</string>
+    <string name="dl_completed_count">Completed (%1$s)</string>
     <string name="dl_search">Search downloads</string>
     <string name="dl_no_results">No matching downloads</string>
     <string name="dl_no_active">No active downloads</string>

@@ -883,8 +883,8 @@ internal fun NotificationChannelsScreen(store: PreferenceStore) {
                     checked = enabled,
                     onCheckedChange = null,
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = colors.onAccent,
-                        checkedTrackColor = colors.accent,
+                        checkedThumbColor = colors.page,
+                        checkedTrackColor = colors.textPrimary,
                         uncheckedThumbColor = colors.textSecondary,
                         uncheckedTrackColor = colors.chip
                     )

@@ -32,12 +32,19 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +88,33 @@ import org.cleanpipe.videopage.VideoPage
 
 @Composable
 internal fun DesktopAppShell(
+    services: DesktopAppServices,
+    onFullscreenChanged: (Boolean) -> Unit
+) {
+    val baseOwner = LocalViewModelStoreOwner.current
+    val safeOwner = remember(baseOwner) {
+        baseOwner?.let { owner ->
+            object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+                override val viewModelStore: ViewModelStore get() = owner.viewModelStore
+                override val defaultViewModelProviderFactory: ViewModelProvider.Factory
+                    get() = ViewModelProvider.NewInstanceFactory.instance
+                override val defaultViewModelCreationExtras: CreationExtras
+                    get() = (owner as? HasDefaultViewModelProviderFactory)?.defaultViewModelCreationExtras
+                        ?: CreationExtras.Empty
+            }
+        }
+    }
+    if (safeOwner != null) {
+        CompositionLocalProvider(LocalViewModelStoreOwner provides safeOwner) {
+            DesktopAppShellContent(services, onFullscreenChanged)
+        }
+    } else {
+        DesktopAppShellContent(services, onFullscreenChanged)
+    }
+}
+
+@Composable
+private fun DesktopAppShellContent(
     services: DesktopAppServices,
     onFullscreenChanged: (Boolean) -> Unit
 ) {
@@ -549,7 +583,6 @@ private fun PlayModeMiniBar(
             .clickable(onClick = onOpen)
     ) {
         Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(dividerColor))
             Box(Modifier.fillMaxWidth().height(2.dp).background(trackColor)) {
                 if (progress > 0f) {
                     Box(

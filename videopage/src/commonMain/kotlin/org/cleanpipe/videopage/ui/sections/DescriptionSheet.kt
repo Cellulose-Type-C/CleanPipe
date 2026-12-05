@@ -34,6 +34,7 @@ import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_chapters
 import org.cleanpipe.videopage.resources.vp_description
+import org.cleanpipe.videopage.resources.vp_dislikes
 import org.cleanpipe.videopage.resources.vp_label_views
 import org.cleanpipe.videopage.resources.vp_label_watching
 import org.cleanpipe.videopage.resources.vp_likes
@@ -48,6 +49,7 @@ import org.cleanpipe.extractor.stream.StreamType
 @Composable
 internal fun DescriptionSheet(
     info: StreamInfo,
+    dislikeCount: Long = -1L,
     onClose: () -> Unit,
     onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier
@@ -63,7 +65,7 @@ internal fun DescriptionSheet(
         ) {
             Text(info.name, color = colors.textPrimary, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(16.dp))
-            Stats(info)
+            Stats(info, dislikeCount)
             Spacer(Modifier.height(16.dp))
 
             val description = info.description ?: Description.EMPTY_DESCRIPTION
@@ -147,11 +149,12 @@ internal fun DescriptionSheet(
 }
 
 @Composable
-private fun Stats(info: StreamInfo) {
+private fun Stats(info: StreamInfo, dislikeCount: Long) {
     val colors = LocalPageColors.current
     val isLive = info.streamType == StreamType.LIVE_STREAM || info.streamType == StreamType.AUDIO_LIVE_STREAM
     val stats = listOfNotNull(
         info.likeCount.takeIf { it >= 0 }?.let { Formats.compactCount(it) to stringResource(Res.string.vp_likes) },
+        dislikeCount.takeIf { it >= 0 }?.let { Formats.compactCount(it) to stringResource(Res.string.vp_dislikes) },
         info.viewCount.takeIf { it >= 0 }?.let {
             Formats.compactCount(it) to stringResource(if (isLive) Res.string.vp_label_watching else Res.string.vp_label_views)
         },

@@ -65,7 +65,8 @@ internal data class InfoCardModel(
     val loaded: Boolean,
     val hasChannel: Boolean,
     /** True while Play mode plays its own queue, so the rail offers to add the video to it. */
-    val playModeActive: Boolean = false
+    val playModeActive: Boolean = false,
+    val ambientMode: Boolean = false
 )
 
 internal data class InfoCardActions(
@@ -82,7 +83,8 @@ internal data class InfoCardActions(
     val onSave: () -> Unit,
     val onPopup: () -> Unit,
     val onOpenInBrowser: () -> Unit,
-    val onCopyLink: () -> Unit
+    val onCopyLink: () -> Unit,
+    val onToggleAmbientMode: () -> Unit = {}
 )
 
 @Composable

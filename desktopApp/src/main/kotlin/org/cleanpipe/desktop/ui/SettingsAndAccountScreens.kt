@@ -87,7 +87,7 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             content()
         }
@@ -222,7 +222,6 @@ internal fun YouTubeSignInDialog(
         Surface(
             color = colors.card,
             shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, colors.divider),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -266,7 +265,6 @@ internal fun YouTubeSignInDialog(
         Surface(
             color = colors.card,
             shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, colors.divider),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -454,9 +452,8 @@ private fun PlaylistChoiceRow(
     val colors = LocalUiColors.current
     val shape = RoundedCornerShape(16.dp)
     Surface(
-        color = colors.card,
+        color = colors.chip,
         shape = shape,
-        border = BorderStroke(1.dp, colors.divider),
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
@@ -466,7 +463,7 @@ private fun PlaylistChoiceRow(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
             Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.textPrimary)
         }

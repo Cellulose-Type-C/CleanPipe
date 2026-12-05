@@ -473,8 +473,8 @@ private fun BoxScope.FullscreenOverlay(
                 val step = (seekStepMs / 1000).toInt()
                 SeekButton(back = true, seconds = step, size = 56) { onSeekBy(-1) }
                 RoundOverlayButton(
-                    if (state.isPlaying) PageIcons.Pause else PageIcons.Play,
-                    stringResource(if (state.isPlaying) Res.string.vp_pause else Res.string.vp_play),
+                    if (state.playWhenReady) PageIcons.Pause else PageIcons.Play,
+                    stringResource(if (state.playWhenReady) Res.string.vp_pause else Res.string.vp_play),
                     onClick = onPlayPause
                 )
                 SeekButton(back = false, seconds = step, size = 56) { onSeekBy(1) }

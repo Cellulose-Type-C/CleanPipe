@@ -421,8 +421,6 @@ private fun CountryOptionRow(
             .clickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 10.dp)
     ) {
-        Text(option.flagEmoji, fontSize = 18.sp)
-        Spacer(Modifier.width(12.dp))
         Text(
             text = title,
             color = colors.textPrimary,

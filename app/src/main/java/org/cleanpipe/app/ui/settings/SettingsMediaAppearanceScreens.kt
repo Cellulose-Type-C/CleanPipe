@@ -393,7 +393,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
                 if (option.isSystem) {
                     context.getString(R.string.country_system_default, option.name)
                 } else {
-                    "${option.flagEmoji} ${option.name}"
+                    option.name
                 }
             } to countryOptions.map { option ->
                 if (option.isSystem) systemKey else option.code

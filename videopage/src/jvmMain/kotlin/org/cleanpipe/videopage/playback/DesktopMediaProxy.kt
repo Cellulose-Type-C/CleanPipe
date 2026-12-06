@@ -32,6 +32,20 @@ internal object DesktopMediaProxy {
     private const val NEXT_RANGE_CHUNK_BYTES = 2L * 1024L * 1024L
 
     val shouldBridgeHlsToMp4: Boolean by lazy { !hasVlcTsDemuxer() && hasFfmpeg() }
+    private val ffmpegSupportsExtensionPicky: Boolean by lazy {
+        runCatching {
+            val proc = ProcessBuilder("ffmpeg", "-hide_banner", "-h", "demuxer=hls")
+                .redirectErrorStream(true)
+                .start()
+            val out = proc.inputStream.bufferedReader().readText()
+            if (!proc.waitFor(2, TimeUnit.SECONDS)) {
+                proc.destroyForcibly()
+                false
+            } else {
+                out.contains("extension_picky")
+            }
+        }.getOrDefault(false)
+    }
 
     private data class RouteEntry(
         val upstreamUrl: String,
@@ -503,14 +517,17 @@ internal object DesktopMediaProxy {
                 trimmed.isEmpty() -> rawLine
                 trimmed.startsWith("#") -> uriAttr.replace(rawLine) { m ->
                     val resolved = resolveUrl(baseUri, m.groupValues[1]) ?: m.groupValues[1]
-                    val proxied = register(client, resolved, headers, rewriteHls = resolved.contains(".m3u8"))
+                    val childIsHls = resolved.substringBefore('?').endsWith(".m3u8", ignoreCase = true) ||
+                        resolved.contains("/hls_playlist/", ignoreCase = true)
+                    val ext = if (childIsHls) "m3u8" else null
+                    val proxied = register(client, resolved, headers, rewriteHls = childIsHls, extension = ext)
                     "URI=\"$proxied\""
                 }
                 else -> {
                     val resolved = resolveUrl(baseUri, trimmed) ?: trimmed
                     val childIsHls = resolved.substringBefore('?').endsWith(".m3u8", ignoreCase = true) ||
                         resolved.contains("/hls_playlist/", ignoreCase = true)
-                    val ext = if (childIsHls) "m3u8" else "ts"
+                    val ext = if (childIsHls) "m3u8" else null
                     register(client, resolved, headers, rewriteHls = childIsHls, extension = ext)
                 }
             }
@@ -547,6 +564,10 @@ internal object DesktopMediaProxy {
             add("ALL")
             add("-allowed_segment_extensions")
             add("ALL")
+            if (ffmpegSupportsExtensionPicky) {
+                add("-extension_picky")
+                add("0")
+            }
             add("-f")
             add("hls")
             if (startMs > 0L) {

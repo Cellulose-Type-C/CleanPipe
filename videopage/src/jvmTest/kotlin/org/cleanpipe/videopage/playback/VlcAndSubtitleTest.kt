@@ -186,4 +186,28 @@ class VlcAndSubtitleTest {
             upstreamThread.join(1000)
         }
     }
+
+    @Test
+    fun `rewriteM3u8 handles hls_playlist URI attributes and avoids forcing ts extension`() {
+        val client = OkHttpClient()
+        val manifest = """
+            #EXTM3U
+            #EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="vtt",NAME="English",URI="https://manifest.googlevideo.com/api/manifest/hls_playlist/expire/123/file/index"
+            #EXT-X-STREAM-INF:BANDWIDTH=1000000,SUBTITLES="vtt"
+            https://manifest.googlevideo.com/api/manifest/hls_playlist/expire/123/itag/137
+            https://rr1.googlevideo.com/videoplayback?expire=123&mime=audio%2Fmp4
+        """.trimIndent()
+
+        val rewritten = DesktopMediaProxy.rewriteM3u8(
+            client = client,
+            baseUrl = "https://manifest.googlevideo.com/api/manifest/hls_variant/file/index.m3u8",
+            manifest = manifest,
+            headers = mapOf("User-Agent" to "SafariTest/1.0")
+        )
+        val lines = rewritten.lines()
+        val subUri = Regex("URI=\"([^\"]+)\"").find(lines[1])!!.groupValues[1]
+        assertTrue(subUri.endsWith(".m3u8"), "Expected /hls_playlist/ URI attribute to rewrite as .m3u8, got $subUri")
+        assertTrue(lines[3].endsWith(".m3u8"), "Expected /hls_playlist/ variant line to rewrite as .m3u8, got ${lines[3]}")
+        assertTrue(!lines[4].endsWith(".ts"), "Expected non-TS segment not to force .ts extension, got ${lines[4]}")
+    }
 }

@@ -88,7 +88,7 @@ internal class SubscriptionsViewModel : ViewModel() {
         updateFailed,
         seenChannels.seen,
         ::uiState
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SubscriptionsUiState.Starting)
+    ).stateIn(viewModelScope, SharingStarted.Lazily, SubscriptionsUiState.Starting)
 
     /** Checks for new videos when the stored ones are older than the user's update interval. */
     fun refreshIfStale() = host.feed.refresh(onlyIfStale = true)

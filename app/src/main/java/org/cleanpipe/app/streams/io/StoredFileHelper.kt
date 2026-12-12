@@ -87,13 +87,26 @@ class StoredFileHelper : Serializable {
     }
 
     internal constructor(location: Path, filename: String, mime: String) {
-        val resolved = location.resolve(filename)
+        if (filename.isBlank() ||
+            filename == "." ||
+            filename == ".." ||
+            filename.contains('/') ||
+            filename.contains('\\') ||
+            filename.contains('\u0000')
+        ) {
+            throw IOException("Invalid filename")
+        }
+        val baseDir = location.toAbsolutePath().normalize()
+        val resolved = baseDir.resolve(filename).normalize()
+        if (resolved.parent != baseDir) {
+            throw IOException("Filename escapes target directory")
+        }
         Files.deleteIfExists(resolved)
         Files.createFile(resolved)
 
         ioPath = resolved
         source = Uri.fromFile(resolved.toFile()).toString()
-        sourceTree = Uri.fromFile(location.toFile()).toString()
+        sourceTree = Uri.fromFile(baseDir.toFile()).toString()
         srcName = resolved.fileName.toString()
         srcType = mime
     }

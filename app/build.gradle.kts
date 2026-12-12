@@ -40,6 +40,31 @@ val youtubeRemoteConfigUrl: String = Properties().apply {
     ?: providers.gradleProperty("youtube.remote.config.url").orNull
     ?: ""
 
+// Release signing is opt-in via the environment (CI secrets) or Gradle properties
+// signing.storeFile / signing.storePassword / signing.keyAlias / signing.keyPassword.
+// The keystore and its passwords are never committed; without them the release build
+// stays unsigned (local development), and the release workflow says so loudly.
+fun signingSetting(name: String): String? =
+    System.getenv("SIGNING_$name")?.takeIf { it.isNotBlank() }
+        ?: providers.gradleProperty("signing.$name").orNull?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingSetting("STORE_FILE")
+val releaseStorePassword = signingSetting("STORE_PASSWORD")
+val releaseKeyAlias = signingSetting("KEY_ALIAS")
+val releaseKeyPassword = signingSetting("KEY_PASSWORD")
+val hasReleaseSigning = !releaseStoreFile.isNullOrBlank() &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+if (!hasReleaseSigning &&
+    (releaseStoreFile != null || releaseStorePassword != null || releaseKeyAlias != null || releaseKeyPassword != null)
+) {
+    logger.warn(
+        "Partial release signing configuration: release builds will be UNSIGNED. " +
+            "Set SIGNING_STORE_FILE, SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS and SIGNING_KEY_PASSWORD."
+    )
+}
+
 configure<ApplicationExtension> {
     compileSdk {
         version = release(NEWPIPE_VERSION_SDK_COMPILE_MAJOR) {
@@ -85,10 +110,24 @@ configure<ApplicationExtension> {
             }
         }
 
+        if (hasReleaseSigning) {
+            signingConfigs {
+                create("release") {
+                    storeFile = file(releaseStoreFile!!)
+                    storePassword = releaseStorePassword
+                    keyAlias = releaseKeyAlias
+                    keyPassword = releaseKeyPassword
+                }
+            }
+        }
+
         release {
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
                 resValue("string", "app_name", "CleanPipe $suffix")
+            }
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
             isMinifyEnabled = true
             isShrinkResources = true
@@ -103,7 +142,8 @@ configure<ApplicationExtension> {
             // library modules (:videopage, :search) only define debug and release
             matchingFallbacks += "release"
             signingConfig = signingConfigs.getByName("debug")
-            isDefault = true
+            // Not the default build type: a debug-signed, release-rules variant must
+            // never be what a bare `./gradlew assemble` produces by accident.
 
             // suffix the app id with git branch name, as for the debug builds
             resValue("string", "app_name", "CleanPipe Continuous")

@@ -12,13 +12,16 @@ import org.cleanpipe.search.resources.sp_filter_playlists
 import org.cleanpipe.search.resources.sp_filter_videos
 
 import org.jetbrains.compose.resources.StringResource
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.cleanpipe.search.data.ContentFilters
 import org.cleanpipe.search.ui.theme.LocalSearchColors
+import org.cleanpipe.ui.components.MotionSpecs
+import org.cleanpipe.ui.components.pressScale
 
 /** A soft light band that sweeps across a placeholder while content loads. */
 internal fun Modifier.shimmer(): Modifier = composed {
@@ -103,14 +108,18 @@ internal fun Pill(
     description: String? = null,
     role: Role = Role.Button,
     horizontalPadding: Dp = 14.dp,
+    borderColor: Color? = null,
     content: @Composable RowScope.() -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val animatedBg by animateColorAsState(background, MotionSpecs.stateFade(160), label = "pillBg")
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = 44.dp)
+            .pressScale(interactionSource, pressedScale = 0.94f)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 role = role,
                 onClick = onClick
@@ -127,7 +136,8 @@ internal fun Pill(
             modifier = Modifier
                 .height(34.dp)
                 .clip(CircleShape)
-                .background(background)
+                .background(animatedBg)
+                .then(if (borderColor != null) Modifier.border(1.dp, borderColor, CircleShape) else Modifier)
                 .padding(horizontal = horizontalPadding),
             content = content
         )
@@ -138,16 +148,22 @@ internal fun Pill(
 @Composable
 internal fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalSearchColors.current
+    val textColor by animateColorAsState(
+        if (selected) colors.onChipSelected else colors.chipText,
+        MotionSpecs.stateFade(160),
+        label = "chipText"
+    )
     Pill(
         onClick = onClick,
         background = if (selected) colors.chipSelected else colors.chip,
         selected = selected,
         role = Role.RadioButton,
+        borderColor = if (selected) null else colors.divider,
         modifier = modifier
     ) {
         Text(
             label,
-            color = if (selected) colors.onChipSelected else colors.chipText,
+            color = textColor,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
@@ -166,12 +182,20 @@ internal fun IconAction(
     size: Dp = 48.dp,
     iconSize: Dp = 22.dp
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
+            .pressScale(interactionSource, pressedScale = 0.88f)
             .clip(CircleShape)
-            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClickLabel = description,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
     }

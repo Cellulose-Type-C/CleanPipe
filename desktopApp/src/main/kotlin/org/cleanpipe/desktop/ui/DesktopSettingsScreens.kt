@@ -53,6 +53,10 @@ import coil3.compose.LocalPlatformContext
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -1259,22 +1263,95 @@ private fun exportBackupZip(dest: File, db: DesktopDatabase) {
     }
 }
 
+/**
+ * Restores a backup zip. Mirrors the Android import ([org.cleanpipe.app.settings.export.ImportExportManager]):
+ * entries are size-capped, the database entry must really be a SQLite file, and each file
+ * is replaced atomically — a rejected or truncated entry leaves the live file intact.
+ */
 private fun importBackupZip(src: File, db: DesktopDatabase) {
     db.checkpointWal()
     ZipInputStream(FileInputStream(src)).use { zip ->
         var entry = zip.nextEntry
+        var scanned = 0
         while (entry != null) {
+            if (++scanned > MAX_BACKUP_ENTRIES) {
+                throw IOException("Backup archive has too many entries")
+            }
             val target = when (entry.name) {
                 "cleanpipe.db" -> DesktopPaths.databaseFile
                 "settings.json" -> DesktopPaths.settingsFile
                 else -> null
             }
             if (target != null) {
-                target.parentFile?.mkdirs()
-                FileOutputStream(target).use { out -> zip.copyTo(out) }
+                val maxBytes = if (entry.name == "cleanpipe.db") {
+                    MAX_BACKUP_DB_BYTES
+                } else {
+                    MAX_BACKUP_SETTINGS_BYTES
+                }
+                extractBackupEntryAtomically(
+                    zip, target, maxBytes,
+                    requireSqliteHeader = entry.name == "cleanpipe.db"
+                )
             }
             zip.closeEntry()
             entry = zip.nextEntry
         }
     }
 }
+
+private const val MAX_BACKUP_ENTRIES = 1024
+private const val MAX_BACKUP_SETTINGS_BYTES = 4L * 1024 * 1024
+private const val MAX_BACKUP_DB_BYTES = 512L * 1024 * 1024
+private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.UTF_8)
+
+private fun extractBackupEntryAtomically(
+    input: InputStream,
+    target: File,
+    maxBytes: Long,
+    requireSqliteHeader: Boolean
+) {
+    val dir = target.parentFile ?: throw IOException("Backup target has no directory: $target")
+    dir.mkdirs()
+    val temp = Files.createTempFile(dir.toPath(), "backup_extract_", ".tmp").toFile()
+    try {
+        var total = 0L
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        FileOutputStream(temp).use { out ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) {
+                    throw IOException("Backup entry ${target.name} exceeds the size limit")
+                }
+                out.write(buffer, 0, read)
+            }
+        }
+        if (requireSqliteHeader && !hasSqliteHeader(temp)) {
+            throw IOException("Backup database entry is not a SQLite database")
+        }
+        try {
+            Files.move(
+                temp.toPath(), target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (_: IOException) {
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    } finally {
+        runCatching { temp.delete() }
+    }
+}
+
+private fun hasSqliteHeader(file: File): Boolean = runCatching {
+    file.inputStream().use { input ->
+        val header = ByteArray(SQLITE_HEADER.size)
+        var read = 0
+        while (read < header.size) {
+            val n = input.read(header, read, header.size - read)
+            if (n == -1) break
+            read += n
+        }
+        read == header.size && header.contentEquals(SQLITE_HEADER)
+    }
+}.getOrDefault(false)

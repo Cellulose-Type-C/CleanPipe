@@ -80,9 +80,7 @@ internal data class CommentsUi(
  * Pure so the fold behaviour can be unit-tested without the ViewModel.
  */
 internal fun directChildIds(state: CommentsUi, parentId: String): List<String> {
-    if (state.comments.any { it.id == parentId }) {
-        return state.replies[parentId]?.threads.orEmpty().map { it.comment.id }
-    }
+    val fromRepliesMap = state.replies[parentId]?.threads.orEmpty().map { it.comment.id }
 
     fun find(nodes: List<CommentNode>): CommentNode? {
         for (node in nodes) {
@@ -92,10 +90,9 @@ internal fun directChildIds(state: CommentsUi, parentId: String): List<String> {
         return null
     }
 
-    for (replies in state.replies.values) {
-        find(replies.threads)?.let { node -> return node.children.map { it.comment.id } }
-    }
-    return emptyList()
+    val fromTree = state.replies.values.firstNotNullOfOrNull { find(it.threads) }
+        ?.children.orEmpty().map { it.comment.id }
+    return (fromTree + fromRepliesMap).distinct()
 }
 
 /** Folds or unfolds one reply. Top-level comments are never folded. */
@@ -170,6 +167,7 @@ internal class VideoPageViewModel : ViewModel() {
     private var detailsJob: Job? = null
     private var dislikeJob: Job? = null
     private var relatedJob: Job? = null
+    private var filteredRelatedForUrl: String? = null
     private var commentsJob: Job? = null
     /** The URL whose comments were already asked for, so they are asked for once per video. */
     private var commentsStartedForUrl: String? = null
@@ -207,7 +205,12 @@ internal class VideoPageViewModel : ViewModel() {
         if (_request.value?.url == request.url &&
             _details.value !is DetailsState.Failed &&
             _details.value !is DetailsState.AgeRestricted
-        ) return
+        ) {
+            if (request.startPositionMs > 0L) {
+                playIfIdle(request.startPositionMs)
+            }
+            return
+        }
         val urlChanged = _request.value?.url != request.url
         _request.value = request
         _details.value = StreamRepository.cached(request.serviceId, request.url)
@@ -244,14 +247,23 @@ internal class VideoPageViewModel : ViewModel() {
     /** Forgets the current video (the mini player was closed). */
     fun close() {
         detailsJob?.cancel()
+        detailsJob = null
+        dislikeJob?.cancel()
+        dislikeJob = null
         relatedJob?.cancel()
+        relatedJob = null
         commentsJob?.cancel()
+        commentsJob = null
         subscriptionJob?.cancel()
+        subscriptionJob = null
         reactionJob?.cancel()
+        reactionJob = null
         _request.value = null
         _playbackHeld.value = false
         _details.value = DetailsState.Loading
         _filteredRelated.value = null
+        filteredRelatedForUrl = null
+        _dislikeCount.value = null
         _comments.value = CommentsUi()
         commentsStartedForUrl = null
         _subscription.value = SubscriptionUi()
@@ -263,14 +275,19 @@ internal class VideoPageViewModel : ViewModel() {
         val info = (state as? DetailsState.Loaded)?.info
         if (info == null) {
             _filteredRelated.value = null
+            filteredRelatedForUrl = null
             return
         }
         val raw = info.relatedItems.orEmpty().filterIsInstance<StreamInfoItem>().distinctBy { it.url }
         if (raw.isEmpty()) {
             _filteredRelated.value = emptyList()
+            filteredRelatedForUrl = info.url
             return
         }
-        _filteredRelated.value = null
+        // Keep existing Up Next items visible if the same video merely refreshed its stream info.
+        if (filteredRelatedForUrl != info.url) {
+            _filteredRelated.value = null
+        }
         relatedJob = viewModelScope.launch {
             val filtered = try {
                 host.filterRelatedForCountry(raw)
@@ -281,6 +298,7 @@ internal class VideoPageViewModel : ViewModel() {
             }
             if ((_details.value as? DetailsState.Loaded)?.info === info) {
                 _filteredRelated.value = filtered
+                filteredRelatedForUrl = info.url
             }
         }
     }
@@ -575,7 +593,7 @@ internal class VideoPageViewModel : ViewModel() {
                             items = items,
                             nextPage = result.nextPage,
                             loading = false,
-                            threads = CommentThreading.thread(items)
+                            threads = CommentThreading.thread(items, rootAuthor = comment.author)
                         )
                     }
                 }

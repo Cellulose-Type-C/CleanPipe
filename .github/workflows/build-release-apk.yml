@@ -6,17 +6,31 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v6
         with:
           path: CleanPipe
 
+      # Pinned to an exact commit (see ci.yml): the release must be built from a known
+      # extractor revision, and the resolved SHA goes into the build summary log.
       - name: Checkout CleanPipeExtractor (if sibling repo exists)
         continue-on-error: true
         uses: actions/checkout@v6
         with:
           repository: ${{ github.repository_owner }}/CleanPipeExtractor
+          ref: e9f748f27047a5da650d8242bfefbbb6f2760eeb
           path: CleanPipeExtractor
+
+      - name: Report extractor checkout
+        if: success()
+        run: |
+          if [ -d CleanPipeExtractor/.git ]; then
+            echo "Extractor checkout: $(git -C CleanPipeExtractor rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Extractor checkout: none (pinned dependency will be used)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: actions/setup-java@v5
         with:
@@ -24,9 +38,41 @@ jobs:
           java-version: 21
           cache: gradle
 
+      # Release signing is configured by repository secrets (SIGNING_KEYSTORE_BASE64,
+      # SIGNING_STORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD). Without them
+      # the APK stays unsigned and the summary says so — never publish it as a release.
+      - name: Materialize release keystore (if secrets are configured)
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            {
+              echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.keystore"
+              echo "SIGNING_STORE_PASSWORD=${{ secrets.SIGNING_STORE_PASSWORD }}"
+              echo "SIGNING_KEY_ALIAS=${{ secrets.SIGNING_KEY_ALIAS }}"
+              echo "SIGNING_KEY_PASSWORD=${{ secrets.SIGNING_KEY_PASSWORD }}"
+            } >> "$GITHUB_ENV"
+            echo "Release signing: configured" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No signing secrets configured; the release APK will be UNSIGNED"
+            echo "Release signing: NOT configured (unsigned APK)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build release APK and Linux .deb
         working-directory: CleanPipe
         run: ./gradlew :app:assembleRelease :desktopApp:packageDeb --stacktrace
+
+      - name: Report APK signing certificate
+        working-directory: CleanPipe
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$APKSIGNER" ] && "$APKSIGNER" verify --print-certs "$APK" > /tmp/certs.txt 2>&1; then
+            grep -E 'Signer #1 certificate (DN|SHA-256)' /tmp/certs.txt >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            echo "::warning::APK is not signed (apksigner verify failed)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Rename release APK
         working-directory: CleanPipe

@@ -21,6 +21,7 @@
 package org.cleanpipe.app.error
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -48,11 +49,16 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.NavUtils
 import java.net.URI
 import java.net.URISyntaxException
+import java.security.GeneralSecurityException
+import kotlin.io.encoding.Base64
 import org.cleanpipe.app.DownloaderImpl
 import org.cleanpipe.app.MainActivity
 import org.cleanpipe.app.R
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.ThemeHelper
+import org.cleanpipe.app.youtubeaccount.AesGcmSecretBox
+import org.cleanpipe.app.youtubeaccount.SecretBox
+import org.cleanpipe.app.youtubeaccount.androidKeystoreKey
 import org.cleanpipe.extractor.utils.Utils
 import org.cleanpipe.ui.theme.UiScreenTheme
 import org.cleanpipe.ui.theme.themeAccent
@@ -121,6 +127,12 @@ class ReCaptchaActivity : AppCompatActivity() {
                                         request: WebResourceRequest
                                     ): Boolean {
                                         val targetUrl = request.url.toString()
+                                        // Subresources (scripts/styles of the challenge) only
+                                        // need HTTPS; main-frame navigations are confined to
+                                        // Google/YouTube hosts, as in isAllowedWebViewUrl.
+                                        if (!request.isForMainFrame) {
+                                            return request.url.scheme != "https"
+                                        }
                                         if (!isAllowedWebViewUrl(targetUrl)) {
                                             return true
                                         }
@@ -152,6 +164,11 @@ class ReCaptchaActivity : AppCompatActivity() {
     override fun onDestroy() {
         webView?.destroy()
         webView = null
+        // The exemption cookies worth keeping were already copied to the encrypted store;
+        // don't leave the WebView's own cookie jar (incl. challenge-session cookies) behind.
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.removeAllCookies(null)
+        cookieManager.flush()
         super.onDestroy()
     }
 
@@ -162,12 +179,7 @@ class ReCaptchaActivity : AppCompatActivity() {
         }
 
         if (foundCookies.isNotEmpty()) {
-            val prefs = applicationContext.getSharedPreferences(
-                RECAPTCHA_COOKIES_FILE,
-                MODE_PRIVATE
-            )
-            val key = applicationContext.getString(R.string.recaptcha_cookies_key)
-            prefs.edit().putString(key, foundCookies).apply()
+            saveCookies(applicationContext, foundCookies)
 
             DownloaderImpl.getInstance().setCookie(RECAPTCHA_COOKIES_KEY, foundCookies)
             setResult(RESULT_OK)
@@ -264,6 +276,58 @@ class ReCaptchaActivity : AppCompatActivity() {
          */
         const val RECAPTCHA_COOKIES_FILE = "recaptcha_cookies"
 
+        private const val ENCRYPTED_PREFIX = "enc1:"
+        private const val KEY_ALIAS = "cleanpipe_recaptcha_cookies_key"
+
+        private fun secretBox(): SecretBox = AesGcmSecretBox { androidKeystoreKey(KEY_ALIAS) }
+
+        private fun cookiePrefs(context: Context) = context.getSharedPreferences(RECAPTCHA_COOKIES_FILE, Context.MODE_PRIVATE)
+
+        /**
+         * Stores the exemption cookies encrypted (AES-GCM under an AndroidKeystore key), like
+         * the YouTube account store: whoever copies the preference file must not be able to
+         * replay the exemption. Values written by older builds are migrated on load.
+         */
+        @JvmStatic
+        fun saveCookies(context: Context, cookies: String) {
+            val prefs = cookiePrefs(context)
+            val key = context.getString(R.string.recaptcha_cookies_key)
+            val box = secretBox()
+            val encrypted = ENCRYPTED_PREFIX +
+                Base64.encode(box.encrypt(cookies.toByteArray(Charsets.UTF_8)))
+            prefs.edit().putString(key, encrypted).apply()
+        }
+
+        /** The stored exemption cookies, or null when there are none or they no longer decrypt. */
+        @JvmStatic
+        fun loadCookies(context: Context): String? {
+            val prefs = cookiePrefs(context)
+            val key = context.getString(R.string.recaptcha_cookies_key)
+            val stored = prefs.getString(key, null)?.takeIf { it.isNotEmpty() } ?: return null
+            if (!stored.startsWith(ENCRYPTED_PREFIX)) {
+                // Legacy plaintext value: migrate it to the encrypted form right away.
+                saveCookies(context, stored)
+                return stored
+            }
+            return try {
+                secretBox().decrypt(Base64.decode(stored.removePrefix(ENCRYPTED_PREFIX)))
+                    .decodeToString()
+            } catch (_: GeneralSecurityException) {
+                clearCookies(context)
+                null
+            } catch (_: IllegalArgumentException) {
+                clearCookies(context)
+                null
+            }
+        }
+
+        @JvmStatic
+        fun clearCookies(context: Context) {
+            val prefs = cookiePrefs(context)
+            val key = context.getString(R.string.recaptcha_cookies_key)
+            prefs.edit().remove(key).apply()
+        }
+
         @JvmStatic
         fun sanitizeRecaptchaUrl(url: String?): String = if (url.isNullOrBlank()) {
             YT_URL
@@ -271,6 +335,11 @@ class ReCaptchaActivity : AppCompatActivity() {
             url.replace("&pbj=1", "").replace("pbj=1&", "").replace("?pbj=1", "")
         }
 
+        /**
+         * Whether the challenge may be shown from this URL: HTTPS on a host Google operates
+         * for the check and YouTube. A foreign HTTPS page can never become the challenge,
+         * so its cookies are never harvested as exemption cookies.
+         */
         @JvmStatic
         fun isAllowedWebViewUrl(url: String?): Boolean {
             if (url.isNullOrBlank()) {
@@ -278,8 +347,12 @@ class ReCaptchaActivity : AppCompatActivity() {
             }
             return try {
                 val parsed = URI(url)
-                "https".equals(parsed.scheme, ignoreCase = true) &&
-                    !parsed.host.isNullOrEmpty()
+                val host = parsed.host?.lowercase()
+                "https".equals(parsed.scheme, ignoreCase = true) && host != null &&
+                    (
+                        host == "google.com" || host.endsWith(".google.com") ||
+                            host == "youtube.com" || host.endsWith(".youtube.com")
+                        )
             } catch (_: URISyntaxException) {
                 false
             }

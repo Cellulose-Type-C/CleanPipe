@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.ArrayRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -27,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -40,6 +46,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.cleanpipe.app.R
 import org.cleanpipe.app.util.Localization
+import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.MultiChoiceBoxDialog
 import org.cleanpipe.ui.components.SingleChoiceBoxDialog
 import org.cleanpipe.ui.components.TextPromptDialog
@@ -122,12 +129,13 @@ internal fun SettingsCategoryHeader(title: String, modifier: Modifier = Modifier
     val colors = LocalUiColors.current
     Text(
         text = title,
-        color = colors.textPrimary,
-        fontSize = 18.sp,
+        color = colors.accent,
+        fontSize = 13.5.sp,
         fontWeight = FontWeight.Bold,
+        letterSpacing = 0.25.sp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp)
             .semantics { heading() }
     )
 }
@@ -140,28 +148,39 @@ internal fun SettingsNavRow(
     onClick: () -> Unit
 ) {
     val colors = LocalUiColors.current
+    val badgeShape = RoundedCornerShape(11.dp)
+    val badgeBorder = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.textPrimary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(Modifier.width(20.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(badgeShape)
+                    .background(colors.card)
+                    .border(1.dp, badgeBorder, badgeShape)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 color = colors.textPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.SemiBold
             )
             if (!summary.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
@@ -173,6 +192,13 @@ internal fun SettingsNavRow(
                 )
             }
         }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            imageVector = UiIcons.Chevron,
+            contentDescription = null,
+            tint = colors.textTertiary,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -181,30 +207,38 @@ internal fun SettingsActionRow(
     title: String,
     summary: String? = null,
     enabled: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val colors = LocalUiColors.current
-    Column(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.45f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
-        Text(
-            text = title,
-            color = colors.textPrimary,
-            fontSize = 15.5.sp,
-            fontWeight = FontWeight.Medium
-        )
-        if (!summary.isNullOrBlank()) {
-            Spacer(Modifier.height(2.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = summary,
-                color = colors.textSecondary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                text = title,
+                color = colors.textPrimary,
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.SemiBold
             )
+            if (!summary.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = summary,
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+            }
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(12.dp))
+            trailing()
         }
     }
 }
@@ -270,8 +304,11 @@ internal fun SettingsSingleChoiceRow(
     selectedValue: String,
     enabled: Boolean = true,
     useSelectedSummary: Boolean = true,
+    doodle: InfoboxDoodle? = null,
+    optionColors: List<Color?>? = null,
     onValueSelected: (String) -> Unit
 ) {
+    val colors = LocalUiColors.current
     var open by remember { mutableStateOf(false) }
     val selectedIndex = values.indexOf(selectedValue)
     val resolvedSummary = if (useSelectedSummary && selectedIndex in entries.indices) {
@@ -279,11 +316,27 @@ internal fun SettingsSingleChoiceRow(
     } else {
         summary
     }
+    val selectedSwatch = optionColors?.getOrNull(selectedIndex)
 
     SettingsActionRow(
         title = title,
         summary = resolvedSummary,
         enabled = enabled,
+        trailing = selectedSwatch?.let { swatch ->
+            {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(swatch)
+                        .border(
+                            1.5.dp,
+                            if (colors.isDark) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.14f),
+                            CircleShape
+                        )
+                )
+            }
+        },
         onClick = { open = true }
     )
 
@@ -296,7 +349,9 @@ internal fun SettingsSingleChoiceRow(
                 values.getOrNull(index)?.let(onValueSelected)
             },
             onDismiss = { open = false },
-            cancelLabel = stringResource(R.string.cancel)
+            doodle = doodle,
+            cancelLabel = stringResource(R.string.cancel),
+            optionColors = optionColors
         )
     }
 }
@@ -309,6 +364,7 @@ internal fun SettingsMultiChoiceRow(
     values: List<String>,
     selectedValues: Set<String>,
     enabled: Boolean = true,
+    doodle: InfoboxDoodle? = null,
     onValuesSelected: (Set<String>) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
@@ -334,7 +390,8 @@ internal fun SettingsMultiChoiceRow(
                 val updated = indices.mapNotNull { idx -> values.getOrNull(idx) }.toSet()
                 onValuesSelected(updated)
             },
-            onDismiss = { open = false }
+            onDismiss = { open = false },
+            doodle = doodle
         )
     }
 }
@@ -345,6 +402,7 @@ internal fun SettingsEditTextRow(
     summary: String? = null,
     value: String,
     enabled: Boolean = true,
+    doodle: InfoboxDoodle? = InfoboxDoodle.INFO,
     onValueSaved: (String) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
@@ -365,7 +423,8 @@ internal fun SettingsEditTextRow(
                 open = false
                 onValueSaved(newVal)
             },
-            onDismiss = { open = false }
+            onDismiss = { open = false },
+            doodle = doodle
         )
     }
 }

@@ -43,6 +43,8 @@ class DownloaderImpl private constructor(builder: OkHttpClient.Builder) : Downlo
                 .removeHeader("Authorization")
                 .removeHeader("X-Goog-AuthUser")
                 .removeHeader("X-Goog-PageId")
+                .removeHeader("X-Goog-Visitor-Id")
+                .removeHeader("X-Youtube-Bootstrap-Logged-In")
                 .build()
             chain.proceed(stripped)
         }
@@ -149,11 +151,20 @@ class DownloaderImpl private constructor(builder: OkHttpClient.Builder) : Downlo
             requestBuilder.addHeader("Cookie", cookies)
         }
 
+        // Credentials are only ever sent to YouTube/Google HTTPS origins. This is the same
+        // rule the network interceptor applies per redirect leg; enforcing it here too
+        // means the protection does not depend on the interceptor chain being intact.
+        val sendCredentials = isCookieUrl(url)
         headers.forEach { (headerName, headerValueList) ->
             if ("Cookie".equals(headerName, ignoreCase = true)) {
-                // Keep the cookies of the app, such as the restricted mode one, which would be
-                // lost if the header was replaced by the one of the extractor
-                requestBuilder.header("Cookie", mergeCookies(cookies, headerValueList))
+                if (sendCredentials) {
+                    // Keep the cookies of the app, such as the restricted mode one, which would be
+                    // lost if the header was replaced by the one of the extractor
+                    requestBuilder.header("Cookie", mergeCookies(cookies, headerValueList))
+                }
+                return@forEach
+            }
+            if (!sendCredentials && headerName.lowercase(Locale.ROOT) in CREDENTIAL_HEADERS) {
                 return@forEach
             }
             requestBuilder.removeHeader(headerName)
@@ -187,6 +198,14 @@ class DownloaderImpl private constructor(builder: OkHttpClient.Builder) : Downlo
         const val YOUTUBE_DOMAIN = "youtube.com"
         const val GOOGLE_DOMAIN = "google.com"
         private val COOKIE_SPLIT_REGEX = Regex("; *")
+
+        /** Account/session headers that must never leave the cookie hosts (see [execute]). */
+        private val CREDENTIAL_HEADERS = setOf(
+            "authorization",
+            "x-goog-authuser",
+            "x-goog-pageid",
+            "x-goog-visitor-id"
+        )
 
         private var instance: DownloaderImpl? = null
 

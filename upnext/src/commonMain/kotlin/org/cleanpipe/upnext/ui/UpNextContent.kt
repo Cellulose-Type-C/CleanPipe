@@ -1,9 +1,18 @@
 package org.cleanpipe.upnext.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +28,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -76,10 +89,14 @@ import org.cleanpipe.ui.components.IconAction
 import org.cleanpipe.ui.components.InfoBanner
 import org.cleanpipe.ui.components.InfoBoxDialog
 import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.LocalScrollAwayHeader
+import org.cleanpipe.ui.components.LocalTabReselectTicks
 import org.cleanpipe.ui.components.MenuItem
+import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.OverflowMenu
 import org.cleanpipe.ui.components.Skeleton
 import org.cleanpipe.ui.components.TextPromptDialog
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.menu.VideoMenuEntry
 import org.cleanpipe.ui.menu.VideoMenuSheet
 import org.cleanpipe.ui.platform.PlatformBackHandler
@@ -226,6 +243,12 @@ internal fun UpNextContent(
 ) {
     val colors = LocalUiColors.current
     val palette = playModePalette(colors)
+    val headerState = LocalScrollAwayHeader.current
+    val reselectTicks = LocalTabReselectTicks.current
+    val playlistsListState = rememberLazyListState()
+    val playlistsGridState = rememberLazyGridState()
+    val songsListState = rememberLazyListState()
+
     var section by rememberSaveable { mutableStateOf(PlayModeSection.PLAYLISTS) }
     var playlistSort by rememberSaveable { mutableStateOf(PlaylistSort.RECENTS) }
     var songSort by rememberSaveable { mutableStateOf(SongSort.HISTORY) }
@@ -235,6 +258,33 @@ internal fun UpNextContent(
     var dialog by remember { mutableStateOf<PlaylistDialogState?>(null) }
     var songMenuFor by remember { mutableStateOf<ListenedSongEntry?>(null) }
     var introDialog by remember { mutableStateOf<IntroDialogKind?>(null) }
+
+    LaunchedEffect(section) {
+        headerState.expand()
+    }
+
+    LaunchedEffect(reselectTicks) {
+        if (reselectTicks > 0) {
+            headerState.expand()
+            when {
+                section == PlayModeSection.SONGS -> {
+                    if (songsListState.firstVisibleItemIndex > 0 || songsListState.firstVisibleItemScrollOffset > 0) {
+                        songsListState.animateScrollToItem(0)
+                    }
+                }
+                gridView -> {
+                    if (playlistsGridState.firstVisibleItemIndex > 0 || playlistsGridState.firstVisibleItemScrollOffset > 0) {
+                        playlistsGridState.animateScrollToItem(0)
+                    }
+                }
+                else -> {
+                    if (playlistsListState.firstVisibleItemIndex > 0 || playlistsListState.firstVisibleItemScrollOffset > 0) {
+                        playlistsListState.animateScrollToItem(0)
+                    }
+                }
+            }
+        }
+    }
 
     LaunchedEffect(state.playlists != null, state.playModeIntroSeen) {
         if (state.playlists != null && !state.playModeIntroSeen && introDialog == null) {
@@ -258,36 +308,44 @@ internal fun UpNextContent(
             .fillMaxSize()
             .colorfulSmokeBackground(palette.bg, colors.isDark)
     ) {
-        if (searching) {
-            PlayModeSearchBar(
-                query = query,
-                placeholder = stringResource(
-                    if (section == PlayModeSection.PLAYLISTS) {
-                        Res.string.pm_search_playlists
-                    } else {
-                        Res.string.pm_search_listened
+        AnimatedContent(
+            targetState = searching,
+            transitionSpec = {
+                fadeIn(MotionSpecs.stateFade(180)) togetherWith fadeOut(MotionSpecs.stateFade(110))
+            },
+            label = "playModeHeader"
+        ) { isSearching ->
+            if (isSearching) {
+                PlayModeSearchBar(
+                    query = query,
+                    placeholder = stringResource(
+                        if (section == PlayModeSection.PLAYLISTS) {
+                            Res.string.pm_search_playlists
+                        } else {
+                            Res.string.pm_search_listened
+                        }
+                    ),
+                    palette = palette,
+                    onQueryChange = { query = it },
+                    onClose = {
+                        searching = false
+                        query = ""
                     }
-                ),
-                palette = palette,
-                onQueryChange = { query = it },
-                onClose = {
-                    searching = false
-                    query = ""
-                }
-            )
-        } else {
-            PlayModeHeader(
-                palette = palette,
-                onHelp = {
-                    introDialog = if (section == PlayModeSection.SONGS) {
-                        IntroDialogKind.SONGS_LISTENED
-                    } else {
-                        IntroDialogKind.PLAY_MODE
-                    }
-                },
-                onSearch = { searching = true },
-                onCreatePlaylist = { dialog = PlaylistDialogState.Create }
-            )
+                )
+            } else {
+                PlayModeHeader(
+                    palette = palette,
+                    onHelp = {
+                        introDialog = if (section == PlayModeSection.SONGS) {
+                            IntroDialogKind.SONGS_LISTENED
+                        } else {
+                            IntroDialogKind.PLAY_MODE
+                        }
+                    },
+                    onSearch = { searching = true },
+                    onCreatePlaylist = { dialog = PlaylistDialogState.Create }
+                )
+            }
         }
 
         SectionChips(
@@ -317,31 +375,45 @@ internal fun UpNextContent(
             onSongsHelp = { introDialog = IntroDialogKind.SONGS_LISTENED }
         )
 
-        when (section) {
-            PlayModeSection.PLAYLISTS -> PlaylistsSection(
-                playlists = state.playlists,
-                query = query,
-                sort = playlistSort,
-                gridView = gridView,
-                palette = palette,
-                onCreate = { dialog = PlaylistDialogState.Create },
-                onPlay = actions.playPlaylist,
-                onOpen = actions.openPlaylist,
-                onRename = { dialog = PlaylistDialogState.Rename(it) },
-                onDelete = { dialog = PlaylistDialogState.Delete(it) },
-                modifier = Modifier.weight(1f)
-            )
-            PlayModeSection.SONGS -> ListenedSongsSection(
-                songs = state.songs,
-                historyEnabled = state.historyEnabled,
-                query = query,
-                sort = songSort,
-                palette = palette,
-                onPlay = actions.playSong,
-                onMenu = { songMenuFor = it },
-                onOpenSettings = actions.openSettings,
-                modifier = Modifier.weight(1f)
-            )
+        AnimatedContent(
+            targetState = section,
+            transitionSpec = {
+                val dir = if (targetState == PlayModeSection.SONGS) 1 else -1
+                (fadeIn(MotionSpecs.stateFade(210)) + slideInHorizontally(MotionSpecs.stateFade(210)) { it / 14 * dir }) togetherWith
+                    (fadeOut(MotionSpecs.stateFade(130)) + slideOutHorizontally(MotionSpecs.stateFade(130)) { -it / 18 * dir })
+            },
+            label = "playModeSection",
+            modifier = Modifier.weight(1f)
+        ) { currentSection ->
+            when (currentSection) {
+                PlayModeSection.PLAYLISTS -> PlaylistsSection(
+                    playlists = state.playlists,
+                    query = query,
+                    sort = playlistSort,
+                    gridView = gridView,
+                    listState = playlistsListState,
+                    gridState = playlistsGridState,
+                    palette = palette,
+                    onCreate = { dialog = PlaylistDialogState.Create },
+                    onPlay = actions.playPlaylist,
+                    onOpen = actions.openPlaylist,
+                    onRename = { dialog = PlaylistDialogState.Rename(it) },
+                    onDelete = { dialog = PlaylistDialogState.Delete(it) },
+                    modifier = Modifier.fillMaxSize()
+                )
+                PlayModeSection.SONGS -> ListenedSongsSection(
+                    songs = state.songs,
+                    historyEnabled = state.historyEnabled,
+                    query = query,
+                    sort = songSort,
+                    listState = songsListState,
+                    palette = palette,
+                    onPlay = actions.playSong,
+                    onMenu = { songMenuFor = it },
+                    onOpenSettings = actions.openSettings,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 
@@ -584,20 +656,37 @@ private fun SectionChip(
     palette: PlayModePalette,
     onClick: () -> Unit
 ) {
+    val bg by animateColorAsState(
+        if (selected) palette.ink else palette.chip,
+        MotionSpecs.stateFade(180),
+        label = "pmChipBg"
+    )
+    val fg by animateColorAsState(
+        if (selected) palette.bg else palette.ink,
+        MotionSpecs.stateFade(180),
+        label = "pmChipFg"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) palette.ink else palette.chip)
-            .clickable(role = Role.Tab, onClick = onClick)
+            .pressScale(interactionSource, pressedScale = 0.94f)
+            .height(38.dp)
+            .clip(RoundedCornerShape(19.dp))
+            .background(bg)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Tab,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp)
     ) {
         Text(
             text = label,
-            color = if (selected) palette.bg else palette.ink,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Medium,
+            color = fg,
+            fontSize = 14.5.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
     }
@@ -699,6 +788,8 @@ private fun PlaylistsSection(
     query: String,
     sort: PlaylistSort,
     gridView: Boolean,
+    listState: LazyListState,
+    gridState: LazyGridState,
     palette: PlayModePalette,
     onCreate: () -> Unit,
     onPlay: (PlayModePlaylistItem) -> Unit,
@@ -738,52 +829,30 @@ private fun PlaylistsSection(
         return
     }
 
-    if (gridView) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (trimmed.isEmpty()) {
-                item(key = "new-playlist-grid") {
-                    NewPlaylistGridCard(palette, onCreate)
+    AnimatedContent(
+        targetState = gridView,
+        transitionSpec = {
+            fadeIn(MotionSpecs.stateFade(180)) togetherWith fadeOut(MotionSpecs.stateFade(110))
+        },
+        label = "pmPlaylistLayout",
+        modifier = modifier.fillMaxWidth()
+    ) { isGrid ->
+        if (isGrid) {
+            LazyVerticalGrid(
+                state = gridState,
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (trimmed.isEmpty()) {
+                    item(key = "new-playlist-grid") {
+                        NewPlaylistGridCard(palette, onCreate)
+                    }
                 }
-            }
-            items(filtered, key = { "${it.isRemote}-${it.id}" }) { playlist ->
-                PlaylistGridCard(
-                    playlist = playlist,
-                    palette = palette,
-                    onPlay = { onPlay(playlist) },
-                    onOpen = { onOpen(playlist) },
-                    onRename = { onRename(playlist) },
-                    onDelete = { onDelete(playlist) }
-                )
-            }
-        }
-    } else {
-        LazyColumn(
-            modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 88.dp)
-        ) {
-            if (trimmed.isEmpty()) {
-                item(key = "new-playlist") {
-                    NewPlaylistRow(palette, onCreate)
-                }
-            }
-            if (filtered.isEmpty()) {
-                item(key = "playlists-empty") {
-                    EmptyState(
-                        icon = UiIcons.PlaylistStack,
-                        title = stringResource(Res.string.pm_playlists_empty_title),
-                        message = stringResource(Res.string.pm_playlists_empty_message),
-                        modifier = Modifier.fillMaxWidth().padding(top = 48.dp)
-                    )
-                }
-            } else {
                 items(filtered, key = { "${it.isRemote}-${it.id}" }) { playlist ->
-                    PlaylistRow(
+                    PlaylistGridCard(
                         playlist = playlist,
                         palette = palette,
                         onPlay = { onPlay(playlist) },
@@ -791,6 +860,39 @@ private fun PlaylistsSection(
                         onRename = { onRename(playlist) },
                         onDelete = { onDelete(playlist) }
                     )
+                }
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 88.dp)
+            ) {
+                if (trimmed.isEmpty()) {
+                    item(key = "new-playlist") {
+                        NewPlaylistRow(palette, onCreate)
+                    }
+                }
+                if (filtered.isEmpty()) {
+                    item(key = "playlists-empty") {
+                        EmptyState(
+                            icon = UiIcons.PlaylistStack,
+                            title = stringResource(Res.string.pm_playlists_empty_title),
+                            message = stringResource(Res.string.pm_playlists_empty_message),
+                            modifier = Modifier.fillMaxWidth().padding(top = 48.dp)
+                        )
+                    }
+                } else {
+                    items(filtered, key = { "${it.isRemote}-${it.id}" }) { playlist ->
+                        PlaylistRow(
+                            playlist = playlist,
+                            palette = palette,
+                            onPlay = { onPlay(playlist) },
+                            onOpen = { onOpen(playlist) },
+                            onRename = { onRename(playlist) },
+                            onDelete = { onDelete(playlist) }
+                        )
+                    }
                 }
             }
         }
@@ -882,12 +984,16 @@ private fun PlaylistRow(
     onDelete: () -> Unit
 ) {
     val menuItems = playlistMenuItems(playlist, onPlay, onOpen, onRename, onDelete)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interactionSource, pressedScale = 0.985f)
             .height(72.dp)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onClick = onPlay,
                 onLongClick = onOpen
@@ -938,11 +1044,15 @@ private fun PlaylistGridCard(
     onDelete: () -> Unit
 ) {
     val menuItems = playlistMenuItems(playlist, onPlay, onOpen, onRename, onDelete)
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .pressScale(interactionSource, pressedScale = 0.97f)
+            .clip(RoundedCornerShape(10.dp))
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onClick = onPlay,
                 onLongClick = onOpen
@@ -1056,6 +1166,7 @@ private fun ListenedSongsSection(
     historyEnabled: Boolean,
     query: String,
     sort: SongSort,
+    listState: LazyListState,
     palette: PlayModePalette,
     onPlay: (ListenedSongEntry) -> Unit,
     onMenu: (ListenedSongEntry) -> Unit,
@@ -1089,6 +1200,7 @@ private fun ListenedSongsSection(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 88.dp)
     ) {
@@ -1166,11 +1278,15 @@ private fun ListenedSongRow(
     onMenu: () -> Unit
 ) {
     val video = entry.video
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interactionSource, pressedScale = 0.985f)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onClick = onPlay,
                 onLongClick = onMenu

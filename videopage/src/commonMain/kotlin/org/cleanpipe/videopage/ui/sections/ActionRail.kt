@@ -1,8 +1,11 @@
 package org.cleanpipe.videopage.ui.sections
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,7 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import org.cleanpipe.ui.components.CleanDropdownMenu
+import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.SingleChoiceBoxDialog
+import org.cleanpipe.ui.components.pressScale
+import org.cleanpipe.ui.components.springPop
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -155,6 +161,7 @@ private fun ActionPill(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalPageColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.heightIn(min = 48.dp)
@@ -163,10 +170,16 @@ private fun ActionPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
+                .pressScale(interactionSource, pressedScale = 0.94f)
                 .height(36.dp)
                 .clip(CircleShape)
                 .background(colors.chip)
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick
+                )
                 .padding(horizontal = 16.dp)
         ) {
             Icon(icon, contentDescription = null, tint = colors.chipText, modifier = Modifier.size(18.dp))
@@ -190,6 +203,7 @@ private fun IconPill(
     onClick: () -> Unit
 ) {
     val colors = LocalPageColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.heightIn(min = 48.dp)
@@ -197,10 +211,17 @@ private fun IconPill(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
+                .pressScale(interactionSource, pressedScale = 0.92f)
                 .size(36.dp)
                 .clip(CircleShape)
                 .background(colors.chip)
-                .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClickLabel = description,
+                    role = Role.Button,
+                    onClick = onClick
+                )
         ) {
             Icon(
                 icon,
@@ -225,6 +246,18 @@ private fun LikeDislikePill(
     val colors = LocalPageColors.current
     val likeDescription = stringResource(Res.string.vp_like)
     val dislikeDescription = stringResource(Res.string.vp_dislike)
+    val likeTint by animateColorAsState(
+        if (liked) colors.accent else colors.chipText,
+        MotionSpecs.stateFade(160),
+        label = "vpLikeTint"
+    )
+    val dislikeTint by animateColorAsState(
+        if (disliked) colors.accent else colors.chipText,
+        MotionSpecs.stateFade(160),
+        label = "vpDislikeTint"
+    )
+    val likeInteraction = remember { MutableInteractionSource() }
+    val dislikeInteraction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.heightIn(min = 48.dp)
@@ -240,19 +273,26 @@ private fun LikeDislikePill(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxHeight()
-                    .clickable(onClickLabel = likeDescription, role = Role.Button, onClick = onLike)
+                    .pressScale(likeInteraction, pressedScale = 0.94f)
+                    .clickable(
+                        interactionSource = likeInteraction,
+                        indication = LocalIndication.current,
+                        onClickLabel = likeDescription,
+                        role = Role.Button,
+                        onClick = onLike
+                    )
                     .padding(start = 16.dp, end = 12.dp)
             ) {
                 Icon(
                     if (liked) PageIcons.ThumbUpFilled else PageIcons.ThumbUp,
                     contentDescription = null,
-                    tint = if (liked) colors.accent else colors.chipText,
-                    modifier = Modifier.size(18.dp)
+                    tint = likeTint,
+                    modifier = Modifier.size(18.dp).springPop(liked)
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     likeLabel,
-                    color = if (liked) colors.accent else colors.chipText,
+                    color = likeTint,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -269,20 +309,27 @@ private fun LikeDislikePill(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxHeight()
-                    .clickable(onClickLabel = dislikeDescription, role = Role.Button, onClick = onDislike)
+                    .pressScale(dislikeInteraction, pressedScale = 0.94f)
+                    .clickable(
+                        interactionSource = dislikeInteraction,
+                        indication = LocalIndication.current,
+                        onClickLabel = dislikeDescription,
+                        role = Role.Button,
+                        onClick = onDislike
+                    )
                     .padding(start = if (dislikeLabel != null) 12.dp else 16.dp, end = 16.dp)
             ) {
                 Icon(
                     if (disliked) PageIcons.ThumbDownFilled else PageIcons.ThumbDown,
                     contentDescription = dislikeDescription,
-                    tint = if (disliked) colors.accent else colors.chipText,
-                    modifier = Modifier.size(18.dp)
+                    tint = dislikeTint,
+                    modifier = Modifier.size(18.dp).springPop(disliked)
                 )
                 if (dislikeLabel != null) {
                     Spacer(Modifier.width(6.dp))
                     Text(
                         dislikeLabel,
-                        color = if (disliked) colors.accent else colors.chipText,
+                        color = dislikeTint,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,

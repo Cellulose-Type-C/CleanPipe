@@ -13,9 +13,11 @@ import org.cleanpipe.search.resources.sp_no_results_title
 import org.cleanpipe.search.resources.sp_retry
 import org.cleanpipe.search.resources.sp_showing_results_for
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -68,6 +71,7 @@ import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
 import org.cleanpipe.ui.CountryLocationState
 import org.cleanpipe.ui.components.CountryPillButton
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.extractor.channel.ChannelInfoItem
 import org.cleanpipe.extractor.playlist.PlaylistInfoItem
@@ -91,36 +95,46 @@ internal fun TypeChips(
 ) {
     val colors = LocalSearchColors.current
     val main = available.filterNot { it.startsWith(ContentFilters.MUSIC_PREFIX) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp)
-    ) {
-        Pill(
-            onClick = onOpenFilters,
-            background = colors.chip,
-            description = stringResource(Res.string.sp_filters),
-            horizontalPadding = 10.dp
+    val hasActiveFilter = selected != null
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp)
         ) {
-            Icon(SearchIcons.Filters, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
+            Pill(
+                onClick = onOpenFilters,
+                background = if (hasActiveFilter) colors.chipSelected else colors.chip,
+                borderColor = if (hasActiveFilter) null else colors.divider,
+                description = stringResource(Res.string.sp_filters),
+                horizontalPadding = 10.dp
+            ) {
+                Icon(
+                    SearchIcons.Filters,
+                    contentDescription = null,
+                    tint = if (hasActiveFilter) colors.onChipSelected else colors.textPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            if (country.enabled) {
+                CountryPillButton(
+                    state = country,
+                    onClick = onOpenCountry,
+                    compactLabel = true,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+            FilterChip(filterText(null), selected == null, onClick = { onSelect(null) })
+            main.forEach { filter ->
+                FilterChip(filterText(filter), selected == filter, onClick = { onSelect(filter) })
+            }
+            if (selected != null && selected !in main) {
+                FilterChip(filterText(selected), selected = true, onClick = onOpenFilters)
+            }
         }
-        if (country.enabled) {
-            CountryPillButton(
-                state = country,
-                onClick = onOpenCountry,
-                compactLabel = true,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-        }
-        FilterChip(filterText(null), selected == null, onClick = { onSelect(null) })
-        main.forEach { filter ->
-            FilterChip(filterText(filter), selected == filter, onClick = { onSelect(filter) })
-        }
-        if (selected != null && selected !in main) {
-            FilterChip(filterText(selected), selected = true, onClick = onOpenFilters)
-        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.divider.copy(alpha = 0.55f)))
     }
 }
 
@@ -262,14 +276,21 @@ private fun CountryFilterRow(
             fontSize = 12.sp,
             modifier = Modifier.weight(1f)
         )
+        val relaxInteraction = remember { MutableInteractionSource() }
         Text(
             stringResource(Res.string.sp_country_relax),
             color = colors.link,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
+                .pressScale(relaxInteraction, pressedScale = 0.94f)
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(role = Role.Button, onClick = onRelax)
+                .clickable(
+                    interactionSource = relaxInteraction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onRelax
+                )
                 .padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }
@@ -364,13 +385,20 @@ private fun CenteredMessage(
 @Composable
 internal fun WideButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalSearchColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(48.dp)
+            .pressScale(interactionSource, pressedScale = 0.95f)
             .clip(RoundedCornerShape(24.dp))
             .background(colors.chip)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
             .padding(horizontal = 24.dp)
     ) {
         Text(label, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)

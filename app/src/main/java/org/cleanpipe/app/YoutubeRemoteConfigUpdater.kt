@@ -1,5 +1,8 @@
 package org.cleanpipe.app
 
+import com.grack.nanojson.JsonParser
+import com.grack.nanojson.JsonParserException
+import com.grack.nanojson.JsonWriter
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -17,12 +20,18 @@ import org.cleanpipe.extractor.exceptions.ParsingException
  * download a newer one costs nothing. Nothing is downloaded if [url] is blank, in which case the
  * extractor uses the values it was built with.
  *
- * @param url where the document is published, which must be an HTTPS address
+ * The published document travels with its Ed25519 signature (in the envelope described
+ * below): the extractor verifies the signature against its embedded public key before
+ * using the document, so write access to the hosting alone cannot steer applications.
+ *
+ * @param url where the document is published, which must be an HTTPS address; its
+ *        signature is fetched from the same address with `.sig` appended
  * @param minimumIntervalMillis how long to wait before looking for a newer document again
  * @param now the current time in milliseconds since the epoch
- * @param fetch downloads the document at an address
- * @param apply gives a document to the extractor, and tells whether it is in use now, which it is
- * not if it is not newer than the one in use. It throws if the document is not valid.
+ * @param fetch downloads the signed envelope at an address
+ * @param apply gives a document and its signature to the extractor, and tells whether it
+ *        is in use now, which it is not if it is not newer than the one in use. It throws
+ *        if the document is not valid or not correctly signed.
  * @param onProblem tells what went wrong, which is never fatal
  */
 class YoutubeRemoteConfigUpdater(
@@ -31,11 +40,11 @@ class YoutubeRemoteConfigUpdater(
     private val minimumIntervalMillis: Long,
     private val now: () -> Long,
     private val fetch: (String) -> String,
-    private val apply: (String) -> Boolean,
+    private val apply: (String, String) -> Boolean,
     private val onProblem: (String, Throwable) -> Unit
 ) {
 
-    /** Where the document and the time it was looked for are kept. */
+    /** Where the signed envelope and the time it was looked for are kept. */
     interface Storage {
         fun loadDocument(): String?
         fun saveDocument(document: String)
@@ -51,11 +60,13 @@ class YoutubeRemoteConfigUpdater(
      * so it can be done before the first extraction.
      */
     fun applyKept() {
-        val document = storage.loadDocument() ?: return
+        val envelope = storage.loadDocument() ?: return
         try {
-            apply(document)
+            val (document, signature) = parseEnvelope(envelope)
+            apply(document, signature)
         } catch (e: ParsingException) {
-            // Not valid for this version of the extractor, for instance after a downgrade
+            // Not valid (or not signed) for this version of the extractor, for instance
+            // after a downgrade, or a kept document from before signing was required
             onProblem("The kept YouTube remote config is not valid, dropping it", e)
             storage.clearDocument()
         }
@@ -77,9 +88,10 @@ class YoutubeRemoteConfigUpdater(
         }
 
         try {
-            val document = fetch(url)
-            if (apply(document)) {
-                storage.saveDocument(document)
+            val envelope = fetch(url)
+            val (document, signature) = parseEnvelope(envelope)
+            if (apply(document, signature)) {
+                storage.saveDocument(envelope)
             }
             storage.saveCheckedAt(now())
         } catch (e: IOException) {
@@ -90,13 +102,47 @@ class YoutubeRemoteConfigUpdater(
         }
     }
 
+    /**
+     * Splits a stored/fetched envelope into its document and signature. The envelope is
+     * what [fetch] returns and what [Storage] keeps, so a kept document is re-verified
+     * against its signature at every start.
+     */
+    private fun parseEnvelope(envelope: String): Pair<String, String> {
+        val root = try {
+            JsonParser.`object`().from(envelope)
+        } catch (e: JsonParserException) {
+            throw ParsingException("The remote config envelope is not a JSON object", e)
+        }
+        val document = root.getString("document")
+            ?: throw ParsingException("The remote config envelope has no document")
+        val signature = root.getString("signature")
+            ?: throw ParsingException("The remote config envelope has no signature")
+        return document to signature
+    }
+
     companion object {
         /** The size above which a document is not read, as it can't be right. */
         const val MAX_DOCUMENT_BYTES = 64L * 1024
+
+        /** A Base64 Ed25519 signature is 88 characters; this bound is generous. */
+        private const val MAX_SIGNATURE_BYTES = 4L * 1024
         private const val TIMEOUT_SECONDS = 15L
 
-        /** Downloads a document over HTTPS, refusing one which is too big. */
+        /**
+         * Downloads a document and its detached signature (`<url>.sig`) over HTTPS and
+         * returns them as one envelope JSON string: `{"document": ..., "signature": ...}`.
+         * Redirects are not followed — the address was configured deliberately, and a
+         * redirect would silently move trust to another host.
+         */
         fun download(client: OkHttpClient, url: String): String {
+            val document = downloadText(client, url, MAX_DOCUMENT_BYTES)
+            val signature = downloadText(client, "$url.sig", MAX_SIGNATURE_BYTES).trim()
+            return JsonWriter.string(
+                mapOf("document" to document, "signature" to signature)
+            )
+        }
+
+        private fun downloadText(client: OkHttpClient, url: String, maxBytes: Long): String {
             val httpUrl = try {
                 url.toHttpUrl()
             } catch (e: IllegalArgumentException) {
@@ -113,6 +159,8 @@ class YoutubeRemoteConfigUpdater(
                 .build()
             val timeoutClient = client.newBuilder()
                 .callTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .followSslRedirects(false)
                 .build()
 
             timeoutClient.newCall(request).execute().use { response ->
@@ -120,8 +168,8 @@ class YoutubeRemoteConfigUpdater(
                     throw IOException("HTTP ${response.code}")
                 }
                 val source = response.body.source()
-                source.request(MAX_DOCUMENT_BYTES + 1)
-                if (source.buffer.size > MAX_DOCUMENT_BYTES) {
+                source.request(maxBytes + 1)
+                if (source.buffer.size > maxBytes) {
                     throw IOException("The remote config is too big")
                 }
                 return source.buffer.readUtf8()

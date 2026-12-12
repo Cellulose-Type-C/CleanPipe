@@ -1,14 +1,17 @@
 package org.cleanpipe.videopage.ui.sections
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,16 +23,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.cleanpipe.videopage.resources.Res
@@ -40,6 +49,8 @@ import org.cleanpipe.videopage.resources.vp_replay
 import org.cleanpipe.videopage.resources.vp_seek_back
 import org.cleanpipe.videopage.resources.vp_seek_forward
 import org.cleanpipe.videopage.data.Formats
+import org.cleanpipe.ui.components.MotionSpecs
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.videopage.ui.components.PlayerUiState
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
 import org.cleanpipe.videopage.ui.theme.PageIcons
@@ -59,6 +70,16 @@ internal fun ControlStrip(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalPageColors.current
+    val seekAlpha by animateFloatAsState(
+        targetValue = if (enabled && !state.isLive) 1f else DISABLED_ALPHA,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "seekAlpha"
+    )
+    val playAlpha by animateFloatAsState(
+        targetValue = if (playEnabled) 1f else DISABLED_ALPHA,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "playAlpha"
+    )
     Box(
         modifier
             .fillMaxWidth()
@@ -73,8 +94,15 @@ internal fun ControlStrip(
                 LiveBadge()
             } else {
                 Text(
-                    "${Formats.durationMs(state.positionMs)} / ${Formats.durationMs(state.durationMs)}",
-                    color = colors.textSecondary,
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Medium)) {
+                            append(Formats.durationMs(state.positionMs))
+                        }
+                        withStyle(SpanStyle(color = colors.textSecondary)) {
+                            append(" / ")
+                            append(Formats.durationMs(state.durationMs))
+                        }
+                    },
                     fontSize = 12.sp
                 )
             }
@@ -85,14 +113,13 @@ internal fun ControlStrip(
             modifier = Modifier.align(Alignment.Center)
         ) {
             val seconds = (seekStepMs / 1000).toInt()
-            val seekAlpha = if (enabled) 1f else DISABLED_ALPHA
-            Box(Modifier.alpha(seekAlpha)) {
+            Box(Modifier.graphicsLayer { alpha = seekAlpha }) {
                 SeekButton(back = true, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(-1) }
             }
-            Box(Modifier.alpha(if (playEnabled) 1f else DISABLED_ALPHA)) {
+            Box(Modifier.graphicsLayer { alpha = playAlpha }) {
                 PlayPauseButton(state, playEnabled, expectPlaying, onPlayPause)
             }
-            Box(Modifier.alpha(seekAlpha)) {
+            Box(Modifier.graphicsLayer { alpha = seekAlpha }) {
                 SeekButton(back = false, seconds = seconds, enabled = enabled && !state.isLive) { onSeekBy(1) }
             }
         }
@@ -127,11 +154,21 @@ private fun PlayPauseButton(
             else -> Res.string.vp_play
         }
     )
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(44.dp)
-            .clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick)
+            .pressScale(interactionSource, pressedScale = 0.88f, enabled = enabled)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClickLabel = label,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -165,12 +202,21 @@ internal fun SeekButton(
     onClick: () -> Unit
 ) {
     val description = stringResource(if (back) Res.string.vp_seek_back else Res.string.vp_seek_forward, seconds)
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size.dp)
+            .pressScale(interactionSource, pressedScale = 0.88f, enabled = enabled)
             .clip(CircleShape)
-            .clickable(enabled = enabled, onClickLabel = description, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClickLabel = description,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         val iconSize = (size * 0.55f).dp
         Icon(
@@ -191,12 +237,20 @@ internal fun StripIconButton(
     tint: Color = LocalPageColors.current.icon,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(44.dp)
+            .pressScale(interactionSource, pressedScale = 0.88f)
             .clip(CircleShape)
-            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClickLabel = description,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(iconSize.dp))
     }

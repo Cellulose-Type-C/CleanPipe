@@ -125,6 +125,43 @@ class DesktopAppTest {
     }
 
     @Test
+    fun `legacy plaintext account store migrates to encrypted form and round-trips`() {
+        val dir = Files.createTempDirectory("cleanpipe-account-test").toFile()
+        try {
+            // The pre-encryption format: the account as plain JSON.
+            val accountFile = File(dir, "youtube_account.json")
+            accountFile.writeText(
+                """
+                {"cookies":{"SAPISID":"test-secret-value"},"authUser":0,"onBehalfOfUser":null,"name":"Tester","handle":null,"avatarUrl":null,"sessionExpired":false}
+                """.trimIndent()
+            )
+
+            val manager = DesktopYoutubeAccountManager(accountFile) {}
+            manager.load()
+            val state = manager.state.value
+            assertTrue(state is DesktopYoutubeAccountManager.State.SignedIn)
+            assertEquals("Tester", (state as DesktopYoutubeAccountManager.State.SignedIn).name)
+
+            // After load the file must be encrypted: no plaintext cookie anywhere.
+            val stored = accountFile.readText()
+            assertTrue(stored.startsWith("CPA1:"))
+            assertFalse(stored.contains("test-secret-value"))
+
+            // A fresh manager decrypts it back to the same session.
+            val reloaded = DesktopYoutubeAccountManager(accountFile) {}
+            reloaded.load()
+            assertEquals("test-secret-value", reloaded.getCookies()?.get("SAPISID"))
+
+            reloaded.signOut()
+            assertFalse(accountFile.exists())
+            assertFalse(File(dir, "youtube_account.key").exists())
+            assertTrue(reloaded.state.value is DesktopYoutubeAccountManager.State.SignedOut)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `quickjs runtime and player store execute on linux jvm`() {
         val dir = Files.createTempDirectory("cleanpipe-qjs-test").toFile()
         try {

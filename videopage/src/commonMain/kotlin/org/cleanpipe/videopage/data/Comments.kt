@@ -22,7 +22,10 @@ internal data class Comment(
     val isHearted: Boolean,
     val isByUploader: Boolean,
     val replyCount: Int,
-    val repliesPage: Page?
+    val repliesPage: Page?,
+    val isVerified: Boolean = false,
+    val hasCreatorReply: Boolean = false,
+    val isEdited: Boolean = false
 )
 
 internal data class CommentsPage(
@@ -68,7 +71,10 @@ internal object CommentsRepository {
             isHearted = item.isHeartedByUploader,
             isByUploader = item.isChannelOwner,
             replyCount = item.replyCount,
-            repliesPage = item.replies
+            repliesPage = item.replies,
+            isVerified = item.isUploaderVerified,
+            hasCreatorReply = item.hasCreatorReply(),
+            isEdited = item.isEdited
         )
     }
 }
@@ -77,42 +83,66 @@ internal object CommentsRepository {
 internal data class CommentNode(val comment: Comment, val children: List<CommentNode>)
 
 /**
- * YouTube stores replies as one flat list per top-level comment, but people answer each other
- * with "@name ...". Nesting a reply under the latest earlier reply by the person it mentions turns
- * the flat list into the branching conversation it actually is.
+ * YouTube stores replies as one flat list per top-level comment, while commenters target each
+ * other with leading "@handle ..." mentions. Reconstructing branches from those mentions turns
+ * the flat list into a Reddit-style nested conversation tree.
  */
 internal object CommentThreading {
-    /** Levels shown under a top-level comment; deeper answers stay at the last level. */
-    const val MAX_REPLY_DEPTH = 3
+    /** Levels shown under a top-level comment; deeper answers stay siblings at the last level. */
+    const val MAX_REPLY_DEPTH = 4
 
-    fun thread(replies: List<Comment>): List<CommentNode> {
+    fun thread(replies: List<Comment>, rootAuthor: String? = null): List<CommentNode> {
         class MutableNode(val comment: Comment, val depth: Int, val parent: MutableNode?) {
             val children = mutableListOf<MutableNode>()
             fun freeze(): CommentNode = CommentNode(comment, children.map { it.freeze() })
         }
 
         val roots = mutableListOf<MutableNode>()
-        // Latest reply by each author, to attach answers to.
+        // Latest reply by each normalized author handle/name, to attach answers to.
         val latestByAuthor = HashMap<String, MutableNode>()
+        val normalizedRoot = rootAuthor?.takeIf { it.isNotBlank() }?.let(::normalize)
 
         for (reply in replies) {
-            val mentioned = mentionOf(reply.text)?.let { latestByAuthor[it] }
+            val replyAuthor = normalize(reply.author)
+            val mentionedHandle = mentionOf(reply.text)
+            val target = when {
+                mentionedHandle == null -> null
+                // Avoid self-nesting when an author posts follow-ups mentioning themselves.
+                mentionedHandle == replyAuthor -> null
+                // Keep direct replies to the top-level author at depth 1 unless OP already replied inside the thread.
+                mentionedHandle == normalizedRoot -> latestByAuthor[mentionedHandle]
+                else -> latestByAuthor[mentionedHandle]
+            }
             // At the depth limit an answer becomes a sibling of the reply it answers.
-            val parent = if (mentioned != null && mentioned.depth >= MAX_REPLY_DEPTH) mentioned.parent else mentioned
+            val parent = if (target != null && target.depth >= MAX_REPLY_DEPTH) target.parent else target
             val node = MutableNode(reply, (parent?.depth ?: 0) + 1, parent)
             (parent?.children ?: roots).add(node)
-            latestByAuthor[normalize(reply.author)] = node
+            if (replyAuthor.isNotEmpty()) {
+                latestByAuthor[replyAuthor] = node
+            }
         }
         return roots.map { it.freeze() }
     }
 
-    /** The "@name" a reply starts with, normalised, or null. */
+    /** The leading "@handle" a reply starts with, normalised, or null. */
     fun mentionOf(text: String): String? {
-        val plain = text.replace(Regex("<[^>]+>"), "").trimStart()
+        val plain = text
+            .replace(HTML_TAG_REGEX, "")
+            .replace("&nbsp;", " ")
+            .replace("&#39;", "'")
+            .replace("&amp;", "&")
+            .replace("&quot;", "\"")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .trimStart { it.isWhitespace() || it == '\u200B' || it == '\uFEFF' }
         if (!plain.startsWith("@")) return null
-        val handle = plain.drop(1).takeWhile { !it.isWhitespace() && it != ',' && it != ':' }
-        return handle.takeIf { it.isNotEmpty() }?.let(::normalize)
+        val handle = plain.drop(1).takeWhile {
+            !it.isWhitespace() && it != ',' && it != ':' && it != ';' && it != ')' && it != '!' && it != '?'
+        }
+        return handle.trimEnd('.').takeIf { it.isNotEmpty() }?.let(::normalize)
     }
+
+    private val HTML_TAG_REGEX = Regex("<[^>]+>")
 
     private fun normalize(name: String) = name.trim().removePrefix("@").lowercase()
 }

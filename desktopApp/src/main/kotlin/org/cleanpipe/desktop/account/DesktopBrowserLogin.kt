@@ -5,6 +5,7 @@ import java.io.File
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import java.sql.DriverManager
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -14,12 +15,18 @@ import org.cleanpipe.ui.platform.PlatformLog
 internal data class BrowserLoginResult(
     val cookies: Map<String, String>,
     val dataSyncId: String?
-)
+) {
+    // Never let a log line dump live session cookies.
+    override fun toString(): String = "BrowserLoginResult(cookies=<redacted:${cookies.size}>)"
+}
 
 internal data class FirefoxProfileSession(
     val profileName: String,
     val cookies: Map<String, String>
-)
+) {
+    override fun toString(): String =
+        "FirefoxProfileSession(profileName=$profileName, cookies=<redacted:${cookies.size}>)"
+}
 
 @Serializable
 private data class BrowserLoginPayload(
@@ -118,7 +125,14 @@ internal object DesktopBrowserLogin {
         val dbFile = File(profileDir, "cookies.sqlite")
         if (!dbFile.isFile) return emptyMap()
 
-        val tempDir = Files.createTempDirectory("cleanpipe-ff-cookies").toFile()
+        // The copy holds every site's cookies (we only read youtube/google rows), so the
+        // temp dir must be owner-only from creation where the filesystem supports it.
+        val tempDir = runCatching {
+            Files.createTempDirectory(
+                "cleanpipe-ff-cookies",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------"))
+            )
+        }.getOrElse { Files.createTempDirectory("cleanpipe-ff-cookies") }.toFile()
         try {
             val copiedDb = File(tempDir, "cookies.sqlite")
             dbFile.copyTo(copiedDb, overwrite = true)
@@ -151,7 +165,13 @@ internal object DesktopBrowserLogin {
             }
             return result
         } finally {
-            tempDir.deleteRecursively()
+            if (!tempDir.deleteRecursively()) {
+                PlatformLog.w(
+                    TAG,
+                    "Could not delete the temp cookie copy at ${tempDir.absolutePath}; " +
+                        "it contains browser cookies and should be removed manually"
+                )
+            }
         }
     }
 

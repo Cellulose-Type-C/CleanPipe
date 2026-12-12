@@ -54,6 +54,18 @@ class YoutubeLoginActivityTest {
     }
 
     @Test
+    fun loginNavigationStaysOnGoogleAndYouTubeHosts() {
+        assertTrue(YoutubeLoginActivity.isAllowedLoginNavigation("https://accounts.google.com/v3/signin/identifier"))
+        assertTrue(YoutubeLoginActivity.isAllowedLoginNavigation("https://consent.google.com/"))
+        assertTrue(YoutubeLoginActivity.isAllowedLoginNavigation("https://www.youtube.com/"))
+        assertFalse(YoutubeLoginActivity.isAllowedLoginNavigation("https://evil.example/signin"))
+        assertFalse(YoutubeLoginActivity.isAllowedLoginNavigation("https://google.com.evil.example/"))
+        assertFalse(YoutubeLoginActivity.isAllowedLoginNavigation("https://notgoogle.com/"))
+        assertFalse(YoutubeLoginActivity.isAllowedLoginNavigation("http://accounts.google.com/"))
+        assertFalse(YoutubeLoginActivity.isAllowedLoginNavigation(null))
+    }
+
+    @Test
     fun javascriptResultsAreDecoded() {
         assertEquals("123||456", YoutubeLoginActivity.parseJavascriptString("\"123||456\""))
         assertEquals("a\"b", YoutubeLoginActivity.parseJavascriptString("\"a\\\"b\""))

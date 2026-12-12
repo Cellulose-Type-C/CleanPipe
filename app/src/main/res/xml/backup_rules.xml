@@ -19,4 +19,13 @@
     <exclude
         domain="database"
         path="newpipe.db-shm" />
+    <exclude
+        domain="database"
+        path="downloads_v2.db" />
+    <exclude
+        domain="database"
+        path="downloads_v2.db-wal" />
+    <exclude
+        domain="database"
+        path="downloads_v2.db-shm" />
 </full-backup-content>

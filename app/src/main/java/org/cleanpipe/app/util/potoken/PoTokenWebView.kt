@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.webkit.ConsoleMessage
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -19,6 +20,7 @@ import java.time.Instant
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import org.cleanpipe.app.BuildConfig
 import org.cleanpipe.app.DownloaderImpl
 
@@ -35,12 +37,23 @@ class PoTokenWebView private constructor(
     private var closed = false
     private lateinit var expirationInstant: Instant
 
+    // The JavaScript bridge is callable by whatever code runs in the WebView (the fetched
+    // BotGuard VM included), so each initialization step may run exactly once, in order,
+    // and nothing runs after close(). Without this, a compromised or buggy challenge
+    // script could re-trigger service requests or tear down a ready generator at will.
+    private val botguardStarted = AtomicBoolean(false)
+    private val botguardResultReceived = AtomicBoolean(false)
+    private val initialized = AtomicBoolean(false)
+
     //region Initialization
     init {
         val webViewSettings = webView.settings
         //noinspection SetJavaScriptEnabled we want to use JavaScript!
         webViewSettings.javaScriptEnabled = true
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
+            // Off deliberately: this WebView only ever loads the bundled local asset with
+            // network loads and navigation blocked, so there is no URL left for Safe
+            // Browsing to check, and the youtube.com base URL must not be flagged.
             WebSettingsCompat.setSafeBrowsingEnabled(webViewSettings, false)
         }
         webViewSettings.userAgentString = USER_AGENT
@@ -118,6 +131,12 @@ class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun downloadAndRunBotguard() {
+        if (closed || !botguardStarted.compareAndSet(false, true)) {
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "downloadAndRunBotguard() ignored: already started or closed")
+            }
+            return
+        }
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "downloadAndRunBotguard() called")
         }
@@ -153,6 +172,9 @@ class PoTokenWebView private constructor(
         if (BuildConfig.DEBUG) {
             Log.e(TAG, "Initialization error from JavaScript: $error")
         }
+        // After initialization this callback has no legitimate caller; letting it close a
+        // ready generator would hand the challenge script a denial-of-service on demand.
+        if (closed || initialized.get()) return
         onInitializationErrorCloseAndCancel(buildExceptionForJsError(error))
     }
 
@@ -162,6 +184,12 @@ class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun onRunBotguardResult(botguardResponse: String) {
+        if (closed || !botguardStarted.get() || !botguardResultReceived.compareAndSet(false, true)) {
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "onRunBotguardResult() ignored: out of order or closed")
+            }
+            return
+        }
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "BotGuard challenge completed")
         }
@@ -183,6 +211,7 @@ class PoTokenWebView private constructor(
                 if (BuildConfig.DEBUG) {
                     Log.d(TAG, "initialization finished, expiration=${expirationTimeInSeconds}s")
                 }
+                initialized.set(true)
                 generatorFuture.complete(this)
             }
         }
@@ -194,6 +223,12 @@ class PoTokenWebView private constructor(
         val future = CompletableFuture<String>()
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "Playback proof requested")
+        }
+        if (closed || !initialized.get()) {
+            future.completeExceptionally(
+                PoTokenException("PoToken WebView is not ready (closed=$closed)")
+            )
+            return future
         }
         runOnMainThread(future) {
             addPoTokenFuture(identifier, future)
@@ -230,12 +265,21 @@ class PoTokenWebView private constructor(
         popPoTokenFuture(identifier)?.completeExceptionally(buildExceptionForJsError(error))
     }
 
+    private fun failPoTokenFutureIfNotReady(identifier: String): Boolean {
+        if (!closed && initialized.get()) return false
+        popPoTokenFuture(identifier)?.completeExceptionally(
+            PoTokenException("PoToken WebView is closed or not initialized")
+        )
+        return true
+    }
+
     /**
      * Called by the JavaScript snippet from [generatePoToken] with the original identifier and the
      * result of the JavaScript `obtainPoToken()` function.
      */
     @JavascriptInterface
     fun onObtainPoTokenResult(identifier: String, poTokenU8: String) {
+        if (failPoTokenFutureIfNotReady(identifier)) return
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "Playback proof received")
         }
@@ -337,6 +381,12 @@ class PoTokenWebView private constructor(
     @MainThread
     override fun close() {
         closed = true
+
+        // The WebView shares the app's cookie store; the fetched challenge script must
+        // not find cookies (e.g. from a sign-in) left behind for it, or leave its own.
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.removeAllCookies(null)
+        cookieManager.flush()
 
         webView.clearHistory()
         // clears RAM cache and disk cache (globally for all WebViews)

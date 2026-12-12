@@ -1,11 +1,15 @@
 package org.cleanpipe.search.ui
 
 import org.cleanpipe.search.resources.Res
-import org.cleanpipe.search.resources.sp_cancel
 import org.cleanpipe.search.resources.sp_clear_all
 import org.cleanpipe.search.resources.sp_clear_history_body
 import org.cleanpipe.search.resources.sp_clear_history_title
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +22,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import org.cleanpipe.ui.components.ConfirmDialog
 import org.cleanpipe.ui.components.InfoboxDoodle
+import org.cleanpipe.ui.components.LocalScrollAwayHeader
+import org.cleanpipe.ui.components.MotionSpecs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +32,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -42,7 +52,6 @@ import org.cleanpipe.search.ui.sections.SearchTopBar
 import org.cleanpipe.search.ui.sections.SuggestionList
 import org.cleanpipe.search.ui.sections.TypeChips
 import org.cleanpipe.search.ui.theme.LocalSearchColors
-import org.cleanpipe.ui.theme.colorfulPageBackground
 import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.components.CountryPickerSheet
@@ -73,6 +82,7 @@ internal fun SearchContent(
     fragment: PlatformFragment
 ) {
     val colors = LocalSearchColors.current
+    val scrollHeader = LocalScrollAwayHeader.current
     val editing by viewModel.editing.collectAsStateWithLifecycle()
     val submitted by viewModel.submitted.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
@@ -102,10 +112,25 @@ internal fun SearchContent(
     LaunchedEffect(editing) {
         if (!editing) keyboard?.hide()
     }
+    // Always reveal the top search bar when entering editing, submitting a query, or changing filter.
+    LaunchedEffect(editing, submitted, filter) {
+        scrollHeader.expand()
+    }
 
     // Let the app react to errors it knows how to fix (a reCAPTCHA, for example) once per failure.
     LaunchedEffect(results) {
         (results as? Results.Failed)?.let { actions.loadError(it.error) }
+    }
+
+    val hideKeyboardOnScroll = remember(keyboard) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) {
+                    keyboard?.hide()
+                }
+                return Offset.Zero
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize().background(colors.page).statusBarsPadding()) {
@@ -137,35 +162,55 @@ internal fun SearchContent(
                     )
                     // A new search or filter starts at the top; coming back from a channel does not.
                     val listState = rememberSaveable(submitted, filter, saver = LazyListState.Saver) { LazyListState() }
-                    when (val state = results) {
-                        Results.Idle -> Unit
-                        Results.Loading -> LoadingState()
-                        is Results.Loaded -> ResultList(
-                            results = state,
-                            countryName = country.displayName,
-                            progress = progress,
-                            listState = listState,
-                            actions = resultActions,
-                            onSearchInstead = actions.submit,
-                            onRelaxCountryFilter = { Search.host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) },
-                            onLoadMore = viewModel::loadMore
-                        )
-                        is Results.Empty -> EmptyState(
-                            query = submitted,
-                            suggestion = state.suggestion,
-                            filterActive = filter != null,
-                            countryName = country.displayName,
-                            filteredOutCount = state.filteredOutCount,
-                            onSearchInstead = actions.submit,
-                            onClearFilters = { viewModel.setFilter(null) },
-                            onRelaxCountryFilter = { Search.host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) }
-                        )
-                        is Results.Failed -> ErrorState(state.error, viewModel::retry)
+                    AnimatedContent(
+                        targetState = results,
+                        contentKey = { it::class },
+                        transitionSpec = {
+                            fadeIn(MotionSpecs.stateFade(220)) togetherWith fadeOut(MotionSpecs.stateFade(140))
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = "searchResults"
+                    ) { state ->
+                        when (state) {
+                            Results.Idle -> Unit
+                            Results.Loading -> LoadingState()
+                            is Results.Loaded -> ResultList(
+                                results = state,
+                                countryName = country.displayName,
+                                progress = progress,
+                                listState = listState,
+                                actions = resultActions,
+                                onSearchInstead = actions.submit,
+                                onRelaxCountryFilter = { Search.host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) },
+                                onLoadMore = viewModel::loadMore
+                            )
+                            is Results.Empty -> EmptyState(
+                                query = submitted,
+                                suggestion = state.suggestion,
+                                filterActive = filter != null,
+                                countryName = country.displayName,
+                                filteredOutCount = state.filteredOutCount,
+                                onSearchInstead = actions.submit,
+                                onClearFilters = { viewModel.setFilter(null) },
+                                onRelaxCountryFilter = { Search.host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) }
+                            )
+                            is Results.Failed -> ErrorState(state.error, viewModel::retry)
+                        }
                     }
                 }
             }
-            if (editing) {
-                Column(Modifier.fillMaxSize().background(colors.page)) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = editing,
+                enter = fadeIn(MotionSpecs.stateFade(180)) + slideInVertically(MotionSpecs.snappySpring()) { it / 28 },
+                exit = fadeOut(MotionSpecs.stateFade(140)),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(colors.page)
+                        .nestedScroll(hideKeyboardOnScroll)
+                ) {
                     if (country.enabled) {
                         Row(
                             horizontalArrangement = Arrangement.Start,

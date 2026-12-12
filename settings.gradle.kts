@@ -18,7 +18,6 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven(url = "https://jitpack.io")
-        maven(url = "https://repo.clojars.org")
     }
 }
 include(":app") // androidApp
@@ -45,6 +44,13 @@ val localProperties = java.util.Properties().apply {
     }
 }
 val configuredExtractorPath = localProperties.getProperty("newpipe.extractor.dir")
+// Builds that must not silently substitute whatever extractor checkout happens to be
+// next to this project (release CI) disable the composite build explicitly, so the
+// pinned dependency in gradle/libs.versions.toml is what gets compiled.
+val localExtractorDisabled = localProperties.getProperty("newpipe.extractor.local")
+    ?.equals("false", ignoreCase = true) == true ||
+    providers.gradleProperty("newpipe.extractor.local").orNull
+        ?.equals("false", ignoreCase = true) == true
 val extractorDir = if (configuredExtractorPath != null) {
     settingsDir.resolve(configuredExtractorPath)
 } else {
@@ -53,7 +59,7 @@ val extractorDir = if (configuredExtractorPath != null) {
         .firstOrNull { it.isDirectory }
         ?: settingsDir.resolve("../CleanPipeExtractor")
 }
-if (extractorDir.isDirectory) {
+if (!localExtractorDisabled && extractorDir.isDirectory) {
     includeBuild(extractorDir) {
         dependencySubstitution {
             substitute(module("com.github.TeamNewPipe:NewPipeExtractor"))

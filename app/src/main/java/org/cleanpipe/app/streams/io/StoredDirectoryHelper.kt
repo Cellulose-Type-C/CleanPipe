@@ -197,7 +197,20 @@ constructor(
     fun findFile(filename: String): Uri? {
         val tree = docTree
         if (tree == null) {
-            val res = ioTree!!.resolve(filename)
+            if (filename.isBlank() ||
+                filename == "." ||
+                filename == ".." ||
+                filename.contains('/') ||
+                filename.contains('\\') ||
+                filename.contains('\u0000')
+            ) {
+                return null
+            }
+            val baseDir = ioTree!!.toAbsolutePath().normalize()
+            val res = baseDir.resolve(filename).normalize()
+            if (res.parent != baseDir) {
+                return null
+            }
             return if (Files.exists(res)) Uri.fromFile(res.toFile()) else null
         }
 

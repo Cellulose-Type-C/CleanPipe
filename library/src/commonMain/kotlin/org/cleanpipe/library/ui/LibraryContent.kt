@@ -1,6 +1,11 @@
 package org.cleanpipe.library.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,13 +19,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,7 +73,10 @@ import org.cleanpipe.ui.components.ConfirmDialog
 import org.cleanpipe.ui.components.Divider
 import org.cleanpipe.ui.components.IconAction
 import org.cleanpipe.ui.components.LinkRow
+import org.cleanpipe.ui.components.LocalScrollAwayHeader
+import org.cleanpipe.ui.components.LocalTabReselectTicks
 import org.cleanpipe.ui.components.MenuItem
+import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.SMALL_THUMB_HEIGHT
 import org.cleanpipe.ui.components.SMALL_THUMB_WIDTH
 import org.cleanpipe.ui.components.ScreenTopBar
@@ -81,7 +93,7 @@ import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.platform.PlatformFragment
 import org.cleanpipe.ui.platform.rememberPlatformContext
 import org.cleanpipe.ui.theme.LocalUiColors
-import org.cleanpipe.ui.theme.colorfulPageBackground
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 import org.cleanpipe.ui.theme.UiIcons
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -271,16 +283,30 @@ private fun PlaylistDialogs(viewModel: LibraryViewModel, dialog: PlaylistDialog?
     }
 }
 
-/** The Library tab with all shelves and links. Untouched: History, Watch later, Loved, Playlists, Downloads, Settings, About. */
+/** The Library tab with all shelves and links: History, Watch later, Loved, Playlists, Downloads, Settings, About. */
 @Composable
 internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
     val colors = LocalUiColors.current
-    Column(Modifier.fillMaxSize().background(colors.page)) {
+    val headerState = LocalScrollAwayHeader.current
+    val reselectTicks = LocalTabReselectTicks.current
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(reselectTicks) {
+        if (reselectTicks > 0) {
+            headerState.expand()
+            if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+                listState.animateScrollToItem(0)
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize().colorfulSmokeBackground(colors.page, colors.isDark)) {
         ScreenTopBar(stringResource(Res.string.lb_library)) {
             IconAction(UiIcons.Search, stringResource(Res.string.lb_search), colors.textPrimary, actions.search)
         }
         LazyColumn(
-            contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
+            state = listState,
+            contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             item(key = "history-header") {
@@ -340,10 +366,23 @@ internal fun LibraryContent(state: LibraryState, actions: LibraryActions) {
                 }
             }
 
-            item(key = "app-divider") { Divider(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) }
-            item(key = "downloads") { LinkRow(UiIcons.Download, stringResource(Res.string.lb_downloads), actions.downloads) }
-            item(key = "settings") { LinkRow(UiIcons.Settings, stringResource(Res.string.lb_settings), actions.settings) }
-            item(key = "about") { LinkRow(UiIcons.About, stringResource(Res.string.lb_about), actions.about) }
+            item(key = "app-links-card") {
+                val cardShape = RoundedCornerShape(20.dp)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp)
+                        .clip(cardShape)
+                        .background(colors.card)
+                        .border(1.dp, colors.divider.copy(alpha = 0.7f), cardShape)
+                ) {
+                    LinkRow(UiIcons.Download, stringResource(Res.string.lb_downloads), actions.downloads)
+                    Divider(Modifier.padding(start = 72.dp, end = 16.dp))
+                    LinkRow(UiIcons.Settings, stringResource(Res.string.lb_settings), actions.settings)
+                    Divider(Modifier.padding(start = 72.dp, end = 16.dp))
+                    LinkRow(UiIcons.About, stringResource(Res.string.lb_about), actions.about)
+                }
+            }
         }
     }
 }
@@ -367,20 +406,33 @@ private fun ShelfHeader(
 /** A shelf: tiles, skeletons while loading, or a one-line hint when empty. */
 private fun LazyListScope.shelf(key: String, videos: List<VideoItem>?, emptyHint: StringResource, actions: VideoRowActions) {
     item(key = key) {
-        when {
-            videos == null -> Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
-            ) {
-                repeat(3) { Skeleton(Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT)) }
-            }
-            videos.isEmpty() -> Hint(emptyHint)
-            else -> LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(videos, key = { "${it.localId}-${it.url}" }) { video -> VideoTile(video, actions) }
+        val stateKind = when {
+            videos == null -> 0
+            videos.isEmpty() -> 1
+            else -> 2
+        }
+        AnimatedContent(
+            targetState = stateKind,
+            transitionSpec = {
+                fadeIn(MotionSpecs.stateFade(180)) togetherWith fadeOut(MotionSpecs.stateFade(110))
+            },
+            label = "shelf-$key"
+        ) { kind ->
+            when (kind) {
+                0 -> Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
+                ) {
+                    repeat(3) { Skeleton(Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT), RoundedCornerShape(10.dp)) }
+                }
+                1 -> Hint(emptyHint)
+                else -> LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(videos.orEmpty(), key = { "${it.localId}-${it.url}" }) { video -> VideoTile(video, actions) }
+                }
             }
         }
     }
@@ -406,10 +458,10 @@ private fun PlaylistRowSkeleton() {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
-        Skeleton(Modifier.size(100.dp, 60.dp))
+        Skeleton(Modifier.size(100.dp, 60.dp), RoundedCornerShape(8.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-            Skeleton(Modifier.size(width = 132.dp, height = 12.dp))
-            Skeleton(Modifier.size(width = 64.dp, height = 10.dp))
+            Skeleton(Modifier.size(width = 132.dp, height = 12.dp), RoundedCornerShape(6.dp))
+            Skeleton(Modifier.size(width = 64.dp, height = 10.dp), RoundedCornerShape(5.dp))
         }
     }
 }

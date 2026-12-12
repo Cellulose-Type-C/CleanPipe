@@ -23,6 +23,14 @@ internal object DesktopDownloader : Downloader() {
     private const val YOUTUBE_RESTRICTED_MODE_COOKIE = "PREF=f2=8000000"
     private const val RECAPTCHA_COOKIES_KEY = "recaptcha_cookies"
 
+    /** Account/session headers that must never leave the cookie hosts. */
+    private val CREDENTIAL_HEADERS = setOf(
+        "authorization",
+        "x-goog-authuser",
+        "x-goog-pageid",
+        "x-goog-visitor-id"
+    )
+
     private val cookies = ConcurrentHashMap<String, String>()
 
     val client: OkHttpClient by lazy {
@@ -68,6 +76,8 @@ internal object DesktopDownloader : Downloader() {
     }
 
     private fun getCookiesForUrl(url: String): String {
+        // Same rule as Android: app-managed cookies only ever go to YouTube/Google HTTPS.
+        if (!isCookieUrl(url)) return ""
         val host = runCatching { URI(url).host?.lowercase(Locale.ROOT) }.getOrNull() ?: return ""
         val isYt = host == "youtube.com" || host.endsWith(".youtube.com")
         val isGoogle = host == "google.com" || host.endsWith(".google.com")
@@ -104,10 +114,14 @@ internal object DesktopDownloader : Downloader() {
         val appCookies = getCookiesForUrl(request.url())
         if (appCookies.isNotEmpty()) builder.addHeader("Cookie", appCookies)
 
+        // Credentials only to YouTube/Google HTTPS, as on Android (see DownloaderImpl).
+        val sendCredentials = isCookieUrl(request.url())
         request.headers().forEach { (name, values) ->
             if (name.equals("Cookie", ignoreCase = true)) {
-                builder.header("Cookie", mergeCookies(appCookies, values))
-            } else {
+                if (sendCredentials) {
+                    builder.header("Cookie", mergeCookies(appCookies, values))
+                }
+            } else if (sendCredentials || name.lowercase(Locale.ROOT) !in CREDENTIAL_HEADERS) {
                 builder.removeHeader(name)
                 values.forEach { v -> builder.addHeader(name, v) }
             }

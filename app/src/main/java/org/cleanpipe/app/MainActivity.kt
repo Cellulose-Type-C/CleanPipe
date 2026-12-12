@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.PathInterpolator
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -17,7 +18,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.isVisible
-import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -61,6 +61,7 @@ import org.cleanpipe.app.util.external_communication.ShareUtils
 import org.cleanpipe.app.util.image.CoilHelper
 import org.cleanpipe.app.views.FocusAwareCoordinator
 import org.cleanpipe.app.views.FocusOverlayView
+import org.cleanpipe.extractor.NewPipe
 import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.extractor.StreamingService
 import org.cleanpipe.ui.components.InfoboxDoodle
@@ -118,6 +119,7 @@ class MainActivity : AppCompatActivity(), MainNavigationHost {
             true
         }
         binding.bottomNavigation.setOnItemReselectedListener { item ->
+            showBars()
             tabForItem(item.itemId)?.let(tabs::reselectTab)
         }
         binding.root.setScrollListener(object : FocusAwareCoordinator.ScrollListener {
@@ -258,18 +260,33 @@ class MainActivity : AppCompatActivity(), MainNavigationHost {
         intent ?: return
         try {
             if (intent.hasExtra(KEY_OPEN_SEARCH)) {
+                // MainActivity is exported, so the claimed service must really exist;
+                // internal callers pass valid ids.
+                val serviceId = intent.getIntExtra(KEY_SERVICE_ID, -1)
+                runCatching { NewPipe.getService(serviceId) }.getOrNull() ?: return
                 navigator.openSearch(
                     this,
-                    intent.getIntExtra(KEY_SERVICE_ID, 0),
+                    serviceId,
                     intent.getStringExtra(KEY_SEARCH_STRING).orEmpty()
                 )
                 return
             }
             if (!intent.hasExtra(KEY_LINK_TYPE)) return
             val url = intent.getStringExtra(KEY_URL) ?: return
-            val serviceId = intent.getIntExtra(KEY_SERVICE_ID, 0)
             val title = intent.getStringExtra(KEY_TITLE).orEmpty()
-            when (IntentCompat.getSerializableExtra(intent, KEY_LINK_TYPE, StreamingService.LinkType::class.java)) {
+            // The claimed service and link type are not trusted: re-derive both from the
+            // URL, as RouterActivity does, or any app could point this exported activity
+            // at an arbitrary server's content. Internal callers pass already-validated
+            // (service, url, type) triples, so this changes nothing for them.
+            val service = runCatching { NewPipe.getServiceByUrl(url) }.getOrNull() ?: return
+            val claimedType = IntentCompat.getSerializableExtra(
+                intent,
+                KEY_LINK_TYPE,
+                StreamingService.LinkType::class.java
+            )
+            if (service.getLinkTypeByUrl(url) != claimedType) return
+            val serviceId = service.serviceId
+            when (claimedType) {
                 StreamingService.LinkType.STREAM -> VideoPage.open(
                     this,
                     VideoRequest(serviceId, url, title, null, null, null, null, -1, -1)
@@ -402,8 +419,8 @@ class MainActivity : AppCompatActivity(), MainNavigationHost {
         val startFooter = footerHide
         val startToolbar = toolbarHide
         barsAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 180
-            interpolator = FastOutSlowInInterpolator()
+            duration = 220
+            interpolator = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
             addUpdateListener {
                 val fraction = it.animatedValue as Float
                 setBarsHide(
@@ -424,22 +441,11 @@ class MainActivity : AppCompatActivity(), MainNavigationHost {
         val navHideShift = if (navigation.height > 0) footerHide.coerceIn(0f, navigation.height.toFloat()) else 0f
         videoPage?.setMiniBottomOffsetPx(navHideShift)
         val toolbarHeight = if (toolbar.isVisible) toolbarRoom else 0
-        val allShown = footerHide == 0f && toolbarHide == 0f
-        val allHidden = navigation.height > 0 && footerHide >= navigation.height &&
-            (!toolbar.isVisible || toolbarHide >= toolbar.height)
-        val top = if (allHidden) 0 else toolbarHeight
-        val holderBottom = if (allShown) {
-            (64 * density).toInt()
-        } else if (allHidden) {
-            0
-        } else {
-            -toolbarHeight
-        }
-        binding.fragmentHolder.translationY = if (allShown || allHidden) 0f else -toolbarHide
+        binding.fragmentHolder.translationY = if (toolbar.isVisible) -toolbarHide else 0f
         (binding.fragmentHolder.layoutParams as ViewGroup.MarginLayoutParams).apply {
-            if (topMargin != top || bottomMargin != holderBottom) {
-                topMargin = top
-                bottomMargin = holderBottom
+            if (topMargin != toolbarHeight || bottomMargin != 0) {
+                topMargin = toolbarHeight
+                bottomMargin = 0
                 binding.fragmentHolder.layoutParams = this
             }
         }
@@ -475,13 +481,13 @@ class MainActivity : AppCompatActivity(), MainNavigationHost {
             card.isVisible = false
             return
         }
-        (card.layoutParams as ViewGroup.MarginLayoutParams).apply {
-            val margin = bottom.toInt()
-            if (bottomMargin != margin) {
-                bottomMargin = margin
-                card.layoutParams = this
-            }
+        // Position with GPU translationY instead of mutating bottomMargin on every scroll/morph frame.
+        val cardParams = card.layoutParams as ViewGroup.MarginLayoutParams
+        if (cardParams.bottomMargin != 0) {
+            cardParams.bottomMargin = 0
+            card.layoutParams = cardParams
         }
+        card.translationY = -bottom
         card.isVisible = true
     }
 

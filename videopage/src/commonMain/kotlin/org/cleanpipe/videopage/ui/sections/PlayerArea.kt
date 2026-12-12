@@ -1,11 +1,13 @@
 package org.cleanpipe.videopage.ui.sections
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -55,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
+import org.cleanpipe.ui.components.MotionSpecs
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.playback.PlaybackConsts
@@ -143,7 +148,7 @@ internal fun PlayerArea(
 
     // The buttons over the video hide themselves a few seconds after the last interaction while
     // playing. Paused, they stay, as they are the way to the settings.
-    LaunchedEffect(overlayVisible, interactionTick, state.isPlaying, openMenu) {
+    LaunchedEffect(overlayVisible, interactionTick, state.isPlaying, openMenu, scrubPosition) {
         if (overlayVisible && state.isPlaying && openMenu == OpenMenu.NONE && scrubPosition == null) {
             delay(BUTTONS_HIDE_DELAY_MS)
             overlayVisible = false
@@ -223,12 +228,25 @@ internal fun PlayerArea(
             Captions(state, overlayVisible && isFullscreen)
         }
 
-        if (state.isBuffering || (isLoading && failureMessage == null)) {
-            CircularProgressIndicator(
-                color = Color.White,
-                strokeWidth = 3.dp,
-                modifier = Modifier.align(Alignment.Center).size(36.dp)
-            )
+        AnimatedVisibility(
+            visible = state.isBuffering || (isLoading && failureMessage == null),
+            enter = fadeIn(MotionSpecs.stateFade(150)) + scaleIn(initialScale = 0.85f),
+            exit = fadeOut(MotionSpecs.stateFade(150)) + scaleOut(targetScale = 0.85f),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.48f))
+            ) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
         }
 
         SeekFeedbackBadge(seekFeedback, seekStepMs) { seekFeedback = null }
@@ -253,14 +271,32 @@ internal fun PlayerArea(
                 onSeekTo = onSeekTo,
                 onExitFullscreen = onToggleFullscreen
             )
+        } else {
+            AnimatedVisibility(
+                visible = overlayVisible,
+                enter = fadeIn(MotionSpecs.stateFade(160)),
+                exit = fadeOut(MotionSpecs.stateFade(180)),
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(68.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = 0.52f), Color.Transparent)
+                            )
+                        )
+                )
+            }
         }
 
         // Subtitles, speed and quality: with the overlay in fullscreen, and for as long as the buttons
         // are shown in portrait.
         AnimatedVisibility(
             visible = overlayVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(MotionSpecs.stateFade(160)),
+            exit = fadeOut(MotionSpecs.stateFade(180)),
             modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -318,7 +354,12 @@ internal fun PlayerArea(
         }
 
         // Menus sit above everything else, with a scrim that closes them.
-        if (openMenu != OpenMenu.NONE) {
+        AnimatedVisibility(
+            visible = openMenu != OpenMenu.NONE,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(100)),
+            modifier = Modifier.matchParentSize()
+        ) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -372,8 +413,8 @@ private fun BoxScope.SeekFeedbackBadge(feedback: SeekFeedback?, stepMs: Long, on
     }
     AnimatedVisibility(
         visible = feedback != null,
-        enter = fadeIn(tween(80)),
-        exit = fadeOut(tween(200)),
+        enter = fadeIn(tween(90)) + scaleIn(initialScale = 0.85f, animationSpec = MotionSpecs.snappySpring()),
+        exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.9f, animationSpec = tween(180)),
         modifier = Modifier.align(if ((feedback?.direction ?: 1) < 0) Alignment.CenterStart else Alignment.CenterEnd)
     ) {
         val seconds = (stepMs / 1000).toInt() * (feedback?.steps ?: 1)
@@ -452,8 +493,24 @@ private fun BoxScope.FullscreenOverlay(
     onExitFullscreen: () -> Unit
 ) {
     val colors = LocalPageColors.current
-    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.matchParentSize()) {
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f))) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(MotionSpecs.stateFade(160)),
+        exit = fadeOut(MotionSpecs.stateFade(180)),
+        modifier = Modifier.matchParentSize()
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0.68f),
+                        0.28f to Color.Black.copy(alpha = 0.22f),
+                        0.70f to Color.Black.copy(alpha = 0.22f),
+                        1f to Color.Black.copy(alpha = 0.72f)
+                    )
+                )
+        ) {
             Text(
                 text = title,
                 color = Color.White,
@@ -532,13 +589,21 @@ internal fun LiveBadge() {
 
 @Composable
 private fun RoundOverlayButton(icon: ImageVector, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(64.dp)
+            .pressScale(interactionSource, pressedScale = 0.88f)
             .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.45f))
-            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+            .background(Color.Black.copy(alpha = 0.48f))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClickLabel = description,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.size(32.dp))
     }
@@ -552,16 +617,23 @@ private fun PillButton(
     enabled: Boolean = true,
     content: @Composable (Color) -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) Color.White else Color.Black.copy(alpha = 0.54f),
+        animationSpec = MotionSpecs.stateFade(160),
+        label = "pillBg"
+    )
     // 44dp touch target around a 32dp pill.
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .heightIn(min = 44.dp)
+            .pressScale(interactionSource, pressedScale = 0.92f, enabled = enabled)
             .clickable(
                 enabled = enabled,
                 onClickLabel = description,
                 role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             )
@@ -573,7 +645,7 @@ private fun PillButton(
                 .height(32.dp)
                 .widthIn(min = 36.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (selected) Color.White else Color.Black.copy(alpha = 0.5f))
+                .background(bgColor)
                 .padding(horizontal = 10.dp)
         ) {
             content(
@@ -658,12 +730,19 @@ private fun BoxScope.ErrorOverlay(
     ) {
         Text(message, fontFamily = LibronFontFamily, color = Color.White, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 5)
         Spacer(Modifier.height(12.dp))
+        val retryInteraction = remember { MutableInteractionSource() }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
+                .pressScale(retryInteraction, pressedScale = 0.94f)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color.White)
-                .clickable(role = Role.Button, onClick = onRetry)
+                .clickable(
+                    interactionSource = retryInteraction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onRetry
+                )
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Icon(PageIcons.Retry, null, tint = Color(0xFF0E0E10), modifier = Modifier.size(18.dp))

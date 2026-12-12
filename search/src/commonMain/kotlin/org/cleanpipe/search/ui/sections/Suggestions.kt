@@ -6,9 +6,12 @@ import org.cleanpipe.search.resources.sp_recent_searches
 import org.cleanpipe.search.resources.sp_swipe_hint
 import org.cleanpipe.search.resources.sp_use_query
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +30,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +48,8 @@ import org.cleanpipe.search.ui.Suggestion
 import org.cleanpipe.search.ui.components.IconAction
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
-import org.cleanpipe.ui.theme.colorfulPageBackground
+import org.cleanpipe.ui.components.MotionSpecs
+import org.cleanpipe.ui.components.pressScale
 
 /**
  * What shows while typing: past searches (clock icon, swipe to remove) and then the service's
@@ -73,15 +78,23 @@ internal fun SuggestionList(
             key = { _, s -> "${s.fromHistory}:${s.text}" },
             contentType = { _, s -> s.fromHistory }
         ) { index, suggestion ->
-            if (index > 0 && !suggestion.fromHistory && suggestions[index - 1].fromHistory) {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(colors.divider))
-            }
-            if (suggestion.fromHistory) {
-                SwipeToRemove(onRemove = { onRemove(suggestion.text) }) {
+            Column(
+                Modifier.animateItem(
+                    fadeInSpec = MotionSpecs.stateFade(150),
+                    placementSpec = MotionSpecs.smoothSpring(),
+                    fadeOutSpec = MotionSpecs.stateFade(120)
+                )
+            ) {
+                if (index > 0 && !suggestion.fromHistory && suggestions[index - 1].fromHistory) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(colors.divider))
+                }
+                if (suggestion.fromHistory) {
+                    SwipeToRemove(onRemove = { onRemove(suggestion.text) }) {
+                        SuggestionRow(typed, suggestion, onPick, onInsert)
+                    }
+                } else {
                     SuggestionRow(typed, suggestion, onPick, onInsert)
                 }
-            } else {
-                SuggestionRow(typed, suggestion, onPick, onInsert)
             }
         }
         if (showingRecent) {
@@ -106,6 +119,7 @@ internal fun SuggestionList(
 @Composable
 private fun RecentHeader(onClearAll: () -> Unit) {
     val colors = LocalSearchColors.current
+    val clearInteraction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -126,8 +140,14 @@ private fun RecentHeader(onClearAll: () -> Unit) {
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
+                .pressScale(clearInteraction, pressedScale = 0.94f)
                 .clip(RoundedCornerShape(22.dp))
-                .clickable(role = Role.Button, onClick = onClearAll)
+                .clickable(
+                    interactionSource = clearInteraction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClearAll
+                )
                 .padding(horizontal = 12.dp, vertical = 12.dp)
         )
     }
@@ -141,12 +161,18 @@ private fun SuggestionRow(
     onInsert: (String) -> Unit
 ) {
     val colors = LocalSearchColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.page)
-            .clickable(role = Role.Button) { onPick(suggestion.text) }
+            .pressScale(interactionSource, pressedScale = 0.99f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button
+            ) { onPick(suggestion.text) }
             .heightIn(min = 52.dp)
             .padding(start = 16.dp)
     ) {
@@ -193,7 +219,26 @@ private fun SwipeToRemove(onRemove: () -> Unit, content: @Composable () -> Unit)
     val state = rememberSwipeToDismissBoxState()
     SwipeToDismissBox(
         state = state,
-        backgroundContent = { Box(Modifier.fillMaxSize().background(colors.divider)) },
+        backgroundContent = {
+            val alignment = when (state.dismissDirection) {
+                SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                else -> Alignment.CenterEnd
+            }
+            Box(
+                contentAlignment = alignment,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.accent.copy(alpha = 0.14f))
+                    .padding(horizontal = 20.dp)
+            ) {
+                Icon(
+                    SearchIcons.Close,
+                    contentDescription = null,
+                    tint = colors.accent,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        },
         onDismiss = { value -> if (value != SwipeToDismissBoxValue.Settled) onRemove() }
     ) {
         content()

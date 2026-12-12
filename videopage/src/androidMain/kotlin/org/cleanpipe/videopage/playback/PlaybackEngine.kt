@@ -223,7 +223,10 @@ actual object PlaybackEngine {
                     .build(),
                 true
             )
-            .setHandleAudioBecomingNoisy(true)
+            // Don't pause on ACTION_AUDIO_BECOMING_NOISY: flaky headset-jack detection on
+            // some tablets fires it spuriously mid-playback. Playback continues on the
+            // speaker instead of stopping in every app scenario.
+            .setHandleAudioBecomingNoisy(false)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setSeekBackIncrementMs(host.preferences.seekStepMs)
             .setSeekForwardIncrementMs(host.preferences.seekStepMs)

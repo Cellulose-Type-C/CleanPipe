@@ -8,9 +8,22 @@ import org.cleanpipe.search.resources.sp_edit_search
 import org.cleanpipe.search.resources.sp_hint
 import org.cleanpipe.search.resources.sp_voice_search
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +52,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -47,8 +62,12 @@ import androidx.compose.ui.unit.sp
 import org.cleanpipe.search.ui.components.IconAction
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
+import org.cleanpipe.ui.components.MotionSpecs
+import org.cleanpipe.ui.components.pressScale
 
 private val FIELD_SHAPE = RoundedCornerShape(22.dp)
+
+private enum class TrailingAction { NONE, CLEAR, VOICE }
 
 /**
  * Back plus the rounded search field. While [editing] the field takes text (with the keyboard
@@ -68,6 +87,17 @@ internal fun SearchTopBar(
     onVoiceSearch: () -> Unit
 ) {
     val colors = LocalSearchColors.current
+    val borderColor by animateColorAsState(
+        targetValue = if (editing) colors.accent else colors.divider,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "searchBorderColor"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (editing) 1.5.dp else 1.dp,
+        animationSpec = MotionSpecs.snappySpring(),
+        label = "searchBorderWidth"
+    )
+    val fieldInteraction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -81,9 +111,10 @@ internal fun SearchTopBar(
             modifier = Modifier
                 .weight(1f)
                 .height(44.dp)
+                .pressScale(fieldInteraction, pressedScale = 0.985f, enabled = !editing)
                 .clip(FIELD_SHAPE)
                 .background(colors.field)
-                .then(if (editing) Modifier.border(1.5.dp, colors.accent, FIELD_SHAPE) else Modifier)
+                .border(borderWidth, borderColor, FIELD_SHAPE)
                 .padding(start = 16.dp, end = 2.dp)
         ) {
             val editLabel = stringResource(Res.string.sp_edit_search)
@@ -96,7 +127,13 @@ internal fun SearchTopBar(
                         if (editing) {
                             Modifier
                         } else {
-                            Modifier.clickable(onClickLabel = editLabel, role = Role.Button, onClick = onStartEditing)
+                            Modifier.clickable(
+                                interactionSource = fieldInteraction,
+                                indication = LocalIndication.current,
+                                onClickLabel = editLabel,
+                                role = Role.Button,
+                                onClick = onStartEditing
+                            )
                         }
                     )
             ) {
@@ -112,38 +149,64 @@ internal fun SearchTopBar(
                     )
                 }
             }
-            when {
-                query.text.isNotEmpty() -> IconAction(
-                    SearchIcons.Close,
-                    stringResource(Res.string.sp_clear),
-                    if (editing) colors.textPrimary else colors.textSecondary,
-                    onClear,
-                    size = 40.dp,
-                    iconSize = 20.dp
-                )
-                editing && voiceSearchAvailable -> IconAction(
-                    SearchIcons.Mic,
-                    stringResource(Res.string.sp_voice_search),
-                    colors.textPrimary,
-                    onVoiceSearch,
-                    size = 40.dp,
-                    iconSize = 22.dp
-                )
+            val trailing = when {
+                query.text.isNotEmpty() -> TrailingAction.CLEAR
+                editing && voiceSearchAvailable -> TrailingAction.VOICE
+                else -> TrailingAction.NONE
+            }
+            AnimatedContent(
+                targetState = trailing,
+                transitionSpec = {
+                    (fadeIn(MotionSpecs.stateFade(140)) + scaleIn(initialScale = 0.8f)) togetherWith
+                        (fadeOut(MotionSpecs.stateFade(100)) + scaleOut(targetScale = 0.8f))
+                },
+                label = "searchTrailing"
+            ) { action ->
+                when (action) {
+                    TrailingAction.CLEAR -> IconAction(
+                        SearchIcons.Close,
+                        stringResource(Res.string.sp_clear),
+                        if (editing) colors.textPrimary else colors.textSecondary,
+                        onClear,
+                        size = 40.dp,
+                        iconSize = 20.dp
+                    )
+                    TrailingAction.VOICE -> IconAction(
+                        SearchIcons.Mic,
+                        stringResource(Res.string.sp_voice_search),
+                        colors.textPrimary,
+                        onVoiceSearch,
+                        size = 40.dp,
+                        iconSize = 22.dp
+                    )
+                    TrailingAction.NONE -> Unit
+                }
             }
         }
-        if (editing) {
+        AnimatedVisibility(
+            visible = editing,
+            enter = fadeIn(MotionSpecs.stateFade(160)) + expandHorizontally(expandFrom = Alignment.End),
+            exit = fadeOut(MotionSpecs.stateFade(120)) + shrinkHorizontally(shrinkTowards = Alignment.End)
+        ) {
+            val cancelInteraction = remember { MutableInteractionSource() }
             Text(
                 text = stringResource(Res.string.sp_cancel),
                 color = colors.accent,
                 fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .padding(start = 4.dp)
+                    .heightIn(min = 44.dp)
+                    .pressScale(cancelInteraction, pressedScale = 0.92f)
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(
+                        interactionSource = cancelInteraction,
+                        indication = LocalIndication.current,
                         onClickLabel = stringResource(Res.string.sp_cancel),
                         role = Role.Button,
                         onClick = onCancel
                     )
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 10.dp)
                     .wrapContentHeight(Alignment.CenterVertically)
             )
         }
@@ -158,7 +221,7 @@ private fun QueryField(query: TextFieldValue, onQueryChange: (TextFieldValue) ->
     val focusManager = LocalFocusManager.current
     // The field only exists while editing, so arriving here means: focus it and bring the keyboard.
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+        runCatching { focusRequester.requestFocus() }
         keyboard?.show()
     }
     BasicTextField(

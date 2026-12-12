@@ -89,7 +89,7 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
         ExploreState(kiosks, id, lists[id] ?: ExploreList.Loading, country)
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        SharingStarted.Lazily,
         ExploreState(kiosks, selected.value, ExploreList.Loading, host.country.countryState.value)
     )
 
@@ -110,8 +110,9 @@ internal class ExploreViewModel(private val savedState: SavedStateHandle) : View
     }
 
     fun select(id: String) {
+        val current = lists.value[id]
         savedState[KEY_SELECTED] = id
-        if (lists.value[id].let { it !is ExploreList.Loaded && it !is ExploreList.Channels }) load(id)
+        if (current !is ExploreList.Loaded && current !is ExploreList.Channels) load(id)
     }
 
     fun retry() {

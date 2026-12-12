@@ -3,10 +3,16 @@ package org.cleanpipe.desktop.account
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
+import java.security.SecureRandom
+import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +24,7 @@ import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.extractor.exceptions.ExtractionException
 import org.cleanpipe.extractor.exceptions.NotSignedInException
 import org.cleanpipe.extractor.services.youtube.YoutubeAuthProvider
+import org.cleanpipe.ui.platform.PlatformLog
 
 @Serializable
 data class DesktopYoutubeAccount(
@@ -28,7 +35,11 @@ data class DesktopYoutubeAccount(
     val handle: String? = null,
     val avatarUrl: String? = null,
     val sessionExpired: Boolean = false
-)
+) {
+    // Never let a log line dump live session cookies (mirrors the Android store).
+    override fun toString(): String =
+        "DesktopYoutubeAccount(name=$name, sessionExpired=$sessionExpired, cookies=<redacted:${cookies.size}>)"
+}
 
 internal object DesktopDiagnosticsLog {
     private const val MAX_LINES = 500
@@ -62,6 +73,9 @@ internal class DesktopYoutubeAccountManager(
     }
 
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
+    private val random = SecureRandom()
+    private val accountKeyFile: File =
+        File(accountFile.parentFile, accountFile.nameWithoutExtension + ".key")
     private val background = Executors.newSingleThreadExecutor { r ->
         Thread(r, "YouTubeAccount").apply { isDaemon = true }
     }
@@ -76,10 +90,28 @@ internal class DesktopYoutubeAccountManager(
     val isSignedIn: Boolean get() = account?.takeUnless { it.sessionExpired } != null
 
     fun load() {
-        val loaded = if (accountFile.isFile) {
-            runCatching { json.decodeFromString<DesktopYoutubeAccount>(accountFile.readText()) }.getOrNull()
-        } else null
-        setAccount(loaded)
+        setAccount(decodeStoredAccount())
+    }
+
+    private fun decodeStoredAccount(): DesktopYoutubeAccount? {
+        if (!accountFile.isFile) return null
+        val text = runCatching { accountFile.readText() }.getOrNull() ?: return null
+        if (text.startsWith(ENCRYPTED_PREFIX)) {
+            val decoded = runCatching { decryptAccount(text) }.getOrNull()
+            if (decoded == null) {
+                // Undecryptable (key lost/corrupt file): wipe it, as the Android store does,
+                // rather than retrying a value that can never be read back.
+                runCatching { accountFile.delete() }
+            }
+            return decoded
+        }
+        // Legacy plaintext JSON store: read once, then immediately re-save encrypted.
+        val legacy = runCatching {
+            json.decodeFromString<DesktopYoutubeAccount>(text)
+        }.getOrNull() ?: return null
+        save(legacy)
+        PlatformLog.w(TAG, "Migrated plaintext YouTube account store to the encrypted format")
+        return legacy
     }
 
     override fun getCookies(): Map<String, String>? = account?.takeUnless { it.sessionExpired }?.cookies
@@ -137,6 +169,7 @@ internal class DesktopYoutubeAccountManager(
 
     fun signOut() {
         runCatching { accountFile.delete() }
+        runCatching { accountKeyFile.delete() }
         setAccount(null)
         onAccountChanged()
     }
@@ -157,17 +190,116 @@ internal class DesktopYoutubeAccountManager(
         }
     }
 
+    /**
+     * Writes the account encrypted with AES-256-GCM under a random key kept in a separate
+     * owner-only key file, mirroring the Android app's encrypted store. The plaintext is
+     * never written: if no key can be established, nothing is saved at all.
+     */
     private fun save(acc: DesktopYoutubeAccount) {
         runCatching {
-            accountFile.parentFile?.mkdirs()
-            accountFile.writeText(json.encodeToString(acc))
+            val dir = accountFile.parentFile ?: return@runCatching
+            dir.mkdirs()
+            restrictDirectory(dir)
+            val key = loadOrCreateKey(dir) ?: return@runCatching
+            val iv = ByteArray(GCM_IV_BYTES).also(random::nextBytes)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, iv))
+            val encrypted = cipher.doFinal(json.encodeToString(acc).toByteArray(Charsets.UTF_8))
+            val content = ENCRYPTED_PREFIX +
+                Base64.getEncoder().encodeToString(iv + encrypted)
+            writeAtomically(dir, accountFile, content)
+        }.onFailure { PlatformLog.w(TAG, "Could not save the YouTube account", it) }
+    }
+
+    private fun decryptAccount(text: String): DesktopYoutubeAccount {
+        val key = loadKey() ?: throw IOException("No account key to decrypt the stored account")
+        val payload = Base64.getDecoder().decode(text.removePrefix(ENCRYPTED_PREFIX).trim())
+        require(payload.size > GCM_IV_BYTES) { "Stored account is truncated" }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"),
+            GCMParameterSpec(GCM_TAG_BITS, payload.copyOfRange(0, GCM_IV_BYTES))
+        )
+        val plain = cipher.doFinal(payload, GCM_IV_BYTES, payload.size - GCM_IV_BYTES)
+        return json.decodeFromString<DesktopYoutubeAccount>(plain.decodeToString())
+    }
+
+    private fun loadKey(): ByteArray? {
+        if (!accountKeyFile.isFile) return null
+        val decoded = runCatching {
+            Base64.getDecoder().decode(accountKeyFile.readText().trim())
+        }.getOrNull() ?: return null
+        return decoded.takeIf { it.size == KEY_BYTES }
+    }
+
+    private fun loadOrCreateKey(dir: File): ByteArray? {
+        loadKey()?.let { return it }
+        if (accountKeyFile.exists()) return null // present but unreadable/invalid: fail closed
+        val key = ByteArray(KEY_BYTES).also(random::nextBytes)
+        val encoded = Base64.getEncoder().encodeToString(key)
+        val created = runCatching {
+            Files.createFile(
+                accountKeyFile.toPath(),
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))
+            )
+        }.isSuccess || runCatching {
+            // Non-POSIX filesystems (Windows): create, then tighten permissions best-effort.
+            Files.createFile(accountKeyFile.toPath())
+            restrictToOwner(accountKeyFile)
+        }.isSuccess
+        if (!created) {
+            PlatformLog.w(TAG, "Could not create the YouTube account key file")
+            return null
+        }
+        restrictToOwner(accountKeyFile)
+        return runCatching {
+            Files.write(accountKeyFile.toPath(), encoded.toByteArray(Charsets.UTF_8))
+            key
+        }.getOrElse {
+            // Never leave a partially written key behind: it would fail closed forever.
+            runCatching { accountKeyFile.delete() }
+            PlatformLog.w(TAG, "Could not write the YouTube account key file", it)
+            null
+        }
+    }
+
+    private fun writeAtomically(dir: File, target: File, content: String) {
+        val temp = Files.createTempFile(dir.toPath(), "youtube_account", ".tmp").toFile()
+        try {
+            restrictToOwner(temp)
+            Files.write(temp.toPath(), content.toByteArray(Charsets.UTF_8))
             runCatching {
-                Files.setPosixFilePermissions(accountFile.toPath(), PosixFilePermissions.fromString("rw-------"))
+                Files.move(
+                    temp.toPath(), target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING
+                )
+            }.getOrElse {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
+            restrictToOwner(target)
+        } finally {
+            runCatching { temp.delete() }
+        }
+    }
+
+    private fun restrictDirectory(dir: File) {
+        runCatching {
+            Files.setPosixFilePermissions(dir.toPath(), PosixFilePermissions.fromString("rwx------"))
+        }
+    }
+
+    private fun restrictToOwner(file: File) {
+        runCatching {
+            Files.setPosixFilePermissions(file.toPath(), PosixFilePermissions.fromString("rw-------"))
         }
     }
 
     companion object {
+        private const val TAG = "DesktopYoutubeAccount"
+        private const val ENCRYPTED_PREFIX = "CPA1:"
+        private const val KEY_BYTES = 32
+        private const val GCM_IV_BYTES = 12
+        private const val GCM_TAG_BITS = 128
         fun delegatedSessionId(dataSyncId: String?): String? {
             if (dataSyncId.isNullOrBlank() || "||" !in dataSyncId) return null
             val (first, second) = dataSyncId.split("||", limit = 2)

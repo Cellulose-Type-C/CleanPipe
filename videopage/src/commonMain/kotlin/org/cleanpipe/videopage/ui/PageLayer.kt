@@ -121,18 +121,21 @@ internal fun PageLayer(
     val inPictureInPicture by PageController.pictureInPicture.collectAsState()
 
     val expansion = remember { Animatable(if (mode == PageMode.EXPANDED) 1f else 0f) }
+    val entrance = remember { Animatable(if (mode == PageMode.HIDDEN) 0f else 1f) }
     var wasHidden by remember { mutableStateOf(mode == PageMode.HIDDEN) }
     val dismissOffset = remember { Animatable(0f) }
     var dismissJob by remember { mutableStateOf<Job?>(null) }
+    var expansionJob by remember { mutableStateOf<Job?>(null) }
 
     fun animateTo(target: PageMode, fractionVelocity: Float = 0f) {
-        scope.launch {
+        expansionJob?.cancel()
+        expansionJob = scope.launch {
             if (target == PageMode.HIDDEN) {
                 expansion.snapTo(0f)
             } else {
                 expansion.animateTo(
                     if (target == PageMode.EXPANDED) 1f else 0f,
-                    spring(dampingRatio = 0.9f, stiffness = 420f),
+                    spring(dampingRatio = 0.88f, stiffness = 440f),
                     fractionVelocity
                 )
             }
@@ -155,14 +158,18 @@ internal fun PageLayer(
         when {
             mode == PageMode.HIDDEN -> {
                 wasHidden = true
+                entrance.snapTo(0f)
                 animateTo(PageMode.HIDDEN)
             }
             mode == PageMode.EXPANDED && wasHidden -> {
-                expansion.snapTo(1f)
                 wasHidden = false
+                expansion.snapTo(1f)
+                entrance.snapTo(0f)
+                entrance.animateTo(1f, spring(dampingRatio = 0.86f, stiffness = 460f))
             }
             else -> {
                 wasHidden = false
+                if (entrance.value < 1f) entrance.snapTo(1f)
                 val resting = if (mode == PageMode.EXPANDED) 1f else 0f
                 if (expansion.targetValue != resting) animateTo(mode)
             }
@@ -182,7 +189,7 @@ internal fun PageLayer(
     // Tell the app how far the page is open, so it can move its navigation in step.
     val reportChange by rememberUpdatedState(onLayerChanged)
     LaunchedEffect(Unit) {
-        snapshotFlow { expansion.value to (modeState.value != PageMode.HIDDEN) }
+        snapshotFlow { (expansion.value * entrance.value) to (modeState.value != PageMode.HIDDEN) }
             .collect { (fraction, shown) -> reportChange(fraction, shown) }
     }
 
@@ -324,7 +331,37 @@ internal fun PageLayer(
             derivedStateOf { !snapExpanded && expansion.value < 0.3f }
         }
 
-        // Dim the app behind the page, and draw the surface that grows from the card into the page.
+        // Dim the app behind the page independently of the entrance slide/scale transform.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val f = fraction()
+                    val e = if (isFullscreen) 1f else entrance.value
+                    if (f * e > 0.001f) drawRect(Color.Black.copy(alpha = 0.6f * f * e))
+                }
+        )
+
+        // All page surfaces share a single GPU launch transform when opening from hidden state.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val e = if (isFullscreen) 1f else entrance.value
+                    if (e < 0.999f) {
+                        val inv = (1f - e).coerceIn(0f, 1f)
+                        translationY = height * 0.14f * inv
+                        val scale = 0.945f + 0.055f * e
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = (e / 0.42f).coerceIn(0f, 1f)
+                        transformOrigin = TransformOrigin(0.5f, 0.25f)
+                        shape = RoundedCornerShape(24.dp * inv)
+                        clip = true
+                    }
+                }
+        ) {
+        // Draw the surface that grows from the mini card into the full page.
         Box(
             Modifier
                 .fillMaxSize()
@@ -332,7 +369,6 @@ internal fun PageLayer(
                     val f = fraction()
                     val dx = dismissOffset.value
                     val dy = miniShift(f)
-                    if (f > 0.001f) drawRect(Color.Black.copy(alpha = 0.6f * f))
                     val surface = lerp(geometry.card, geometry.screen, f).translate(dx, dy)
                     val radius = miniRadius * (1f - f)
                     val fade = 1f - abs(dx) / width * 0.6f
@@ -358,6 +394,15 @@ internal fun PageLayer(
                         size = Size(surface.width, surface.height),
                         cornerRadius = CornerRadius(radius, radius)
                     )
+                    if (shadow > 0f) {
+                        drawRoundRect(
+                            color = colors.tileBorder.copy(alpha = fade * shadow * 0.9f),
+                            topLeft = Offset(surface.left, surface.top),
+                            size = Size(surface.width, surface.height),
+                            cornerRadius = CornerRadius(radius, radius),
+                            style = Stroke(width = 1.dp.toPx())
+                        )
+                    }
                     // Above the full player, the status bar area belongs to the video.
                     if (!isFullscreen && statusTop > 0f && f > 0f) {
                         val video = videoRect()
@@ -385,13 +430,11 @@ internal fun PageLayer(
             onToggleFullscreen = onToggleFullscreen,
             expanded = mode == PageMode.EXPANDED && !isFullscreen,
             modifier = Modifier
-                .offset {
-                    val f = fraction()
-                    IntOffset(0, if (isFullscreen || f < 0.01f) height.roundToInt() else videoRect().bottom.roundToInt())
-                }
                 .size(with(density) { width.toDp() }, with(density) { (height - geometry.fullPlayer.bottom).toDp() })
                 .graphicsLayer {
-                    alpha = if (isFullscreen) 0f else ((fraction() - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                    val f = fraction()
+                    translationY = if (isFullscreen || f < 0.01f) height else videoRect().bottom
+                    alpha = if (isFullscreen) 0f else ((f - 0.55f) / 0.45f).coerceIn(0f, 1f)
                     // Fading the whole page through an offscreen buffer is slow on weak GPUs.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
@@ -407,7 +450,14 @@ internal fun PageLayer(
                         // On the unscaled parent, so drag distances stay true to the finger.
                         Modifier.pointerInput(travel) {
                             pageDragGestures(
-                                onStart = { axis, delta -> axis == Axis.VERTICAL && delta > 0 },
+                                onStart = { axis, delta ->
+                                    if (axis == Axis.VERTICAL && delta > 0) {
+                                        expansionJob?.cancel()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                },
                                 onDrag = { _, delta -> scope.launch { expansion.snapTo((expansion.value - delta / travel).coerceIn(0f, 1f)) } },
                                 onEnd = { _, velocity ->
                                     val collapse = velocity > FLING_VELOCITY || (velocity > -FLING_VELOCITY && expansion.value < 0.7f)
@@ -490,18 +540,31 @@ internal fun PageLayer(
                     }
                 },
                 onPlayPause = playPause,
-                onClose = onDismiss,
+                onClose = {
+                    if (dismissJob?.isActive == true) return@MiniPlayerBar
+                    dismissJob = scope.launch {
+                        dismissOffset.animateTo(
+                            width * 0.75f,
+                            animationSpec = spring(dampingRatio = 0.92f, stiffness = 560f)
+                        )
+                        onDismiss()
+                        dismissOffset.snapTo(0f)
+                    }
+                },
                 modifier = Modifier
                     .place(geometry.card)
-                    .offset {
-                        val f = fraction()
-                        IntOffset(0, miniShift(f).roundToInt())
+                    .graphicsLayer {
+                        translationY = miniShift(fraction())
                     }
                     .pointerInput(travel, width) {
                         pageDragGestures(
                             onTap = { settle(PageMode.EXPANDED) },
                             // Read live: this block outlives recompositions.
-                            onStart = { _, _ -> modeState.value == PageMode.MINI },
+                            onStart = { axis, _ ->
+                                val active = modeState.value == PageMode.MINI
+                                if (active && axis == Axis.VERTICAL) expansionJob?.cancel()
+                                active
+                            },
                             onDrag = { axis, delta ->
                                 if (axis == Axis.VERTICAL) {
                                     scope.launch {
@@ -525,11 +588,19 @@ internal fun PageLayer(
                                     dismissJob = scope.launch {
                                         if (abs(offset) > width * 0.4f || abs(velocity) > FLING_VELOCITY * 1.5f) {
                                             val direction = if (offset + velocity * 0.1f >= 0) 1f else -1f
-                                            dismissOffset.animateTo(direction * width, initialVelocity = velocity)
+                                            dismissOffset.animateTo(
+                                                direction * width,
+                                                animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f),
+                                                initialVelocity = velocity
+                                            )
                                             onDismiss()
                                             dismissOffset.snapTo(0f)
                                         } else {
-                                            dismissOffset.animateTo(0f, initialVelocity = velocity)
+                                            dismissOffset.animateTo(
+                                                0f,
+                                                animationSpec = spring(dampingRatio = 0.82f, stiffness = 480f),
+                                                initialVelocity = velocity
+                                            )
                                         }
                                     }
                                 }
@@ -543,6 +614,7 @@ internal fun PageLayer(
                     }
                     .clip(RoundedCornerShape(MINI_RADIUS))
             )
+        }
         }
     }
 }

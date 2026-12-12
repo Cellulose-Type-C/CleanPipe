@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Direct (non-SAF) downloads only ever live under Movies/, Music/ or Download/ in shared
+     storage (see NewPipeSettings.getDir); the provider must not root at all of shared
+     storage, or a crafted download record could hand out any file there. -->
 <paths>
     <cache-path
         name="cache"
@@ -7,8 +10,14 @@
         name="files"
         path="." />
     <external-path
-        name="external_files"
-        path="." />
+        name="external_movies"
+        path="Movies/" />
+    <external-path
+        name="external_music"
+        path="Music/" />
+    <external-path
+        name="external_download"
+        path="Download/" />
     <external-files-path
         name="external_app_files"
         path="." />

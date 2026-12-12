@@ -75,6 +75,15 @@
     <string name="vp_unfold_replies">Unfold replies</string>
     <string name="vp_collapsed">Collapsed</string>
     <string name="vp_expanded">Expanded</string>
+    <string name="vp_read_more">Read more</string>
+    <string name="vp_show_less">Show less</string>
+    <string name="vp_edited">(edited)</string>
+    <string name="vp_verified">Verified</string>
+    <string name="vp_creator_replied">Creator replied</string>
+    <plurals name="vp_plus_replies">
+        <item quantity="one">+%1$d reply</item>
+        <item quantity="other">+%1$d replies</item>
+    </plurals>
 
     <!-- Up next -->
     <string name="vp_up_next">Up next</string>

@@ -2,6 +2,7 @@ package org.cleanpipe.app.settings
 
 import android.content.SharedPreferences
 import com.grack.nanojson.JsonParser
+import com.grack.nanojson.JsonParserException
 import java.io.File
 import java.io.ObjectInputStream
 import java.nio.file.Paths
@@ -175,6 +176,52 @@ class ImportExportManagerTest {
         verify(editor, atLeastOnce()).putBoolean(anyString(), anyBoolean())
         verify(editor, atLeastOnce()).putString(anyString(), anyString())
         verify(editor, atLeastOnce()).putInt(anyString(), anyInt())
+    }
+
+    private fun zipWithJsonPrefs(json: String): File {
+        val zip = createTempFile("newpipe_", ".zip").toFile()
+        java.util.zip.ZipOutputStream(zip.outputStream()).use { out ->
+            out.putNextEntry(java.util.zip.ZipEntry("preferences.json"))
+            out.write(json.toByteArray())
+            out.closeEntry()
+        }
+        return zip
+    }
+
+    @Test
+    fun `Crafted backup cannot write unknown keys or wrong types`() {
+        // "show_comments" is a real boolean preference. "totally_made_up" is not a
+        // preference at all, and a String value for show_comments would crash its reader.
+        val zip = zipWithJsonPrefs(
+            """{"totally_made_up":true,"show_comments":"definitely a boolean"}"""
+        )
+        `when`(storedFileHelper.stream).thenReturn(FileStream(zip))
+
+        val preferences = Mockito.mock(SharedPreferences::class.java, withSettings().stubOnly())
+        val editor = Mockito.mock(SharedPreferences.Editor::class.java)
+        `when`(preferences.edit()).thenReturn(editor)
+        `when`(editor.commit()).thenReturn(true)
+
+        ImportExportManager(fileLocator).loadJsonPrefs(storedFileHelper, preferences)
+
+        // Neither entry is applied: no editor write happens at all.
+        Mockito.verify(editor, Mockito.never()).putBoolean(Mockito.anyString(), Mockito.anyBoolean())
+        Mockito.verify(editor, Mockito.never()).putString(Mockito.anyString(), Mockito.anyString())
+        Mockito.verify(editor, Mockito.never()).putInt(Mockito.anyString(), Mockito.anyInt())
+    }
+
+    @Test
+    fun `Oversized preferences entry is rejected`() {
+        val huge = "x".repeat(5 * 1024 * 1024)
+        val zip = zipWithJsonPrefs("""{"show_comments":"$huge"}""")
+        `when`(storedFileHelper.stream).thenReturn(FileStream(zip))
+
+        val preferences = Mockito.mock(SharedPreferences::class.java, withSettings().stubOnly())
+
+        // The size limit surfaces as a JsonParserException wrapping the IOException.
+        org.junit.Assert.assertThrows(JsonParserException::class.java) {
+            ImportExportManager(fileLocator).loadJsonPrefs(storedFileHelper, preferences)
+        }
     }
 
     @Test

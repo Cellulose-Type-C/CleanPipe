@@ -29,6 +29,9 @@ class ReCaptchaActivityTest {
     @Test fun `WebView allows only https urls with a host`() {
         assertTrue(ReCaptchaActivity.isAllowedWebViewUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
         assertTrue(ReCaptchaActivity.isAllowedWebViewUrl("https://accounts.google.com/v3/signin"))
+        assertTrue(ReCaptchaActivity.isAllowedWebViewUrl("https://www.google.com/sorry/index"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("https://evil.example/recaptcha"))
+        assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("https://google.com.evil.example/"))
         assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("http://www.youtube.com/"))
         assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("javascript:alert(1)"))
         assertFalse(ReCaptchaActivity.isAllowedWebViewUrl("file:///data/local/tmp/test.html"))

@@ -220,6 +220,7 @@ internal fun DownloadSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.settings_filename_charset_name).toList(),
             values = stringArrayResource(R.array.settings_filename_charset).toList(),
             selectedValue = store.getString(R.string.settings_file_charset_key, R.string.default_file_charset_value),
+            doodle = InfoboxDoodle.DOWNLOADS,
             onValueSelected = { store.putString(R.string.settings_file_charset_key, it) }
         )
         SettingsEditTextRow(
@@ -229,6 +230,7 @@ internal fun DownloadSettingsScreen(store: PreferenceStore) {
                 R.string.settings_file_replacement_character_key,
                 R.string.settings_file_replacement_character_default_value
             ),
+            doodle = InfoboxDoodle.DOWNLOADS,
             onValueSaved = { store.putString(R.string.settings_file_replacement_character_key, it) }
         )
         SettingsSingleChoiceRow(
@@ -238,6 +240,7 @@ internal fun DownloadSettingsScreen(store: PreferenceStore) {
             values = stringArrayResource(R.array.downloads_maximum_retry_list).toList(),
             selectedValue = store.getString(R.string.downloads_maximum_retry, R.string.downloads_maximum_retry_default),
             useSelectedSummary = false,
+            doodle = InfoboxDoodle.DOWNLOADS,
             onValueSelected = { store.putString(R.string.downloads_maximum_retry, it) }
         )
         SettingsSwitchRow(
@@ -278,11 +281,9 @@ internal fun HistorySettingsScreen(store: PreferenceStore) {
     val context = store.context
     val scope = rememberCoroutineScope()
     val recordManager = remember(context) { HistoryRecordManager(context) }
-    val cookiePrefs = remember(context) {
-        context.getSharedPreferences(ReCaptchaActivity.RECAPTCHA_COOKIES_FILE, Context.MODE_PRIVATE)
+    var hasCookies by remember {
+        mutableStateOf(ReCaptchaActivity.loadCookies(context) != null)
     }
-    val cookieKey = stringResource(R.string.recaptcha_cookies_key)
-    var hasCookies by remember { mutableStateOf(!cookiePrefs.getString(cookieKey, "").isNullOrEmpty()) }
     var confirmDialog by remember { mutableStateOf<HistoryClearDialog?>(null) }
 
     val watchHistoryEnabled = store.getBoolean(R.string.enable_watch_history_key, true)
@@ -349,7 +350,7 @@ internal fun HistorySettingsScreen(store: PreferenceStore) {
             summary = stringResource(R.string.clear_cookie_summary),
             enabled = hasCookies,
             onClick = {
-                cookiePrefs.edit { remove(cookieKey) }
+                ReCaptchaActivity.clearCookies(context)
                 DownloaderImpl.getInstance().setCookie(ReCaptchaActivity.RECAPTCHA_COOKIES_KEY, null)
                 Toast.makeText(context, R.string.recaptcha_cookies_cleared, Toast.LENGTH_SHORT).show()
                 hasCookies = false
@@ -802,6 +803,7 @@ internal fun NotificationsSettingsScreen(
                 R.string.streams_notifications_interval_default
             ),
             enabled = inAppEnabled,
+            doodle = InfoboxDoodle.NOTIFICATIONS,
             onValueSelected = {
                 store.putString(R.string.streams_notifications_interval_key, it)
                 NotificationWorker.schedule(context, ScheduleOptions.from(context), true)
@@ -816,6 +818,7 @@ internal fun NotificationsSettingsScreen(
                 R.string.streams_notifications_network_default
             ),
             enabled = inAppEnabled,
+            doodle = InfoboxDoodle.NOTIFICATIONS,
             onValueSelected = {
                 store.putString(R.string.streams_notifications_network_key, it)
                 NotificationWorker.schedule(context, ScheduleOptions.from(context), true)
@@ -910,6 +913,7 @@ internal fun AdvancedSettingsScreen(store: PreferenceStore) {
             values = stringArrayResource(R.array.preferred_open_action_values_list).toList(),
             selectedValue = store.getString(R.string.preferred_open_action_key, R.string.preferred_open_action_default),
             useSelectedSummary = false,
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.preferred_open_action_key, it) }
         )
         SettingsSwitchRow(

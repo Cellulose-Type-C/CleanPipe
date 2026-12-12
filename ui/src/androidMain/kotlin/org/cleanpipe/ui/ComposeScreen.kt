@@ -6,12 +6,17 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
+import org.cleanpipe.ui.components.LocalTabReselectTicks
 import org.cleanpipe.ui.components.ScrollAwayHeader
 import org.cleanpipe.ui.theme.UiScreenTheme
 import org.cleanpipe.ui.theme.UiTheme
@@ -28,6 +33,13 @@ abstract class ComposeScreen : Fragment() {
     /** Whether the top bar slides away while a list scrolls on; screens with their own handling say no. */
     protected open val hidesHeaderOnScroll: Boolean get() = true
 
+    private var tabReselectTicks by mutableIntStateOf(0)
+
+    /** Called when the user taps this tab again while already at its root. */
+    open fun onTabReselected() {
+        tabReselectTicks++
+    }
+
     @Composable
     protected abstract fun Content()
 
@@ -42,7 +54,9 @@ abstract class ComposeScreen : Fragment() {
                 // Lets the app react to the screen's lists scrolling (the footer slides away).
                 Box(Modifier.nestedScroll(rememberNestedScrollInteropConnection())) {
                     UiScreenTheme(uiTheme, accent) {
-                        ScrollAwayHeader(hidesHeaderOnScroll) { this@ComposeScreen.Content() }
+                        CompositionLocalProvider(LocalTabReselectTicks provides tabReselectTicks) {
+                            ScrollAwayHeader(hidesHeaderOnScroll) { this@ComposeScreen.Content() }
+                        }
                     }
                 }
             }

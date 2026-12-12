@@ -164,10 +164,9 @@ open class App :
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader
         .Builder(this)
         .allowRgb565(getSystemService<ActivityManager>()!!.isLowRamDevice)
-        // List thumbnails are loaded while RecyclerViews are scrolling. A global crossfade
-        // makes every recycled holder animate and adds unnecessary invalidations. Detail/player
-        // requests opt in where the transition is useful.
-        .crossfade(false)
+        // Smoothly fade in images loaded from disk/network; Coil skips crossfade automatically
+        // for memory-cache hits so fast list scrolling remains zero-overhead.
+        .crossfade(180)
         // Images get their own disk cache and a cache-less HTTP client: in the shared 32 MiB
         // HTTP cache their traffic kept evicting the extractor's pages and player files, which
         // showed up as slower video opens after scrolling image-heavy lists.
@@ -202,7 +201,7 @@ open class App :
             fetch = { url ->
                 YoutubeRemoteConfigUpdater.download(DownloaderImpl.getInstance().client, url)
             },
-            apply = ServiceList.YouTube::applyRemoteConfig,
+            apply = { json, signature -> ServiceList.YouTube.applyRemoteConfig(json, signature) },
             onProblem = { message, problem -> Log.w(TAG, message, problem) }
         )
     }
@@ -262,17 +261,16 @@ open class App :
     }
 
     protected fun setCookiesToDownloader(downloader: DownloaderImpl) {
-        // The cookies live in their own, unbacked-up file (see ReCaptchaActivity); a set left in
-        // the formerly used default preferences is moved over once, so a solved challenge keeps
-        // counting for existing users.
-        val prefs = getSharedPreferences(ReCaptchaActivity.RECAPTCHA_COOKIES_FILE, Context.MODE_PRIVATE)
+        // The cookies live encrypted in their own, unbacked-up file (see ReCaptchaActivity);
+        // a set left in the formerly used default preferences is moved over once, so a solved
+        // challenge keeps counting for existing users.
         val defaultPrefs = PreferenceManager.getDefaultSharedPreferences(this)
         val key = getString(R.string.recaptcha_cookies_key)
-        var cookies = prefs.getString(key, null)?.takeIf { it.isNotEmpty() }
+        var cookies = ReCaptchaActivity.loadCookies(this)
         if (cookies == null) {
             val oldCookies = defaultPrefs.getString(key, null)?.takeIf { it.isNotEmpty() }
             if (oldCookies != null) {
-                prefs.edit().putString(key, oldCookies).apply()
+                ReCaptchaActivity.saveCookies(this, oldCookies)
                 cookies = oldCookies
             }
             defaultPrefs.edit().remove(key).apply()

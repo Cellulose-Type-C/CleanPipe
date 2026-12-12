@@ -1,7 +1,10 @@
 package org.cleanpipe.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -18,6 +21,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,8 +49,17 @@ fun YouTubeChip(
     leadingIcon: ImageVector? = null
 ) {
     val colors = LocalUiColors.current
-    val container = if (selected) colors.textPrimary else colors.chip
-    val content = if (selected) colors.page else colors.chipText
+    val container by animateColorAsState(
+        targetValue = if (selected) colors.textPrimary else colors.chip,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "chipContainer"
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) colors.page else colors.chipText,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "chipContent"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.heightIn(min = 44.dp)
@@ -54,10 +68,16 @@ fun YouTubeChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
+                .pressScale(interactionSource, pressedScale = 0.95f)
                 .height(32.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(container)
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick
+                )
                 .padding(horizontal = 12.dp)
         ) {
             leadingIcon?.let {
@@ -77,8 +97,17 @@ fun YouTubeActionPill(
     active: Boolean = false
 ) {
     val colors = LocalUiColors.current
-    val container = if (active) colors.textPrimary else colors.chip
-    val content = if (active) colors.page else colors.chipText
+    val container by animateColorAsState(
+        targetValue = if (active) colors.textPrimary else colors.chip,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "actionPillContainer"
+    )
+    val content by animateColorAsState(
+        targetValue = if (active) colors.page else colors.chipText,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "actionPillContent"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.heightIn(min = 48.dp)
@@ -87,10 +116,16 @@ fun YouTubeActionPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
+                .pressScale(interactionSource, pressedScale = 0.95f)
                 .height(36.dp)
                 .clip(CircleShape)
                 .background(container)
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick
+                )
                 .padding(horizontal = 16.dp)
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
@@ -111,6 +146,18 @@ fun YouTubeSegmentedLikeDislikePill(
     val colors = LocalUiColors.current
     val likeDescription = stringResource(Res.string.ui_like)
     val dislikeDescription = stringResource(Res.string.ui_dislike)
+    val likeTint by animateColorAsState(
+        if (isLiked) colors.accent else colors.chipText,
+        MotionSpecs.stateFade(160),
+        label = "likeTint"
+    )
+    val dislikeTint by animateColorAsState(
+        if (isDisliked) colors.accent else colors.chipText,
+        MotionSpecs.stateFade(160),
+        label = "dislikeTint"
+    )
+    val likeInteraction = remember { MutableInteractionSource() }
+    val dislikeInteraction = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.heightIn(min = 48.dp)
@@ -126,14 +173,21 @@ fun YouTubeSegmentedLikeDislikePill(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxHeight()
-                    .clickable(onClickLabel = likeDescription, role = Role.Button, onClick = onLikeClick)
+                    .pressScale(likeInteraction, pressedScale = 0.94f)
+                    .clickable(
+                        interactionSource = likeInteraction,
+                        indication = LocalIndication.current,
+                        onClickLabel = likeDescription,
+                        role = Role.Button,
+                        onClick = onLikeClick
+                    )
                     .padding(start = 16.dp, end = 12.dp)
             ) {
                 Icon(
                     if (isLiked) UiIcons.ThumbUpFilled else UiIcons.ThumbUp,
                     contentDescription = likeDescription,
-                    tint = if (isLiked) colors.accent else colors.chipText,
-                    modifier = Modifier.size(18.dp)
+                    tint = likeTint,
+                    modifier = Modifier.size(18.dp).springPop(isLiked)
                 )
                 if (likeCount != null) {
                     Spacer(Modifier.width(6.dp))
@@ -155,14 +209,21 @@ fun YouTubeSegmentedLikeDislikePill(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxHeight()
-                    .clickable(onClickLabel = dislikeDescription, role = Role.Button, onClick = onDislikeClick)
+                    .pressScale(dislikeInteraction, pressedScale = 0.94f)
+                    .clickable(
+                        interactionSource = dislikeInteraction,
+                        indication = LocalIndication.current,
+                        onClickLabel = dislikeDescription,
+                        role = Role.Button,
+                        onClick = onDislikeClick
+                    )
                     .padding(horizontal = 16.dp)
             ) {
                 Icon(
                     if (isDisliked) UiIcons.ThumbDownFilled else UiIcons.ThumbDown,
                     contentDescription = dislikeDescription,
-                    tint = if (isDisliked) colors.accent else colors.chipText,
-                    modifier = Modifier.size(18.dp)
+                    tint = dislikeTint,
+                    modifier = Modifier.size(18.dp).springPop(isDisliked)
                 )
             }
         }
@@ -177,9 +238,18 @@ fun YouTubeSubscribeButton(
     notificationsEnabled: Boolean = false
 ) {
     val colors = LocalUiColors.current
-    val container = if (subscribed) colors.chip else colors.textPrimary
-    val content = if (subscribed) colors.chipText else colors.page
+    val container by animateColorAsState(
+        targetValue = if (subscribed) colors.chip else colors.textPrimary,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "subContainer"
+    )
+    val content by animateColorAsState(
+        targetValue = if (subscribed) colors.chipText else colors.page,
+        animationSpec = MotionSpecs.stateFade(180),
+        label = "subContent"
+    )
     val label = stringResource(if (subscribed) Res.string.ui_subscribed else Res.string.ui_subscribe)
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.heightIn(min = 44.dp)
@@ -188,10 +258,16 @@ fun YouTubeSubscribeButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
+                .pressScale(interactionSource, pressedScale = 0.94f)
                 .height(36.dp)
                 .clip(CircleShape)
                 .background(container)
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick
+                )
                 .padding(horizontal = 16.dp)
         ) {
             if (subscribed) {

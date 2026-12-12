@@ -164,9 +164,15 @@ object NavigationHelper {
             else -> ""
         }
 
+        val streamUri = Uri.parse(stream.content)
+        val scheme = streamUri.scheme?.lowercase()
+        if (scheme != "http" && scheme != "https") {
+            return
+        }
+
         val intent = Intent().apply {
             action = Intent.ACTION_VIEW
-            setDataAndType(Uri.parse(stream.content), mimeType)
+            setDataAndType(streamUri, mimeType)
             putExtra(Intent.EXTRA_TITLE, name)
             putExtra("title", name)
             putExtra("artist", artist)

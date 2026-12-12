@@ -1,14 +1,18 @@
 package org.cleanpipe.videopage.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.computeAnimatedPaletteAt
@@ -56,7 +61,9 @@ import org.cleanpipe.videopage.resources.vp_age_restricted_message
 import org.cleanpipe.videopage.resources.vp_age_restricted_title
 import org.cleanpipe.videopage.resources.vp_load_failed
 import org.cleanpipe.videopage.resources.vp_retry
+import org.cleanpipe.videopage.resources.vp_views
 import org.cleanpipe.videopage.VideoPage
+import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.data.Images
 import org.cleanpipe.videopage.data.channelAvatars
 import org.cleanpipe.videopage.data.channelName
@@ -199,31 +206,43 @@ internal fun PageBody(
                     when {
                         failed != null -> LoadError(failed.error, viewModel::retry)
                         details is DetailsState.AgeRestricted -> AgeRestrictedNotice()
-                        else -> InfoCard(
-                            model = InfoCardModel(
-                                title = title,
-                                channelName = info?.channelName ?: request?.uploaderName.orEmpty(),
-                                channelAvatarUrl = Images.small(info?.channelAvatars) ?: request?.uploaderAvatarUrl,
-                                subscriberCount = info?.uploaderSubscriberCount,
-                                likeCount = info?.likeCount ?: -1,
-                                dislikeCount = resolvedDislikeCount,
-                                reaction = reaction,
-                                loaded = info != null,
-                                hasChannel = !(info?.channelUrl ?: request?.uploaderUrl).isNullOrEmpty(),
-                                playModeActive = playModeActive,
-                                ambientMode = ambientOn
-                            ),
-                            subscription = subscription,
-                            // The ⌄ opens the description, whose panel state lives here.
-                            actions = actions.copy(
-                                onOpenDescription = { sheet = Sheet.DESCRIPTION },
-                                onToggleAmbientMode = { ambientOverride = !ambientOn }
+                        else -> {
+                            val metadata = info?.let { loadedInfo ->
+                                listOfNotNull(
+                                    loadedInfo.viewCount.takeIf { it >= 0 }?.let {
+                                        stringResource(Res.string.vp_views, Formats.compactCount(it))
+                                    },
+                                    (Formats.date(loadedInfo.uploadDate) ?: loadedInfo.textualUploadDate)
+                                        ?.takeIf { it.isNotBlank() }
+                                ).joinToString("  ·  ").takeIf { it.isNotEmpty() }
+                            }
+                            InfoCard(
+                                model = InfoCardModel(
+                                    title = title,
+                                    metadata = metadata,
+                                    channelName = info?.channelName ?: request?.uploaderName.orEmpty(),
+                                    channelAvatarUrl = Images.small(info?.channelAvatars) ?: request?.uploaderAvatarUrl,
+                                    subscriberCount = info?.uploaderSubscriberCount,
+                                    likeCount = info?.likeCount ?: -1,
+                                    dislikeCount = resolvedDislikeCount,
+                                    reaction = reaction,
+                                    loaded = info != null,
+                                    hasChannel = !(info?.channelUrl ?: request?.uploaderUrl).isNullOrEmpty(),
+                                    playModeActive = playModeActive,
+                                    ambientMode = ambientOn
+                                ),
+                                subscription = subscription,
+                                // The ⌄ opens the description, whose panel state lives here.
+                                actions = actions.copy(
+                                    onOpenDescription = { sheet = Sheet.DESCRIPTION },
+                                    onToggleAmbientMode = { ambientOverride = !ambientOn }
+                                )
                             )
-                        )
+                        }
                     }
                 }
                 if (details !is DetailsState.Failed && details !is DetailsState.AgeRestricted) {
-                    item(key = "comments") {
+                    item(key = "comments", contentType = "comments") {
                         // Fetched when the teaser is actually shown, not for every video opened.
                         LaunchedEffect(request?.url) { viewModel.ensureCommentsLoaded() }
                         CommentsTeaser(
@@ -234,13 +253,13 @@ internal fun PageBody(
                     }
                 }
                 if (preferences.showRelated && (relatedLoading || related.isNotEmpty())) {
-                    item(key = "upNextGap") {
+                    item(key = "upNextGap", contentType = "spacer") {
                         Spacer(Modifier.height(10.dp))
                     }
                     if (relatedLoading) {
-                        items(4) { UpNextRowSkeleton() }
+                        items(4, key = { "skel:$it" }, contentType = { "upNextSkeleton" }) { UpNextRowSkeleton() }
                     } else {
-                        items(related, key = { "rel:${it.url}" }) { item ->
+                        items(related, key = { "rel:${it.url}" }, contentType = { "upNext" }) { item ->
                             UpNextRow(item) { viewModel.openRelated(item) }
                         }
                     }
@@ -274,10 +293,15 @@ private fun SheetLayer(
     onClose: () -> Unit,
     onSeekTo: (Long) -> Unit
 ) {
+    val sheetEnter = slideInVertically(
+        animationSpec = spring<IntOffset>(dampingRatio = 0.88f, stiffness = 460f)
+    ) { it } + fadeIn(tween(150))
+    val sheetExit = slideOutVertically(tween(200)) { it } + fadeOut(tween(140))
+
     AnimatedVisibility(
         visible = sheet == Sheet.COMMENTS,
-        enter = slideInVertically(tween(260)) { it } + fadeIn(tween(160)),
-        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160))
+        enter = sheetEnter,
+        exit = sheetExit
     ) {
         CommentsSheet(
             state = comments,
@@ -293,8 +317,8 @@ private fun SheetLayer(
     }
     AnimatedVisibility(
         visible = sheet == Sheet.DESCRIPTION && info != null,
-        enter = slideInVertically(tween(260)) { it } + fadeIn(tween(160)),
-        exit = slideOutVertically(tween(220)) { it } + fadeOut(tween(160))
+        enter = sheetEnter,
+        exit = sheetExit
     ) {
         info?.let { DescriptionSheet(it, dislikeCount = dislikeCount, onClose = onClose, onSeekTo = onSeekTo) }
     }
@@ -347,15 +371,22 @@ private fun LoadError(error: Throwable, onRetry: () -> Unit) {
             Text(reason, fontFamily = LibronFontFamily, color = colors.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 4)
         }
         Spacer(Modifier.height(14.dp))
+        val retryInteraction = remember { MutableInteractionSource() }
         Text(
             stringResource(Res.string.vp_retry),
             color = colors.onAccent,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
+                .pressScale(retryInteraction, pressedScale = 0.94f)
                 .clip(RoundedCornerShape(18.dp))
                 .background(colors.accent)
-                .clickable(role = Role.Button, onClick = onRetry)
+                .clickable(
+                    interactionSource = retryInteraction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onRetry
+                )
                 .padding(horizontal = 20.dp, vertical = 9.dp)
         )
     }

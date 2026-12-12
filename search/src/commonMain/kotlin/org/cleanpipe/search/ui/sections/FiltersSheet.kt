@@ -8,8 +8,11 @@ import org.cleanpipe.search.resources.sp_filters
 import org.cleanpipe.search.resources.sp_reset
 import org.cleanpipe.search.resources.sp_show_results
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +55,8 @@ import org.cleanpipe.search.ui.components.IconAction
 import org.cleanpipe.search.ui.components.filterText
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
+import org.cleanpipe.ui.components.MotionSpecs
+import org.cleanpipe.ui.components.pressScale
 
 /**
  * The filters sheet. Choices are only applied with "Show results", so trying a few options never
@@ -69,11 +75,8 @@ internal fun FiltersSheet(
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf(current) }
 
-    fun close(then: () -> Unit = {}) {
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
-            then()
-            onDismiss()
-        }
+    fun close() {
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
     }
 
     ModalBottomSheet(
@@ -135,6 +138,7 @@ internal fun FiltersSheet(
                     stringResource(Res.string.sp_reset),
                     background = colors.chip,
                     textColor = colors.textPrimary,
+                    enabled = pending != null,
                     onClick = { pending = null },
                     modifier = Modifier.weight(1f)
                 )
@@ -142,7 +146,11 @@ internal fun FiltersSheet(
                     stringResource(Res.string.sp_show_results),
                     background = colors.accent,
                     textColor = colors.onAccent,
-                    onClick = { close { onApply(pending) } },
+                    onClick = {
+                        // Start the search right away while the sheet smoothly animates down.
+                        onApply(pending)
+                        close()
+                    },
                     modifier = Modifier.weight(2f)
                 )
             }
@@ -173,15 +181,30 @@ private fun SheetButton(
     background: Color,
     textColor: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val alpha by animateFloatAsState(
+        targetValue = if (enabled) 1f else 0.45f,
+        animationSpec = MotionSpecs.stateFade(160),
+        label = "sheetBtnAlpha"
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(48.dp)
+            .pressScale(interactionSource, pressedScale = 0.95f, enabled = enabled)
+            .graphicsLayer { this.alpha = alpha }
             .clip(RoundedCornerShape(24.dp))
             .background(background)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         Text(label, color = textColor, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }

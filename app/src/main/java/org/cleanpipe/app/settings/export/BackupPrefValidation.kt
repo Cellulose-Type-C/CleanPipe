@@ -252,7 +252,7 @@ internal object BackupPrefValidation {
             "youtube_account_status",
             "youtube_restricted_mode_enabled"
         )
-    ) - EXCLUDED_KEYS
+        ) - EXCLUDED_KEYS
 
     /** Preference keys whose stored type is not String, from their call sites. */
     val typedKeys: Map<String, PrefType> = mapOf(

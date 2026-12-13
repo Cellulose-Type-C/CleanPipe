@@ -160,7 +160,7 @@ class HistoryRecordManager(context: Context) {
     val playModeStreamStatistics: Flow<List<StreamStatisticsEntry>>
         get() = streamHistoryTable.getPlayModeStatistics().flowOn(Dispatchers.IO)
 
-    private fun isStreamHistoryEnabled(): Boolean = sharedPreferences.getBoolean(streamHistoryKey, false)
+    private fun isStreamHistoryEnabled(): Boolean = sharedPreferences.getBoolean(streamHistoryKey, true)
 
     // /////////////////////////////////////////////////////
     // Search History
@@ -205,7 +205,7 @@ class HistoryRecordManager(context: Context) {
         }
         ).flowOn(Dispatchers.IO)
 
-    private fun isSearchHistoryEnabled(): Boolean = sharedPreferences.getBoolean(searchHistoryKey, false)
+    private fun isSearchHistoryEnabled(): Boolean = sharedPreferences.getBoolean(searchHistoryKey, true)
 
     // /////////////////////////////////////////////////////
     // Stream State History

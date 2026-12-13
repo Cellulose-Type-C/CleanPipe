@@ -4,7 +4,9 @@ import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -108,6 +110,7 @@ class MainActivity : AppCompatActivity(), MainNavigationHost {
         setContentView(binding.root)
 
         binding.bottomNavigation.setItemActiveIndicatorEnabled(false)
+        binding.bottomNavigation.itemRippleColor = ColorStateList.valueOf(Color.TRANSPARENT)
         toolbarRoom = (binding.fragmentHolder.layoutParams as ViewGroup.MarginLayoutParams).topMargin
         setSupportActionBar(binding.toolbarLayout.toolbar)
         binding.toolbarLayout.toolbar.setNavigationOnClickListener { tabs.handleBack() }

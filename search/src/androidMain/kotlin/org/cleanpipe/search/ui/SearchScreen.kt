@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.cleanpipe.search.R
@@ -40,6 +41,7 @@ import org.cleanpipe.ui.components.ScrollAwayHeader
 class SearchScreen : Fragment() {
 
     private val viewModel: SearchViewModel by viewModels()
+    private var linkJob: Job? = null
 
     /** While typing over earlier results, Back returns to them instead of leaving the screen. */
     private val backToResults = object : OnBackPressedCallback(false) {
@@ -104,11 +106,12 @@ class SearchScreen : Fragment() {
     private fun submit(text: String) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
+        linkJob?.cancel()
         if (!looksLikeLink(trimmed)) {
             viewModel.search(trimmed)
             return
         }
-        viewLifecycleOwner.lifecycleScope.launch {
+        linkJob = viewLifecycleOwner.lifecycleScope.launch {
             val intent = try {
                 Search.host.linkIntent(requireContext(), trimmed)
             } catch (e: CancellationException) {

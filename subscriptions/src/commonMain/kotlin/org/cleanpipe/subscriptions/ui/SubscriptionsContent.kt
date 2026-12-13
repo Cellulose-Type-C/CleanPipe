@@ -26,9 +26,17 @@ import org.cleanpipe.subscriptions.resources.sb_updating_message
 import org.cleanpipe.subscriptions.resources.sb_updating_progress
 import org.cleanpipe.subscriptions.resources.sb_updating_title
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +50,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,12 +64,14 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import org.cleanpipe.ui.platform.rememberPlatformContext
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
@@ -78,14 +90,20 @@ import org.cleanpipe.ui.components.Avatar
 import org.cleanpipe.ui.components.EmptyState
 import org.cleanpipe.ui.components.IconAction
 import org.cleanpipe.ui.components.InfoBanner
+import org.cleanpipe.ui.components.LocalScrollAwayHeader
+import org.cleanpipe.ui.components.LocalTabReselectTicks
+import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.ScreenTopBar
 import org.cleanpipe.ui.components.VideoCard
 import org.cleanpipe.ui.components.VideoCardSkeleton
 import org.cleanpipe.ui.components.VideoRowActions
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.relativeTimeText
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.ui.theme.colorfulSmokeBackground
+
+private val SUBS_BOTTOM_CLEARANCE = 84.dp
 
 /** What the user can do on the Subscriptions tab. */
 internal class SubscriptionsActions(
@@ -101,7 +119,30 @@ internal class SubscriptionsActions(
 @Composable
 internal fun SubscriptionsContent(state: SubscriptionsUiState, actions: SubscriptionsActions) {
     val colors = LocalUiColors.current
-    val hasChannels = state is SubscriptionsUiState.Feed || state is SubscriptionsUiState.Loading
+    val headerState = LocalScrollAwayHeader.current
+    val reselectTicks = LocalTabReselectTicks.current
+    val stripListState = rememberLazyListState()
+    val feedListState = rememberLazyListState()
+
+    val strip = when (state) {
+        is SubscriptionsUiState.Loading -> state.strip
+        is SubscriptionsUiState.Feed -> state.strip
+        else -> null
+    }
+    val hasChannels = strip != null
+
+    LaunchedEffect(reselectTicks) {
+        if (reselectTicks > 0) {
+            headerState.expand()
+            if (feedListState.firstVisibleItemIndex > 0 || feedListState.firstVisibleItemScrollOffset > 0) {
+                feedListState.animateScrollToItem(0)
+            }
+            if (stripListState.firstVisibleItemIndex > 0 || stripListState.firstVisibleItemScrollOffset > 0) {
+                stripListState.animateScrollToItem(0)
+            }
+        }
+    }
+
     Column(Modifier.fillMaxSize().colorfulSmokeBackground(colors.page, colors.isDark)) {
         ScreenTopBar(stringResource(Res.string.sb_title)) {
             IconAction(UiIcons.Search, stringResource(Res.string.sb_search), colors.textPrimary, actions.search)
@@ -109,41 +150,90 @@ internal fun SubscriptionsContent(state: SubscriptionsUiState, actions: Subscrip
                 IconAction(UiIcons.People, stringResource(Res.string.sb_channels), colors.textPrimary, actions.openChannels)
             }
         }
-        when (state) {
-            SubscriptionsUiState.Starting -> Unit
-            SubscriptionsUiState.NoChannels -> EmptyState(
-                icon = UiIcons.AddChannel,
-                title = stringResource(Res.string.sb_empty_title),
-                message = stringResource(Res.string.sb_empty_message),
-                primaryLabel = stringResource(Res.string.sb_find_channels),
-                onPrimary = actions.explore,
-                secondaryLabel = stringResource(Res.string.sb_import_subscriptions),
-                onSecondary = actions.import,
-                modifier = Modifier.fillMaxWidth().weight(1f)
+        // Keep the channel strip hoisted above AnimatedContent so Loading -> Feed never
+        // flashes the avatars or resets horizontal scroll position.
+        if (strip != null) {
+            ChannelStrip(strip, stripListState, actions)
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.divider.copy(alpha = 0.55f))
             )
-            is SubscriptionsUiState.Loading -> {
-                ChannelStrip(state.strip, actions)
-                UpdatingCard(state.updating)
-                Spacer(Modifier.height(8.dp))
-                repeat(2) { VideoCardSkeleton() }
+        }
+        AnimatedContent(
+            targetState = state,
+            contentKey = { it::class },
+            transitionSpec = {
+                val fromStarting = initialState is SubscriptionsUiState.Starting
+                if (fromStarting) {
+                    fadeIn(MotionSpecs.stateFade(120)) togetherWith fadeOut(MotionSpecs.stateFade(80))
+                } else {
+                    fadeIn(MotionSpecs.stateFade(200)) togetherWith fadeOut(MotionSpecs.stateFade(130))
+                }
+            },
+            label = "subscriptionsState",
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        ) { current ->
+            when (current) {
+                SubscriptionsUiState.Starting -> Box(Modifier.fillMaxSize())
+                SubscriptionsUiState.NoChannels -> EmptyState(
+                    icon = UiIcons.AddChannel,
+                    title = stringResource(Res.string.sb_empty_title),
+                    message = stringResource(Res.string.sb_empty_message),
+                    primaryLabel = stringResource(Res.string.sb_find_channels),
+                    onPrimary = actions.explore,
+                    secondaryLabel = stringResource(Res.string.sb_import_subscriptions),
+                    onSecondary = actions.import,
+                    modifier = Modifier.fillMaxSize().padding(bottom = SUBS_BOTTOM_CLEARANCE)
+                )
+                is SubscriptionsUiState.Loading -> Column(Modifier.fillMaxSize().padding(top = 10.dp)) {
+                    UpdatingCard(current.updating)
+                    Spacer(Modifier.height(10.dp))
+                    repeat(2) { VideoCardSkeleton() }
+                }
+                is SubscriptionsUiState.Feed -> FeedBody(current, actions, feedListState, Modifier.fillMaxSize())
             }
-            is SubscriptionsUiState.Feed -> FeedBody(state, actions, Modifier.weight(1f))
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeedBody(state: SubscriptionsUiState.Feed, actions: SubscriptionsActions, modifier: Modifier) {
+private fun FeedBody(
+    state: SubscriptionsUiState.Feed,
+    actions: SubscriptionsActions,
+    listState: LazyListState,
+    modifier: Modifier
+) {
     val colors = LocalUiColors.current
     val pullState = rememberPullToRefreshState()
+    val feedAlpha by animateFloatAsState(
+        targetValue = if (state.updating != null) UPDATING_ALPHA else 1f,
+        animationSpec = MotionSpecs.stateFade(220),
+        label = "subsFeedAlpha"
+    )
     Column(modifier) {
-        ChannelStrip(state.strip, actions)
-        if (state.updating != null) {
-            UpdatingCard(state.updating)
-            Spacer(Modifier.height(10.dp))
-        } else {
-            StatusRow(state, actions.refresh)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(MotionSpecs.smoothSpring())
+        ) {
+            AnimatedContent(
+                targetState = state.updating != null,
+                transitionSpec = {
+                    fadeIn(MotionSpecs.stateFade(180)) togetherWith fadeOut(MotionSpecs.stateFade(120))
+                },
+                label = "subsStatusHeader"
+            ) { isUpdating ->
+                if (isUpdating) {
+                    Box(Modifier.padding(top = 10.dp, bottom = 10.dp)) {
+                        UpdatingCard(state.updating)
+                    }
+                } else {
+                    StatusRow(state, actions.refresh)
+                }
+            }
         }
         PullToRefreshBox(
             // The progress card above already shows the check; the pull only starts it.
@@ -162,9 +252,10 @@ private fun FeedBody(state: SubscriptionsUiState.Feed, actions: SubscriptionsAct
             modifier = Modifier.fillMaxSize()
         ) {
             LazyColumn(
-                contentPadding = PaddingValues(bottom = 8.dp),
-                // The old videos stay while the new ones arrive, but quieter.
-                modifier = Modifier.fillMaxSize().alpha(if (state.updating != null) UPDATING_ALPHA else 1f)
+                state = listState,
+                contentPadding = PaddingValues(top = 4.dp, bottom = SUBS_BOTTOM_CLEARANCE),
+                // The old videos stay while the new ones arrive, smoothly dimmed on GPU.
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = feedAlpha }
             ) {
                 state.notice?.let { notice ->
                     item(key = "notice", contentType = "notice") { NoticeBanner(notice, actions.refresh) }
@@ -187,13 +278,18 @@ private fun FeedBody(state: SubscriptionsUiState.Feed, actions: SubscriptionsAct
     }
 }
 
-private const val UPDATING_ALPHA = 0.55f
+private const val UPDATING_ALPHA = 0.6f
 
-/** The channels as round profile pictures; a red ring marks the ones with new videos. */
+/** The channels as round profile pictures; an accent ring marks the ones with new videos. */
 @Composable
-private fun ChannelStrip(strip: List<StripChannel>, actions: SubscriptionsActions) {
+private fun ChannelStrip(
+    strip: List<StripChannel>,
+    listState: LazyListState,
+    actions: SubscriptionsActions
+) {
     LazyRow(
-        contentPadding = PaddingValues(start = 12.dp, end = 8.dp, top = 2.dp, bottom = 6.dp),
+        state = listState,
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -204,26 +300,42 @@ private fun ChannelStrip(strip: List<StripChannel>, actions: SubscriptionsAction
     }
 }
 
-private val TILE_WIDTH = 68.dp
+private val TILE_WIDTH = 70.dp
 
 @Composable
 private fun AllChannelsTile(onClick: () -> Unit) {
     val colors = LocalUiColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(TILE_WIDTH)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressScale(interactionSource, pressedScale = 0.93f)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
             .padding(vertical = 4.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(56.dp)
+            modifier = Modifier.size(58.dp)
         ) {
-            Icon(UiIcons.People, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(22.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(colors.chip)
+                    .border(1.dp, colors.divider.copy(alpha = 0.8f), CircleShape)
+            ) {
+                Icon(UiIcons.People, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(22.dp))
+            }
         }
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             stringResource(Res.string.sb_all),
             color = colors.textPrimary,
@@ -240,29 +352,41 @@ private fun ChannelTile(item: StripChannel, onClick: () -> Unit) {
     val colors = LocalUiColors.current
     val name = item.channel.name
     val description = if (item.hasNew) stringResource(Res.string.sb_channel_new_videos, name) else name
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(TILE_WIDTH)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressScale(interactionSource, pressedScale = 0.93f)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
             .semantics { contentDescription = description }
             .padding(vertical = 4.dp)
     ) {
         Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(56.dp)
-                .border(2.dp, if (item.hasNew) colors.accent else Color.Transparent, CircleShape)
-                .padding(3.dp)
+                .size(58.dp)
+                .border(
+                    width = if (item.hasNew) 2.dp else 1.dp,
+                    color = if (item.hasNew) colors.accent else colors.divider.copy(alpha = 0.55f),
+                    shape = CircleShape
+                )
         ) {
-            Avatar(item.channel.avatarUrl, name, 46.dp)
+            Avatar(item.channel.avatarUrl, name, 48.dp)
         }
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             name,
             color = if (item.hasNew) colors.textPrimary else colors.textSecondary,
             fontSize = 11.5.sp,
             lineHeight = 15.sp,
+            fontWeight = if (item.hasNew) FontWeight.SemiBold else FontWeight.Normal,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -277,12 +401,37 @@ private fun StatusRow(state: SubscriptionsUiState.Feed, refresh: () -> Unit) {
     val colors = LocalUiColors.current
     val updated = state.lastUpdated?.let { stringResource(Res.string.sb_updated, relativeTimeText(it)) }
         ?: stringResource(Res.string.sb_not_updated)
-    val summary = if (state.newCount > 0) "$updated · ${stringResource(Res.string.sb_new_count, state.newCount)}" else updated
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().height(40.dp).padding(start = 16.dp, end = 4.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().height(44.dp).padding(start = 16.dp, end = 4.dp)
     ) {
-        Text(summary, color = colors.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(
+            updated,
+            color = colors.textSecondary,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        if (state.newCount > 0) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.accent.copy(alpha = if (colors.isDark) 0.18f else 0.12f))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    stringResource(Res.string.sb_new_count, state.newCount),
+                    color = colors.accent,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
         IconAction(UiIcons.Refresh, stringResource(Res.string.sb_refresh), colors.textSecondary, refresh, size = 44.dp, iconSize = 20.dp)
     }
 }
@@ -295,9 +444,10 @@ private fun UpdatingCard(updating: Updating?) {
         Modifier
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(colors.card)
-            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp)
+            .border(1.dp, colors.divider.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -311,7 +461,8 @@ private fun UpdatingCard(updating: Updating?) {
                 Text(
                     stringResource(Res.string.sb_updating_progress, updating.done.coerceAtMost(updating.total), updating.total),
                     color = colors.textSecondary,
-                    fontSize = 13.sp
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
@@ -321,8 +472,13 @@ private fun UpdatingCard(updating: Updating?) {
         if (fraction == null) {
             LinearProgressIndicator(color = colors.accent, trackColor = colors.chip, strokeCap = StrokeCap.Round, gapSize = 0.dp, modifier = barModifier)
         } else {
+            val animatedFraction by animateFloatAsState(
+                targetValue = fraction,
+                animationSpec = MotionSpecs.stateFade(220),
+                label = "subsUpdateProgress"
+            )
             LinearProgressIndicator(
-                progress = { fraction },
+                progress = { animatedFraction },
                 color = colors.accent,
                 trackColor = colors.chip,
                 strokeCap = StrokeCap.Round,

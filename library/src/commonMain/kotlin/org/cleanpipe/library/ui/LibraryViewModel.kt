@@ -55,7 +55,7 @@ internal class LibraryViewModel : ViewModel() {
         LibraryState(host.history.isEnabled, history, watchLater, loved, playlists)
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        SharingStarted.Lazily,
         LibraryState(
             historyEnabled = true,
             history = null,

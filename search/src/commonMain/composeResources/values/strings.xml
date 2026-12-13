@@ -15,6 +15,9 @@
     <string name="sp_clear_history_title">Clear search history?</string>
     <string name="sp_clear_history_body">All your recent searches will be removed.</string>
     <string name="sp_cancel">Cancel</string>
+    <string name="sp_empty_title">Find videos, channels &amp; playlists</string>
+    <string name="sp_empty_body">Type keywords or paste a YouTube link to open it directly.</string>
+    <string name="sp_open_link">Open link directly</string>
 
     <!-- Filters -->
     <string name="sp_filters">Filters</string>

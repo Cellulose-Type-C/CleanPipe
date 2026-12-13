@@ -1,10 +1,12 @@
 package org.cleanpipe.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +44,8 @@ import org.jetbrains.compose.resources.stringResource
 /** Size of the thumbnails in compact rows and shelves, as in the designs. */
 val SMALL_THUMB_WIDTH = 168.dp
 val SMALL_THUMB_HEIGHT = 94.dp
-private val SMALL_THUMB_SHAPE = RoundedCornerShape(8.dp)
+private val SMALL_THUMB_SHAPE = RoundedCornerShape(10.dp)
+private val CARD_THUMB_SHAPE = RoundedCornerShape(12.dp)
 
 /** What a tap on a video can do. */
 class VideoRowActions(
@@ -52,12 +56,18 @@ class VideoRowActions(
     val openChannel: (VideoItem) -> Unit = {}
 )
 
-/** Opens on tap, shows the menu on a long press, and reports the first touch. */
+/** Opens on tap, shows the menu on a long press, reports first touch, and gives subtle GPU press feedback. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Modifier.videoClicks(video: VideoItem, actions: VideoRowActions): Modifier {
+private fun Modifier.videoClicks(
+    video: VideoItem,
+    actions: VideoRowActions,
+    pressedScale: Float = 0.985f
+): Modifier {
     val current = rememberUpdatedState(video)
+    val interactionSource = remember { MutableInteractionSource() }
     return this
+        .pressScale(interactionSource, pressedScale = pressedScale)
         .pointerInput(actions) {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false)
@@ -65,6 +75,8 @@ private fun Modifier.videoClicks(video: VideoItem, actions: VideoRowActions): Mo
             }
         }
         .combinedClickable(
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
             role = Role.Button,
             onLongClick = { actions.menu(current.value) },
             onClick = { actions.open(current.value) }
@@ -72,27 +84,33 @@ private fun Modifier.videoClicks(video: VideoItem, actions: VideoRowActions): Mo
 }
 
 /**
- * A full-width video as on Home: the thumbnail edge to edge, then the channel's avatar, the title
- * and one line of details.
+ * A full-width feed video card: rounded 16:9 thumbnail with clean horizontal inset, channel avatar,
+ * crisp two-line title, metadata line, and overflow menu.
  */
 @Composable
 fun VideoCard(video: VideoItem, actions: VideoRowActions, modifier: Modifier = Modifier) {
     val colors = LocalUiColors.current
-    Column(modifier.fillMaxWidth().videoClicks(video, actions)) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(CARD_THUMB_SHAPE)
+            .videoClicks(video, actions, pressedScale = 0.982f)
+    ) {
         VideoThumbnail(
             video,
             Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-            shape = RectangleShape,
+            shape = CARD_THUMB_SHAPE,
             scale = ThumbnailScale.LARGE
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 12.dp, bottom = 14.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 0.dp, top = 11.dp, bottom = 12.dp)
         ) {
             Avatar(
                 video.channelAvatarUrl,
                 video.channelName,
-                36.dp,
+                38.dp,
                 Modifier
                     .clip(CircleShape)
                     .clickable(
@@ -107,7 +125,7 @@ fun VideoCard(video: VideoItem, actions: VideoRowActions, modifier: Modifier = M
                     color = colors.textPrimary,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -126,7 +144,7 @@ fun VideoCard(video: VideoItem, actions: VideoRowActions, modifier: Modifier = M
                 stringResource(Res.string.ui_more_options),
                 colors.textSecondary,
                 onClick = { actions.menu(video) },
-                size = 40.dp,
+                size = 38.dp,
                 iconSize = 20.dp
             )
         }
@@ -194,7 +212,7 @@ fun VideoRow(
 @Composable
 fun VideoTile(video: VideoItem, actions: VideoRowActions, modifier: Modifier = Modifier) {
     val colors = LocalUiColors.current
-    Column(modifier.width(SMALL_THUMB_WIDTH).clip(SMALL_THUMB_SHAPE).videoClicks(video, actions)) {
+    Column(modifier.width(SMALL_THUMB_WIDTH).clip(SMALL_THUMB_SHAPE).videoClicks(video, actions, pressedScale = 0.97f)) {
         VideoThumbnail(video, Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT), SMALL_THUMB_SHAPE)
         Spacer(Modifier.height(7.dp))
         Text(
@@ -221,17 +239,17 @@ fun VideoTile(video: VideoItem, actions: VideoRowActions, modifier: Modifier = M
 /** A placeholder for one [VideoCard] while the list loads. */
 @Composable
 fun VideoCardSkeleton() {
-    Column(Modifier.fillMaxWidth()) {
-        Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f), RectangleShape)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Skeleton(Modifier.fillMaxWidth().aspectRatio(16f / 9f), CARD_THUMB_SHAPE)
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp)
+            modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 8.dp, top = 11.dp, bottom = 12.dp)
         ) {
-            Skeleton(Modifier.size(36.dp), CircleShape)
+            Skeleton(Modifier.size(38.dp), CircleShape)
             Column(Modifier.weight(1f)) {
                 Skeleton(Modifier.fillMaxWidth(0.85f).height(13.dp), RoundedCornerShape(7.dp))
-                Spacer(Modifier.height(10.dp))
-                Skeleton(Modifier.fillMaxWidth(0.6f).height(11.dp), RoundedCornerShape(6.dp))
+                Spacer(Modifier.height(9.dp))
+                Skeleton(Modifier.fillMaxWidth(0.58f).height(11.dp), RoundedCornerShape(6.dp))
             }
         }
     }

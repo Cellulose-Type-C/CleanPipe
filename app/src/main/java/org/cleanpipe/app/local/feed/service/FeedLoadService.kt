@@ -141,7 +141,7 @@ class FeedLoadService : Service() {
 
     private fun createNotification(): NotificationCompat.Builder {
         val cancelActionIntent = PendingIntentCompat
-            .getBroadcast(this, NOTIFICATION_ID, Intent(ACTION_CANCEL), 0, false)
+            .getBroadcast(this, NOTIFICATION_ID, Intent(ACTION_CANCEL).setPackage(packageName), 0, true)
 
         return NotificationCompat.Builder(this, getString(R.string.notification_channel_id))
             .setOngoing(true)

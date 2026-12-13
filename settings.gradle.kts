@@ -45,15 +45,22 @@ val localProperties = java.util.Properties().apply {
     }
 }
 val configuredExtractorPath = localProperties.getProperty("newpipe.extractor.dir")
+// Builds that must not silently substitute whatever extractor checkout happens to be
+// next to this project (release CI) disable the composite build explicitly, so the
+// pinned dependency in gradle/libs.versions.toml is what gets compiled.
+val localExtractorDisabled = localProperties.getProperty("newpipe.extractor.local")
+    ?.equals("false", ignoreCase = true) == true ||
+    providers.gradleProperty("newpipe.extractor.local").orNull
+        ?.equals("false", ignoreCase = true) == true
 val extractorDir = if (configuredExtractorPath != null) {
     settingsDir.resolve(configuredExtractorPath)
 } else {
-    listOf("../CleanPipeExtractor", "../CleanPipeExtractor-WEB-SAFARI", "../NewPipeExtractor")
+    listOf("CleanPipeExtractor", "../CleanPipeExtractor", "../CleanPipeExtractor-WEB-SAFARI", "../NewPipeExtractor")
         .map { settingsDir.resolve(it) }
         .firstOrNull { it.isDirectory }
         ?: settingsDir.resolve("../CleanPipeExtractor")
 }
-if (extractorDir.isDirectory) {
+if (!localExtractorDisabled && extractorDir.isDirectory) {
     includeBuild(extractorDir) {
         dependencySubstitution {
             substitute(module("com.github.TeamNewPipe:NewPipeExtractor"))

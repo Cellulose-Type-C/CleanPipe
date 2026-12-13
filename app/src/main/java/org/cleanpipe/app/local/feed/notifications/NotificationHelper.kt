@@ -71,7 +71,13 @@ class NotificationHelper(val context: Context) {
             .getChannelIntent(context, data.serviceId, data.url)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         summaryBuilder.setContentIntent(
-            PendingIntentCompat.getActivity(context, data.pseudoId, intent, 0, false)
+            PendingIntentCompat.getActivity(
+                context,
+                data.pseudoId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT,
+                false
+            )
         )
 
         val avatarIcon =

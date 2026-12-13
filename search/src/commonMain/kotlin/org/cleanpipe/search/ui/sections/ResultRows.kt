@@ -13,12 +13,18 @@ import org.cleanpipe.search.resources.sp_videos_count
 import org.cleanpipe.search.resources.sp_views
 import org.cleanpipe.search.resources.sp_watching
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +68,9 @@ import org.cleanpipe.search.ui.components.Skeleton
 import org.cleanpipe.search.ui.theme.LIVE_RED
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.search.ui.theme.SearchIcons
+import org.cleanpipe.ui.components.MotionSpecs
+import org.cleanpipe.ui.components.pressScale
+import org.cleanpipe.ui.components.springPop
 import org.cleanpipe.extractor.channel.ChannelInfoItem
 import org.cleanpipe.extractor.playlist.PlaylistInfoItem
 import org.cleanpipe.extractor.stream.StreamInfoItem
@@ -68,7 +78,7 @@ import org.cleanpipe.extractor.stream.StreamType
 
 private val THUMB_WIDTH = 168.dp
 private val THUMB_HEIGHT = 94.dp
-private val THUMB_SHAPE = RoundedCornerShape(8.dp)
+private val THUMB_SHAPE = RoundedCornerShape(10.dp)
 
 /** What a tap on a result row can do. */
 internal class ResultActions(
@@ -87,10 +97,12 @@ internal class ResultActions(
 internal fun VideoRow(item: StreamInfoItem, progress: Float, actions: ResultActions) {
     val colors = LocalSearchColors.current
     val isLive = item.streamType == StreamType.LIVE_STREAM || item.streamType == StreamType.AUDIO_LIVE_STREAM
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interactionSource, pressedScale = 0.985f)
             .pointerInput(item) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -98,13 +110,21 @@ internal fun VideoRow(item: StreamInfoItem, progress: Float, actions: ResultActi
                 }
             }
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onLongClick = { actions.videoMenu(item) },
                 onClick = { actions.openVideo(item) }
             )
             .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
     ) {
-        Box(Modifier.size(THUMB_WIDTH, THUMB_HEIGHT).clip(THUMB_SHAPE).background(colors.skeleton)) {
+        Box(
+            Modifier
+                .size(THUMB_WIDTH, THUMB_HEIGHT)
+                .clip(THUMB_SHAPE)
+                .background(colors.skeleton)
+                .border(1.dp, colors.divider.copy(alpha = 0.55f), THUMB_SHAPE)
+        ) {
             AsyncImage(
                 model = Images.thumbnail(item.thumbnails),
                 contentDescription = null,
@@ -126,9 +146,9 @@ internal fun VideoRow(item: StreamInfoItem, progress: Float, actions: ResultActi
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(5.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(if (isLive) LIVE_RED else Color.Black.copy(alpha = 0.8f))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isLive) LIVE_RED else Color.Black.copy(alpha = 0.82f))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
                 )
             }
             if (progress > 0f) WatchedBar(progress, Modifier.align(Alignment.BottomStart))
@@ -182,13 +202,19 @@ private fun WatchedBar(progress: Float, modifier: Modifier) {
 internal fun ChannelRow(item: ChannelInfoItem, actions: ResultActions) {
     val colors = LocalSearchColors.current
     val subscribed by actions.subscribed(item).collectAsStateWithLifecycle()
+    val interactionSource = remember { MutableInteractionSource() }
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button) { actions.openChannel(item) }
+                .pressScale(interactionSource, pressedScale = 0.985f)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button
+                ) { actions.openChannel(item) }
                 .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
         ) {
             Avatar(Images.avatar(item.thumbnails), item.name, 56.dp)
@@ -200,14 +226,26 @@ internal fun ChannelRow(item: ChannelInfoItem, actions: ResultActions) {
                     else -> null
                 }
                 if (details != null) {
-                    Text(details, color = colors.textSecondary, fontSize = 12.5.sp, lineHeight = 17.sp, maxLines = 1)
+                    Text(
+                        details,
+                        color = colors.textSecondary,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             // Unknown until the database answers; no button beats a button that flips.
-            subscribed?.let { isSubscribed ->
+            AnimatedVisibility(
+                visible = subscribed != null,
+                enter = fadeIn(MotionSpecs.stateFade(160)) + scaleIn(initialScale = 0.92f)
+            ) {
+                val isSubscribed = subscribed ?: return@AnimatedVisibility
                 Pill(
                     onClick = { actions.toggleSubscription(item) },
-                    background = if (isSubscribed) colors.chip else colors.accent
+                    background = if (isSubscribed) colors.chip else colors.accent,
+                    modifier = Modifier.springPop(isSubscribed, peakScale = 1.08f)
                 ) {
                     Text(
                         stringResource(if (isSubscribed) Res.string.sp_subscribed else Res.string.sp_subscribe),
@@ -227,14 +265,26 @@ internal fun ChannelRow(item: ChannelInfoItem, actions: ResultActions) {
 @Composable
 internal fun PlaylistRow(item: PlaylistInfoItem, actions: ResultActions) {
     val colors = LocalSearchColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button) { actions.openPlaylist(item) }
+            .pressScale(interactionSource, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button
+            ) { actions.openPlaylist(item) }
             .padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
     ) {
-        Box(Modifier.size(THUMB_WIDTH, THUMB_HEIGHT).clip(THUMB_SHAPE).background(colors.skeleton)) {
+        Box(
+            Modifier
+                .size(THUMB_WIDTH, THUMB_HEIGHT)
+                .clip(THUMB_SHAPE)
+                .background(colors.skeleton)
+                .border(1.dp, colors.divider.copy(alpha = 0.55f), THUMB_SHAPE)
+        ) {
             AsyncImage(
                 model = Images.thumbnail(item.thumbnails),
                 contentDescription = null,
@@ -248,7 +298,7 @@ internal fun PlaylistRow(item: PlaylistInfoItem, actions: ResultActions) {
                     .align(Alignment.CenterEnd)
                     .width(56.dp)
                     .fillMaxHeight()
-                    .background(Color.Black.copy(alpha = 0.72f))
+                    .background(Color.Black.copy(alpha = 0.74f))
             ) {
                 if (item.streamCount >= 0) {
                     Text(Formats.compactCount(item.streamCount), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -304,9 +354,14 @@ private fun NameWithBadge(name: String, verified: Boolean, fontSize: Int, color:
 /** A round avatar showing the name's initials on a stable color until (or instead of) the image. */
 @Composable
 private fun Avatar(url: String?, name: String, size: Dp) {
+    val colors = LocalSearchColors.current
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(size).clip(CircleShape).background(avatarColor(name))
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(avatarColor(name))
+            .border(1.dp, colors.divider.copy(alpha = 0.6f), CircleShape)
     ) {
         Text(
             initialsOf(name),

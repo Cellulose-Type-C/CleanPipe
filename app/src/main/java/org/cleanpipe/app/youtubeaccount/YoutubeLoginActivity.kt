@@ -123,8 +123,14 @@ class YoutubeLoginActivity : AppCompatActivity() {
 
     private inner class LoginClient : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            // Only web pages, over HTTPS: no other app is started and nothing is downgraded
-            return request.url.scheme != "https"
+            // Only HTTPS, and main-frame navigations only on Google/YouTube hosts: a page
+            // linked from YouTube must not be able to navigate this sign-in screen to a
+            // look-alike sign-in page on an attacker host. Subresources keep the plain
+            // HTTPS rule (they cannot show a fake sign-in form).
+            if (!request.isForMainFrame) {
+                return request.url.scheme != "https"
+            }
+            return !isAllowedLoginNavigation(request.url.toString())
         }
 
         override fun onPageFinished(view: WebView, url: String) {
@@ -249,6 +255,26 @@ class YoutubeLoginActivity : AppCompatActivity() {
         fun browserUserAgent(webViewUserAgent: String): String = webViewUserAgent.replace(WEB_VIEW_MARKERS, "")
 
         /**
+         * Whether the sign-in flow may navigate to this page: HTTPS on a host Google operates
+         * for sign-in and YouTube. Attackers cannot register subdomains of these, so a
+         * look-alike sign-in page cannot be swapped in through a link.
+         */
+        fun isAllowedLoginNavigation(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            val parsed = try {
+                URI(url)
+            } catch (e: URISyntaxException) {
+                return false
+            }
+            val host = parsed.host?.lowercase() ?: return false
+            return parsed.scheme.equals("https", ignoreCase = true) &&
+                (
+                    host == "google.com" || host.endsWith(".google.com") ||
+                        host == "youtube.com" || host.endsWith(".youtube.com")
+                    )
+        }
+
+        /**
          * Whether a page is where signing in ends up, on YouTube and not on one of the pages on
          * the way, which have not got all the cookies yet.
          */
@@ -258,11 +284,12 @@ class YoutubeLoginActivity : AppCompatActivity() {
             } catch (e: URISyntaxException) {
                 return false
             }
-            val host = parsed.host ?: return false
-            val onYoutube = host == "youtube.com" || host.endsWith(".youtube.com")
-            return parsed.scheme == "https" && onYoutube &&
-                !host.startsWith("accounts.") && parsed.path?.startsWith("/signin") != true
+            val host = parsed.host?.lowercase() ?: return false
+            return parsed.scheme == "https" && host in LANDING_HOSTS &&
+                parsed.path?.startsWith("/signin") != true
         }
+
+        private val LANDING_HOSTS = setOf("youtube.com", "www.youtube.com", "m.youtube.com")
 
         /** Decodes what `evaluateJavascript` returns, which is JSON, to the string it holds. */
         fun parseJavascriptString(result: String?): String? {

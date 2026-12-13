@@ -217,6 +217,9 @@ class Mp4DashReader(source: SharpStream) {
 
     @Throws(IOException::class)
     private fun readFullBox(ref: Box): ByteArray {
+        if (ref.size < 8 || ref.size > MAX_BOX_BYTES) {
+            throw IOException("Box size ${ref.size} is out of range: type=${boxName(ref.type)}")
+        }
         val size = ref.size.toInt()
         val buffer = ByteBuffer.allocate(size)
         buffer.putInt(size)
@@ -364,7 +367,11 @@ class Mp4DashReader(source: SharpStream) {
         if (hasFlag(obj.bFlags, 0x0200)) obj.entriesRowSize += 4
         if (hasFlag(obj.bFlags, 0x0400)) obj.entriesRowSize += 4
         if (hasFlag(obj.bFlags, 0x0800)) obj.entriesRowSize += 4
-        obj.bEntries = ByteArray(obj.entriesRowSize * obj.entryCount)
+        val entriesBytes = obj.entriesRowSize.toLong() * obj.entryCount.toLong()
+        if (obj.entryCount < 0 || entriesBytes < 0 || entriesBytes > MAX_ENTRIES_BYTES) {
+            throw IOException("Trun entry count ${obj.entryCount} is out of range")
+        }
+        obj.bEntries = ByteArray(entriesBytes.toInt())
 
         if (hasFlag(obj.bFlags, 0x0001)) {
             obj.dataOffset = stream.readInt()
@@ -504,7 +511,8 @@ class Mp4DashReader(source: SharpStream) {
         moov.mvhd = parseMvhd()
         ensure(b)
 
-        val tmp = ArrayList<Trak>(moov.mvhd.nextTrackId.toInt())
+        // nextTrackId is stream-controlled; it sizes a guess, never an allocation need.
+        val tmp = ArrayList<Trak>(moov.mvhd.nextTrackId.toInt().coerceIn(0, 1024))
         while (true) {
             b = untilBox(ref, ATOM_TRAK, ATOM_MVEX) ?: break
             when (b.type) {
@@ -755,6 +763,9 @@ class Mp4DashReader(source: SharpStream) {
 
             val sample = Mp4DashSample()
             sample.info = traf.trun.getAbsoluteEntry(i++, traf.tfhd)
+            if (sample.info.sampleSize < 0 || sample.info.sampleSize > MAX_SAMPLE_BYTES) {
+                throw IOException("Sample size ${sample.info.sampleSize} is out of range")
+            }
             sample.data = ByteArray(sample.info.sampleSize)
 
             if (streamData.read(sample.data) != sample.info.sampleSize) {
@@ -770,6 +781,12 @@ class Mp4DashReader(source: SharpStream) {
     }
 
     companion object {
+        // Sizes in a downloaded segment can be lies; every allocation below is bounded
+        // by one of these rather than by the (unchecked) header values alone.
+        private const val MAX_BOX_BYTES = 64L * 1024 * 1024
+        private const val MAX_ENTRIES_BYTES = 64L * 1024 * 1024
+        private const val MAX_SAMPLE_BYTES = 256L * 1024 * 1024
+
         private const val ATOM_MOOF = 0x6D6F6F66
         private const val ATOM_MFHD = 0x6D666864
         private const val ATOM_TRAF = 0x74726166

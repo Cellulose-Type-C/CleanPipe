@@ -72,10 +72,10 @@ fun VideoThumbnail(
                 maxLines = 1,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = scale.badgeMargin, bottom = scale.badgeMargin + 2.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (video.isLive) LIVE_RED else Color.Black.copy(alpha = 0.8f))
-                    .padding(horizontal = if (scale == ThumbnailScale.LARGE) 5.dp else 4.dp, vertical = 1.dp)
+                    .padding(end = scale.badgeMargin, bottom = scale.badgeMargin + if (video.progress > 0f) scale.barHeight else 0.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (video.isLive) LIVE_RED else Color.Black.copy(alpha = 0.82f))
+                    .padding(horizontal = if (scale == ThumbnailScale.LARGE) 6.dp else 5.dp, vertical = 2.dp)
             )
         }
         if (video.progress > 0f) {

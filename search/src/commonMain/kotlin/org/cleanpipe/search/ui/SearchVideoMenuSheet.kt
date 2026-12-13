@@ -14,8 +14,11 @@ import org.cleanpipe.ui.resources.ui_share
 import org.cleanpipe.ui.resources.ui_show_channel_details
 import org.cleanpipe.ui.resources.ui_video_actions
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +65,7 @@ import org.cleanpipe.search.data.Images
 import org.cleanpipe.search.ui.theme.LocalSearchColors
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.VideoItem
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.shareText
 import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.extractor.stream.StreamInfoItem
@@ -94,7 +98,15 @@ internal fun SearchVideoMenuSheet(
         containerColor = colors.sheet,
         contentColor = colors.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-        dragHandle = null,
+        dragHandle = {
+            Box(
+                Modifier
+                    .padding(top = 8.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(colors.sheetHandle)
+            )
+        },
         tonalElevation = 0.dp
     ) {
         Column(
@@ -107,7 +119,7 @@ internal fun SearchVideoMenuSheet(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 12.dp, top = 14.dp),
+                    .padding(start = 20.dp, end = 12.dp, top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -118,7 +130,14 @@ internal fun SearchVideoMenuSheet(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = { close {} }, modifier = Modifier.size(40.dp)) {
+                val closeInteraction = remember { MutableInteractionSource() }
+                IconButton(
+                    onClick = { close {} },
+                    interactionSource = closeInteraction,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .pressScale(closeInteraction, pressedScale = 0.88f)
+                ) {
                     Icon(
                         UiIcons.Close,
                         contentDescription = stringResource(UiRes.string.ui_close),
@@ -135,11 +154,13 @@ internal fun SearchVideoMenuSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val thumbShape = RoundedCornerShape(10.dp)
                 Box(
                     Modifier
                         .size(107.dp, 60.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(thumbShape)
                         .background(colors.skeleton)
+                        .border(1.dp, colors.divider.copy(alpha = 0.55f), thumbShape)
                 ) {
                     if (video.thumbnailUrl != null) {
                         AsyncImage(
@@ -230,13 +251,21 @@ private fun PlayInPlayModeCard(
     onClick: () -> Unit
 ) {
     val label = stringResource(UiRes.string.ui_play_in_play_mode)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
+            .pressScale(interactionSource, pressedScale = 0.97f)
             .clip(RoundedCornerShape(16.dp))
             .background(accent)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = label,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -269,11 +298,19 @@ private fun PlayInPlayModeCard(
 private fun MenuRow(icon: ImageVector, label: StringResource, onClick: () -> Unit) {
     val colors = LocalSearchColors.current
     val text = stringResource(label)
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clickable(role = Role.Button, onClickLabel = text, onClick = onClick)
+            .pressScale(interactionSource, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = text,
+                onClick = onClick
+            )
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -1,10 +1,13 @@
 package org.cleanpipe.videopage.ui.sections
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,16 +16,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_close
 import org.cleanpipe.videopage.resources.vp_pause
@@ -48,15 +53,20 @@ internal fun MiniPlayerBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = LocalPageColors.current
     val seekSeconds = (seekStepMs / 1000).coerceAtLeast(1L)
+    val closeInteraction = remember { MutableInteractionSource() }
     Box(modifier.fillMaxSize()) {
         Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(2.dp)
                 .size(36.dp)
+                .pressScale(closeInteraction, pressedScale = 0.86f)
                 .clip(CircleShape)
                 .clickable(
+                    interactionSource = closeInteraction,
+                    indication = LocalIndication.current,
                     onClickLabel = stringResource(Res.string.vp_close),
                     role = Role.Button,
                     onClick = onClose
@@ -75,6 +85,25 @@ internal fun MiniPlayerBar(
                     contentDescription = stringResource(Res.string.vp_close),
                     tint = Color.White,
                     modifier = Modifier.size(15.dp)
+                )
+            }
+        }
+
+        if (!state.isLive && state.durationMs > 0L) {
+            val progress = (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(bottom = 44.dp)
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(Color.White.copy(alpha = 0.22f))
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(progress)
+                        .fillMaxHeight()
+                        .background(colors.accent)
                 )
             }
         }
@@ -128,13 +157,22 @@ private fun MiniSeekButton(
     onClick: () -> Unit
 ) {
     val colors = LocalPageColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         Modifier
             .size(44.dp)
-            .alpha(if (enabled) 1f else 0.4f)
+            .pressScale(interactionSource, pressedScale = 0.88f, enabled = enabled)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .clip(CircleShape)
             .semantics { contentDescription = label }
-            .clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClickLabel = label,
+                role = Role.Button,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = null, tint = colors.icon, modifier = Modifier.size(24.dp))

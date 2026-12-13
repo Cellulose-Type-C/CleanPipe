@@ -91,6 +91,11 @@ class WebMReader(source: SharpStream) {
     @Throws(IOException::class)
     private fun readBlob(parent: Element): ByteArray {
         val length = parent.contentSize
+        // contentSize is a raw stream-declared varint (and -1 means "unknown size" in
+        // EBML): never allocate from it unchecked.
+        if (length < 0 || length > MAX_ELEMENT_BYTES) {
+            throw IOException("Element size $length is out of range")
+        }
         val buffer = ByteArray(length.toInt())
         val read = stream.read(buffer)
         if (read < length) {
@@ -433,6 +438,8 @@ class WebMReader(source: SharpStream) {
     }
 
     companion object {
+        private const val MAX_ELEMENT_BYTES = 64L * 1024 * 1024
+
         private const val ID_EMBL = 0x0A45DFA3
         private const val ID_EMBL_READ_VERSION = 0x02F7
         private const val ID_EMBL_DOC_TYPE = 0x0282

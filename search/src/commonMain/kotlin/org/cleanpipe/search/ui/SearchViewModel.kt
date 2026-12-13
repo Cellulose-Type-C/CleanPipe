@@ -109,7 +109,9 @@ internal class SearchViewModel(private val saved: SavedStateHandle) : ViewModel(
     val country: StateFlow<CountryLocationState> = host.country.countryState
 
     private val subscriptionStates = HashMap<String, StateFlow<Boolean?>>()
+    private val togglingSubscriptions = HashSet<String>()
     private var searchJob: Job? = null
+    private var progressJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -197,6 +199,8 @@ internal class SearchViewModel(private val saved: SavedStateHandle) : ViewModel(
 
     private fun runSearch() {
         searchJob?.cancel()
+        progressJob?.cancel()
+        progressJob = null
         _results.value = Results.Loading
         _progress.value = emptyMap()
         val text = _submitted.value
@@ -272,9 +276,15 @@ internal class SearchViewModel(private val saved: SavedStateHandle) : ViewModel(
     private fun loadProgress(items: List<InfoItem>) {
         val streams = items.filterIsInstance<StreamInfoItem>()
         if (streams.isEmpty()) return
-        viewModelScope.launch {
+        val activeQuery = _submitted.value
+        val activeFilter = _filter.value
+        progressJob = viewModelScope.launch {
             attempt { host.history.watchProgress(streams) }
-                .onSuccess { found -> if (found.isNotEmpty()) _progress.update { it + found } }
+                .onSuccess { found ->
+                    if (found.isNotEmpty() && _submitted.value == activeQuery && _filter.value == activeFilter) {
+                        _progress.update { it + found }
+                    }
+                }
         }
     }
 
@@ -293,9 +303,17 @@ internal class SearchViewModel(private val saved: SavedStateHandle) : ViewModel(
             emptyList()
         }
         val fromHistory = history.map { Suggestion(it, fromHistory = true) }
-        // Show the history right away; the network answer follows.
-        _suggestions.value = fromHistory
-        if (!remoteWanted) return
+        if (!remoteWanted) {
+            _suggestions.value = fromHistory
+            return
+        }
+        // Keep still-matching remote suggestions visible while the next batch arrives so the list
+        // doesn't collapse and jump on every keystroke.
+        val historyLower = history.mapTo(HashSet()) { it.lowercase() }
+        val retainedRemote = _suggestions.value.filter {
+            !it.fromHistory && it.text.contains(text, ignoreCase = true) && it.text.lowercase() !in historyLower
+        }
+        _suggestions.value = fromHistory + retainedRemote
 
         attempt { SearchRepository.suggestions(serviceId, text) }
             .onSuccess { remote ->
@@ -337,14 +355,19 @@ internal class SearchViewModel(private val saved: SavedStateHandle) : ViewModel(
 
     fun toggleSubscription(item: ChannelInfoItem) {
         val subscribed = subscriptionStates[item.url]?.value ?: return
+        if (!togglingSubscriptions.add(item.url)) return
         viewModelScope.launch {
-            attempt {
-                if (subscribed) {
-                    host.subscriptions.unsubscribe(item.serviceId, item.url)
-                } else {
-                    host.subscriptions.subscribe(item)
-                }
-            }.onFailure { PlatformLog.w(TAG, "Could not change the subscription", it) }
+            try {
+                attempt {
+                    if (subscribed) {
+                        host.subscriptions.unsubscribe(item.serviceId, item.url)
+                    } else {
+                        host.subscriptions.subscribe(item)
+                    }
+                }.onFailure { PlatformLog.w(TAG, "Could not change the subscription", it) }
+            } finally {
+                togglingSubscriptions.remove(item.url)
+            }
         }
     }
 

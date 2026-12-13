@@ -5,10 +5,11 @@ import androidx.activity.OnBackPressedCallback
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
 import org.cleanpipe.app.R
 import org.cleanpipe.videopage.PageLayer
 
-/** Activity-scoped navigation. Only visited tabs are created; each keeps its own detail stack. */
+/** Activity-scoped navigation. Only visited tabs are created; each keeps its own warm view hierarchy and detail stack. */
 internal class RetainedTabNavigator(
     private val activity: FragmentActivity,
     savedInstanceState: Bundle?,
@@ -38,12 +39,12 @@ internal class RetainedTabNavigator(
             }
         }
         val existing = AppTab.entries.firstNotNullOfOrNull { tab ->
-            (hostManager.findFragmentByTag(tab.tag()) as? TabHostFragment)?.takeUnless { it.isDetached }
+            (hostManager.findFragmentByTag(tab.tag()) as? TabHostFragment)?.takeUnless { it.isHidden || it.isDetached }
         }
         activeTab = savedInstanceState?.getString(KEY_ACTIVE_TAB)?.let { name ->
             AppTab.entries.firstOrNull { it.name == name }
         } ?: existing?.tab ?: AppTab.HOME
-        if (existing == null && activeTab !in stacks) {
+        if (existing == null && hostManager.findFragmentByTag(activeTab.tag()) == null) {
             hostManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
             hostManager.beginTransaction()
                 .add(R.id.fragment_holder, TabHostFragment(activeTab), activeTab.tag())
@@ -74,8 +75,13 @@ internal class RetainedTabNavigator(
 
     private fun selectTab(tab: AppTab, reselect: Boolean) {
         if (reselect) {
-            stack(tab).popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-            onSelectionChanged(tab, canPop())
+            val tabStack = stack(tab)
+            if (tabStack.backStackEntryCount > 0) {
+                tabStack.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+                onSelectionChanged(tab, false)
+            } else if (tab == activeTab) {
+                (tabStack.findFragmentById(R.id.fragment_holder) as? org.cleanpipe.ui.ComposeScreen)?.onTabReselected()
+            }
         }
         if (tab != activeTab) show(tab, animate = true)
     }
@@ -87,16 +93,14 @@ internal class RetainedTabNavigator(
         tabStack.beginTransaction()
             .setReorderingAllowed(true)
             .setCustomAnimations(
-                R.animator.custom_fade_in,
-                R.animator.custom_fade_out,
-                R.animator.custom_fade_in,
-                R.animator.custom_fade_out
+                R.animator.detail_enter,
+                R.animator.detail_exit,
+                R.animator.detail_pop_enter,
+                R.animator.detail_pop_exit
             )
             .replace(R.id.fragment_holder, AppScreens.detail(route))
             .addToBackStack(null)
             .commit()
-        tabStack.executePendingTransactions()
-        onSelectionChanged(activeTab, canPop())
     }
 
     fun save(outState: Bundle) = outState.putString(KEY_ACTIVE_TAB, activeTab.name)
@@ -111,37 +115,53 @@ internal class RetainedTabNavigator(
 
     private fun popContent(): Boolean {
         if (canPop()) {
-            stack(activeTab).popBackStackImmediate()
-            onSelectionChanged(activeTab, canPop())
+            stack(activeTab).popBackStack()
             return true
         }
         return false
     }
 
     private fun show(tab: AppTab, animate: Boolean) {
-        val from = hostManager.findFragmentByTag(activeTab.tag())
+        if (hostManager.isStateSaved) return
         val to = hostManager.findFragmentByTag(tab.tag())
+        val isNewTab = to == null
         changingSelection = true
-        hostManager.beginTransaction().setReorderingAllowed(true).apply {
+        val tx = hostManager.beginTransaction().setReorderingAllowed(true).apply {
             if (animate) setCustomAnimations(R.animator.tab_fade_in, R.animator.tab_fade_out)
-            if (from != null && !from.isDetached) detach(from)
+            hostManager.fragments
+                .filterIsInstance<TabHostFragment>()
+                .filter { it !== to && !it.isHidden }
+                .forEach { visible ->
+                    hide(visible)
+                    setMaxLifecycle(visible, Lifecycle.State.STARTED)
+                }
             if (to == null) {
-                add(R.id.fragment_holder, TabHostFragment(tab), tab.tag())
+                val created = TabHostFragment(tab)
+                add(R.id.fragment_holder, created, tab.tag())
+                setMaxLifecycle(created, Lifecycle.State.RESUMED)
             } else {
-                attach(to)
+                if (to.isDetached) attach(to)
+                show(to)
+                setMaxLifecycle(to, Lifecycle.State.RESUMED)
             }
-        }.commitNow()
+        }
+        if (animate) tx.commit() else tx.commitNow()
         activeTab = tab
         changingSelection = false
-        onSelectionChanged(tab, canPop())
+        onSelectionChanged(tab, if (isNewTab) false else canPop())
     }
 
     private fun stack(tab: AppTab): FragmentManager = stacks[tab] ?: run {
+        if (!hostManager.isStateSaved) {
+            hostManager.executePendingTransactions()
+        }
+        stacks[tab]?.let { return@run it }
         val host = hostManager.findFragmentByTag(tab.tag()) as? TabHostFragment
             ?: TabHostFragment(tab).also {
                 hostManager.beginTransaction()
                     .add(R.id.fragment_holder, it, tab.tag())
-                    .detach(it)
+                    .hide(it)
+                    .setMaxLifecycle(it, Lifecycle.State.STARTED)
                     .commitNow()
             }
         host.childFragmentManager.also { attachStackListener(tab, it) }

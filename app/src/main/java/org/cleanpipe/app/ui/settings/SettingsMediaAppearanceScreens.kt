@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import org.cleanpipe.app.util.ListHelper
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.util.image.PreferredImageQuality
+import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.theme.ColorfulMode
 
 @Composable
@@ -107,6 +109,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             entries = resolutionDescriptions,
             values = resolutionValues,
             selectedValue = store.getString(R.string.default_resolution_key, R.string.default_resolution_value),
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.default_resolution_key, it) }
         )
         SettingsSingleChoiceRow(
@@ -114,6 +117,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             entries = limitDataDescriptions,
             values = limitDataValues,
             selectedValue = store.getString(R.string.limit_mobile_data_usage_key, R.string.limit_mobile_data_usage_value),
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.limit_mobile_data_usage_key, it) }
         )
         SettingsSwitchRow(
@@ -139,6 +143,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.video_format_description_list).toList(),
             values = stringArrayResource(R.array.video_format_values_list).toList(),
             selectedValue = store.getString(R.string.default_video_format_key, R.string.default_video_format_value),
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.default_video_format_key, it) }
         )
         SettingsSingleChoiceRow(
@@ -146,6 +151,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.seekbar_preview_thumbnail_type_description).toList(),
             values = stringArrayResource(R.array.seekbar_preview_thumbnail_type_key).toList(),
             selectedValue = store.getString(R.string.seekbar_preview_thumbnail_key, R.string.seekbar_preview_thumbnail_high_quality),
+            doodle = InfoboxDoodle.IMAGE_QUALITY,
             onValueSelected = { store.putString(R.string.seekbar_preview_thumbnail_key, it) }
         )
 
@@ -156,6 +162,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.audio_format_description_list).toList(),
             values = stringArrayResource(R.array.audio_format_values_list).toList(),
             selectedValue = store.getString(R.string.default_audio_format_key, R.string.default_audio_format_value),
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.default_audio_format_key, it) }
         )
         SettingsSwitchRow(
@@ -180,6 +187,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             values = stringArrayResource(R.array.autoplay_type_key).toList(),
             selectedValue = store.getString(R.string.autoplay_key, R.string.autoplay_value),
             useSelectedSummary = false,
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.autoplay_key, it) }
         )
         SettingsSwitchRow(
@@ -208,6 +216,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             entries = seekDescriptions,
             values = seekValues,
             selectedValue = store.getString(R.string.seek_duration_key, R.string.seek_duration_default_value),
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.seek_duration_key, it) }
         )
         SettingsSwitchRow(
@@ -248,6 +257,7 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             values = stringArrayResource(R.array.minimize_on_exit_action_key).toList(),
             selectedValue = store.getString(R.string.minimize_on_exit_key, R.string.minimize_on_exit_value),
             useSelectedSummary = false,
+            doodle = InfoboxDoodle.PLAYBACK,
             onValueSelected = { store.putString(R.string.minimize_on_exit_key, it) }
         )
 
@@ -266,6 +276,46 @@ internal fun AppearanceSettingsScreen(
     val currentNightTheme = store.getString(R.string.night_theme_key, R.string.default_night_theme_value)
     val isNightThemeEnabled = currentTheme == autoDeviceThemeKey
 
+    val themeValues = stringArrayResource(R.array.theme_values_list).toList()
+    val themeSwatches = remember(themeValues, context) {
+        val lightKey = context.getString(R.string.light_theme_key)
+        val darkKey = context.getString(R.string.dark_theme_key)
+        val blackKey = context.getString(R.string.black_theme_key)
+        themeValues.map { key ->
+            when (key) {
+                lightKey -> Color(0xFFF5F5F7)
+                darkKey -> Color(0xFF28282E)
+                blackKey -> Color(0xFF050507)
+                else -> Color(0xFF7B8190)
+            }
+        }
+    }
+    val nightThemeValues = stringArrayResource(R.array.night_theme_values_list).toList()
+    val nightThemeSwatches = remember(nightThemeValues, context) {
+        val blackKey = context.getString(R.string.black_theme_key)
+        nightThemeValues.map { key ->
+            if (key == blackKey) Color(0xFF050507) else Color(0xFF28282E)
+        }
+    }
+    val accentValues = stringArrayResource(R.array.accent_color_values).toList()
+    val accentSwatches = remember(accentValues, context) {
+        val redKey = context.getString(R.string.accent_red_key)
+        val blueKey = context.getString(R.string.accent_blue_key)
+        val tealKey = context.getString(R.string.accent_teal_key)
+        val violetKey = context.getString(R.string.accent_violet_key)
+        val amberKey = context.getString(R.string.accent_amber_key)
+        accentValues.map { key ->
+            when (key) {
+                redKey -> Color(0xFFFF0033)
+                blueKey -> Color(0xFF2167D8)
+                tealKey -> Color(0xFF00796B)
+                violetKey -> Color(0xFF5E35B1)
+                amberKey -> Color(0xFFA65E00)
+                else -> null
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -276,8 +326,10 @@ internal fun AppearanceSettingsScreen(
         SettingsSingleChoiceRow(
             title = stringResource(R.string.theme_title),
             entries = stringArrayResource(R.array.theme_description_list).toList(),
-            values = stringArrayResource(R.array.theme_values_list).toList(),
+            values = themeValues,
             selectedValue = currentTheme,
+            doodle = InfoboxDoodle.APPEARANCE,
+            optionColors = themeSwatches,
             onValueSelected = { newValue ->
                 if (newValue == autoDeviceThemeKey) {
                     Toast.makeText(context, R.string.select_night_theme_toast, Toast.LENGTH_LONG).show()
@@ -298,10 +350,12 @@ internal fun AppearanceSettingsScreen(
                 stringResource(R.string.night_theme_available, stringResource(R.string.auto_device_theme_title))
             },
             entries = stringArrayResource(R.array.night_theme_description_list).toList(),
-            values = stringArrayResource(R.array.night_theme_values_list).toList(),
+            values = nightThemeValues,
             selectedValue = currentNightTheme,
             enabled = isNightThemeEnabled,
             useSelectedSummary = false,
+            doodle = InfoboxDoodle.APPEARANCE,
+            optionColors = nightThemeSwatches,
             onValueSelected = { newValue ->
                 store.putBoolean(KEY_THEME_CHANGE, true)
                 store.putString(R.string.night_theme_key, newValue)
@@ -314,8 +368,10 @@ internal fun AppearanceSettingsScreen(
         SettingsSingleChoiceRow(
             title = stringResource(R.string.accent_color_title),
             entries = stringArrayResource(R.array.accent_color_descriptions).toList(),
-            values = stringArrayResource(R.array.accent_color_values).toList(),
+            values = accentValues,
             selectedValue = store.getString(R.string.accent_color_key, R.string.default_accent_color_value),
+            doodle = InfoboxDoodle.APPEARANCE,
+            optionColors = accentSwatches,
             onValueSelected = { newValue ->
                 store.putString(R.string.accent_color_key, newValue)
                 store.putBoolean(KEY_THEME_CHANGE, true)
@@ -342,6 +398,7 @@ internal fun AppearanceSettingsScreen(
             entries = stringArrayResource(R.array.image_quality_description).toList(),
             values = stringArrayResource(R.array.image_quality_values).toList(),
             selectedValue = store.getString(R.string.image_quality_key, R.string.image_quality_default),
+            doodle = InfoboxDoodle.IMAGE_QUALITY,
             onValueSelected = { newValue ->
                 store.putString(R.string.image_quality_key, newValue)
                 ImageStrategy.setPreferredImageQuality(
@@ -358,6 +415,7 @@ internal fun AppearanceSettingsScreen(
             entries = stringArrayResource(R.array.list_view_mode_description).toList(),
             values = stringArrayResource(R.array.list_view_mode_values).toList(),
             selectedValue = store.getString(R.string.list_view_mode_key, R.string.list_view_mode_value),
+            doodle = InfoboxDoodle.LAYOUT,
             onValueSelected = { store.putString(R.string.list_view_mode_key, it) }
         )
 
@@ -432,6 +490,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
                 entries = stringArrayResource(R.array.app_language_name).toList(),
                 values = stringArrayResource(R.array.app_language_code).toList(),
                 selectedValue = store.getString(R.string.app_language_key, systemKey),
+                doodle = InfoboxDoodle.LANGUAGE,
                 onValueSelected = { lang ->
                     store.putString(R.string.app_language_key, lang)
                     val tag = if (lang == systemKey) null else lang
@@ -445,6 +504,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.language_names).toList(),
             values = stringArrayResource(R.array.language_codes).toList(),
             selectedValue = store.getString(R.string.content_language_key, systemKey),
+            doodle = InfoboxDoodle.LANGUAGE,
             onValueSelected = {
                 store.putString(R.string.content_language_key, it)
                 CountryLocationManager.getInstance(context).onPreferencesChanged(true)
@@ -455,6 +515,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
             entries = countryEntries,
             values = countryValues,
             selectedValue = store.getString(R.string.content_country_key, systemKey),
+            doodle = InfoboxDoodle.LANGUAGE,
             onValueSelected = {
                 store.putString(R.string.content_country_key, it)
                 CountryLocationManager.getInstance(context).onPreferencesChanged(true)
@@ -465,6 +526,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.country_filter_mode_names).toList(),
             values = stringArrayResource(R.array.country_filter_mode_values).toList(),
             selectedValue = store.getString(R.string.country_filter_mode_key, R.string.country_filter_mode_default),
+            doodle = InfoboxDoodle.LANGUAGE,
             onValueSelected = {
                 store.putString(R.string.country_filter_mode_key, it)
                 CountryLocationManager.getInstance(context).onPreferencesChanged(false)
@@ -538,6 +600,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
             values = feedThresholdValues,
             selectedValue = store.getString(R.string.feed_update_threshold_key, R.string.feed_update_threshold_default_value),
             useSelectedSummary = false,
+            doodle = InfoboxDoodle.NOTIFICATIONS,
             onValueSelected = { store.putString(R.string.feed_update_threshold_key, it) }
         )
         SettingsSwitchRow(
@@ -552,6 +615,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.feed_fetch_channel_tabs_description_list).toList(),
             values = stringArrayResource(R.array.feed_fetch_channel_tabs_value_list).toList(),
             selectedValues = store.getStringSet(R.string.feed_fetch_channel_tabs_key, R.array.feed_fetch_channel_tabs_value_list),
+            doodle = InfoboxDoodle.NOTIFICATIONS,
             onValuesSelected = { store.putStringSet(R.string.feed_fetch_channel_tabs_key, it) }
         )
 
@@ -589,6 +653,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.show_channel_tabs_description_list).toList(),
             values = stringArrayResource(R.array.show_channel_tabs_value_list).toList(),
             selectedValues = store.getStringSet(R.string.show_channel_tabs_key, R.array.show_channel_tabs_value_list),
+            doodle = InfoboxDoodle.LAYOUT,
             onValuesSelected = { store.putStringSet(R.string.show_channel_tabs_key, it) }
         )
         SettingsMultiChoiceRow(
@@ -597,6 +662,7 @@ internal fun ContentSettingsScreen(store: PreferenceStore) {
             entries = stringArrayResource(R.array.show_search_suggestions_description_list).toList(),
             values = stringArrayResource(R.array.show_search_suggestions_value_list).toList(),
             selectedValues = store.getStringSet(R.string.show_search_suggestions_key, R.array.show_search_suggestions_value_list),
+            doodle = InfoboxDoodle.INFO,
             onValuesSelected = { store.putStringSet(R.string.show_search_suggestions_key, it) }
         )
         SettingsSwitchRow(

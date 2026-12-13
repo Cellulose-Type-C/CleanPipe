@@ -8,45 +8,63 @@ internal sealed interface ThreadRow {
     val key: String
     val depth: Int
 
-    /** Ids of the comments whose lines pass through this row; index = level (0 = top-level). */
+    /** Ids of the ancestors whose branch columns precede this row; index = level (0 = top-level). */
     val lineOwners: List<String>
+
+    /**
+     * For each ancestor column `0 until depth`, whether that ancestor's vertical trunk continues
+     * below this row (to a subsequent sibling or footer row). When `ancestorContinues.last()` is
+     * `false`, the immediate parent's trunk curves into this row and terminates cleanly.
+     */
+    val ancestorContinues: List<Boolean>
 
     data class CommentRow(
         val comment: Comment,
         override val depth: Int,
         override val lineOwners: List<String>,
-        /** This comment has open replies below, so its own line starts under its avatar. */
+        override val ancestorContinues: List<Boolean>,
+        /** This comment has visible child or footer rows below, so its own trunk starts under its avatar. */
         val hasLine: Boolean,
-        /** Folded to one header line (never true at depth 0). */
+        /** Folded to one compact branch row (never true at depth 0). */
         val collapsed: Boolean,
-        /** Replies hidden inside a folded comment, for "N replies hidden". */
+        /** Descendant replies hidden inside a folded comment. */
         val hiddenReplies: Int,
-        /** Shows ⊖ / ⊕ (false at depth 0). */
+        /** Can be folded individually (true for replies at depth >= 1). */
         val canFold: Boolean,
-        /** Only at depth 0: the replies toggle under the comment. */
-        val repliesToggle: RepliesToggle?
+        /** Reply toggle under this comment (top-level comments, or nested replies with native sub-threads). */
+        val repliesToggle: RepliesToggle?,
+        /** Subtle top divider separating distinct top-level comment threads. */
+        val showTopDivider: Boolean = false
     ) : ThreadRow {
         override val key get() = "c:${comment.id}"
     }
 
-    /** "View more replies": the next page of replies under the top-level [parent]. */
-    data class MoreReplies(val parent: Comment) : ThreadRow {
+    /** "View more replies": loads the next page of replies under [parent]. */
+    data class MoreReplies(
+        val parent: Comment,
+        override val depth: Int = 1,
+        override val lineOwners: List<String> = listOf(parent.id),
+        override val ancestorContinues: List<Boolean> = listOf(true),
+        val failed: Boolean = false
+    ) : ThreadRow {
         override val key get() = "m:${parent.id}"
-        override val depth get() = 1
-        override val lineOwners get() = listOf(parent.id)
     }
 
     /** "Hide replies" at the end of an open thread. */
-    data class HideReplies(val parent: Comment) : ThreadRow {
+    data class HideReplies(
+        val parent: Comment,
+        override val depth: Int = 1,
+        override val lineOwners: List<String> = listOf(parent.id),
+        override val ancestorContinues: List<Boolean> = listOf(false)
+    ) : ThreadRow {
         override val key get() = "h:${parent.id}"
-        override val depth get() = 1
-        override val lineOwners get() = listOf(parent.id)
     }
 
     data class Loading(
         override val key: String,
         override val depth: Int,
-        override val lineOwners: List<String>
+        override val lineOwners: List<String>,
+        override val ancestorContinues: List<Boolean>
     ) : ThreadRow
 }
 
@@ -56,63 +74,174 @@ internal sealed interface RepliesToggle {
     data object Loading : RepliesToggle
     /** Loaded, hidden. */
     data class Show(val count: Int) : RepliesToggle
-    /** Visible: nothing under the comment, "Hide replies" is at the end. */
+    /** Visible: replies are expanded underneath with "Hide replies" at the end. */
     data object Open : RepliesToggle
 }
 
 internal fun buildRows(state: CommentsUi): List<ThreadRow> = buildList {
-    fun countAll(nodes: List<CommentNode>): Int = nodes.sumOf { 1 + countAll(it.children) }
-
-    fun addNodes(nodes: List<CommentNode>, depth: Int, lineOwners: List<String>) {
-        for (node in nodes) {
-            val collapsed = node.comment.id in state.collapsed
-            add(
-                ThreadRow.CommentRow(
-                    comment = node.comment,
-                    depth = depth,
-                    lineOwners = lineOwners,
-                    hasLine = !collapsed && node.children.isNotEmpty(),
-                    collapsed = collapsed,
-                    hiddenReplies = countAll(node.children),
-                    canFold = true,
-                    repliesToggle = null
-                )
-            )
-            if (!collapsed) addNodes(node.children, depth + 1, lineOwners + node.comment.id)
-        }
-    }
-
-    for (comment in state.comments) {
+    fun toggleFor(comment: Comment, isTopLevel: Boolean): RepliesToggle? {
         val replies = state.replies[comment.id]
         val loadedCount = replies?.items?.size ?: 0
-        val hasReplies = comment.replyCount > 0 || comment.repliesPage != null || loadedCount > 0
+        val hasRemoteReplies = comment.repliesPage != null || loadedCount > 0 || (isTopLevel && comment.replyCount > 0)
+        if (!hasRemoteReplies) return null
         val hidden = comment.id in state.hiddenThreads
-        val toggle = when {
-            !hasReplies -> null
+        return when {
             replies?.loading == true && loadedCount == 0 -> RepliesToggle.Loading
             replies == null || loadedCount == 0 -> RepliesToggle.View(comment.replyCount)
             hidden -> RepliesToggle.Show(maxOf(comment.replyCount, loadedCount))
             else -> RepliesToggle.Open
         }
+    }
+
+    fun combinedChildren(node: CommentNode): List<CommentNode> {
+        val nested = state.replies[node.comment.id]?.takeIf { node.comment.id !in state.hiddenThreads }
+            ?.threads.orEmpty()
+        if (nested.isEmpty()) return node.children
+        val seen = node.children.mapTo(HashSet()) { it.comment.id }
+        return node.children + nested.filter { it.comment.id !in seen }
+    }
+
+    fun countAll(nodes: List<CommentNode>): Int = nodes.sumOf { 1 + countAll(combinedChildren(it)) }
+
+    fun addNodes(
+        nodes: List<CommentNode>,
+        depth: Int,
+        lineOwners: List<String>,
+        outerContinues: List<Boolean>,
+        hasParentFooter: Boolean
+    ) {
+        for ((index, node) in nodes.withIndex()) {
+            val hasNextUnderParent = index < nodes.lastIndex || hasParentFooter
+            val rowContinues = outerContinues + hasNextUnderParent
+            val collapsed = node.comment.id in state.collapsed
+
+            val nestedReplies = state.replies[node.comment.id]
+            val nestedToggle = toggleFor(node.comment, isTopLevel = false)
+            val nestedOpen = nestedToggle == RepliesToggle.Open
+            val visibleChildren = combinedChildren(node)
+            val hasNestedLoadingOrMore = nestedOpen && (
+                nestedReplies?.loading == true ||
+                    nestedReplies?.nextPage != null ||
+                    nestedReplies?.failed == true
+                )
+            val hasNestedHide = nestedOpen && nestedReplies?.items?.isNotEmpty() == true
+            val hasChildFooter = hasNestedLoadingOrMore || hasNestedHide
+            val hasOpenChildren = !collapsed && (visibleChildren.isNotEmpty() || hasChildFooter)
+
+            add(
+                ThreadRow.CommentRow(
+                    comment = node.comment,
+                    depth = depth,
+                    lineOwners = lineOwners,
+                    ancestorContinues = rowContinues,
+                    hasLine = hasOpenChildren,
+                    collapsed = collapsed,
+                    hiddenReplies = countAll(visibleChildren),
+                    canFold = true,
+                    repliesToggle = if (collapsed) null else nestedToggle
+                )
+            )
+
+            if (hasOpenChildren) {
+                val childOwners = lineOwners + node.comment.id
+                addNodes(
+                    nodes = visibleChildren,
+                    depth = depth + 1,
+                    lineOwners = childOwners,
+                    outerContinues = rowContinues,
+                    hasParentFooter = hasChildFooter
+                )
+                if (nestedOpen) {
+                    when {
+                        nestedReplies?.loading == true -> add(
+                            ThreadRow.Loading(
+                                key = "l:${node.comment.id}",
+                                depth = depth + 1,
+                                lineOwners = childOwners,
+                                ancestorContinues = rowContinues + hasNestedHide
+                            )
+                        )
+                        nestedReplies?.nextPage != null || nestedReplies?.failed == true -> add(
+                            ThreadRow.MoreReplies(
+                                parent = node.comment,
+                                depth = depth + 1,
+                                lineOwners = childOwners,
+                                ancestorContinues = rowContinues + hasNestedHide,
+                                failed = nestedReplies.failed
+                            )
+                        )
+                    }
+                    if (hasNestedHide) {
+                        add(
+                            ThreadRow.HideReplies(
+                                parent = node.comment,
+                                depth = depth + 1,
+                                lineOwners = childOwners,
+                                ancestorContinues = rowContinues + false
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    for ((topIndex, comment) in state.comments.withIndex()) {
+        val replies = state.replies[comment.id]
+        val loadedCount = replies?.items?.size ?: 0
+        val toggle = toggleFor(comment, isTopLevel = true)
+        val isOpen = toggle == RepliesToggle.Open
+
         add(
             ThreadRow.CommentRow(
                 comment = comment,
                 depth = 0,
                 lineOwners = emptyList(),
-                hasLine = toggle == RepliesToggle.Open,
+                ancestorContinues = emptyList(),
+                hasLine = isOpen,
                 collapsed = false,
                 hiddenReplies = maxOf(comment.replyCount, loadedCount),
                 canFold = false,
-                repliesToggle = toggle
+                repliesToggle = toggle,
+                showTopDivider = topIndex > 0
             )
         )
-        if (toggle != RepliesToggle.Open) continue
+        if (!isOpen) continue
 
-        addNodes(replies?.threads.orEmpty(), 1, listOf(comment.id))
+        val owners = listOf(comment.id)
+        addNodes(
+            nodes = replies?.threads.orEmpty(),
+            depth = 1,
+            lineOwners = owners,
+            outerContinues = emptyList(),
+            hasParentFooter = true
+        )
         when {
-            replies?.loading == true -> add(ThreadRow.Loading("l:${comment.id}", 1, listOf(comment.id)))
-            replies?.nextPage != null || replies?.failed == true -> add(ThreadRow.MoreReplies(comment))
+            replies?.loading == true -> add(
+                ThreadRow.Loading(
+                    key = "l:${comment.id}",
+                    depth = 1,
+                    lineOwners = owners,
+                    ancestorContinues = listOf(true)
+                )
+            )
+            replies?.nextPage != null || replies?.failed == true -> add(
+                ThreadRow.MoreReplies(
+                    parent = comment,
+                    depth = 1,
+                    lineOwners = owners,
+                    ancestorContinues = listOf(true),
+                    failed = replies.failed
+                )
+            )
         }
-        add(ThreadRow.HideReplies(comment))
+        add(
+            ThreadRow.HideReplies(
+                parent = comment,
+                depth = 1,
+                lineOwners = owners,
+                ancestorContinues = listOf(false)
+            )
+        )
     }
 }

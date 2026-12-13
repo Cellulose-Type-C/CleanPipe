@@ -98,6 +98,7 @@ internal object PageIcons {
     val Elbow by lazy { stroke("M6 4v8a4 4 0 0 0 4 4h8", "M14 12l4 4-4 4", width = 2f) }
     val Heart by lazy { fill("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z") }
     val Pin by lazy { stroke("M9 4h6l-1 6 3 3H7l3-3z", "M12 13v7") }
+    val Verified by lazy { fill("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.4 14.2L6.8 12.4l1.4-1.4 2.4 2.4 5.2-5.2 1.4 1.4-6.6 6.6z") }
     val OpenExternal by lazy { stroke("M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5") }
     val Loop by lazy { stroke("M17 2l4 4-4 4", "M3 11V9a4 4 0 0 1 4-4h14", "M7 22l-4-4 4-4", "M21 13v2a4 4 0 0 1-4 4H3") }
     val Ambient by lazy {

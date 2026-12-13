@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.cleanpipe.ui.components.MotionSpecs
 
 /**
  * A progress bar that can be dragged or tapped to seek. The touch area is taller than the track
@@ -50,7 +51,20 @@ internal fun SeekBar(
     val seek by rememberUpdatedState(onSeek)
     val scrub by rememberUpdatedState(onScrub)
     val dragging = dragFraction != null
-    val height by animateDpAsState(if (dragging) trackHeight * 2 else trackHeight, label = "trackHeight")
+    val height by animateDpAsState(
+        targetValue = if (dragging) trackHeight * 2 else trackHeight,
+        animationSpec = MotionSpecs.snappySpring(),
+        label = "trackHeight"
+    )
+    val thumbDp by animateDpAsState(
+        targetValue = when {
+            dragging -> 8.dp
+            alwaysShowThumb -> 6.dp
+            else -> 0.dp
+        },
+        animationSpec = MotionSpecs.snappySpring(),
+        label = "thumbRadius"
+    )
     val canSeek = durationMs > 0
 
     val played = when {
@@ -107,8 +121,8 @@ internal fun SeekBar(
         drawRoundRect(trackColor, Offset(0f, top), Size(size.width, barHeight), radius)
         drawRoundRect(bufferedColor, Offset(0f, top), Size(size.width * buffered, barHeight), radius)
         drawRoundRect(accent, Offset(0f, top), Size(size.width * played, barHeight), radius)
-        if (dragging || alwaysShowThumb) {
-            val thumbRadius = if (dragging) 8.dp.toPx() else 6.dp.toPx()
+        val thumbRadius = thumbDp.toPx()
+        if (thumbRadius > 0.5f) {
             val centerY = top + barHeight / 2
             val minThumbX = thumbRadius.coerceAtMost(size.width / 2f)
             val maxThumbX = (size.width - thumbRadius).coerceAtLeast(minThumbX)

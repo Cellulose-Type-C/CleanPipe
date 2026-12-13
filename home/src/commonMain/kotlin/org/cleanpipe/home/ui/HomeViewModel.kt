@@ -89,6 +89,9 @@ internal sealed interface Notice {
 private sealed interface FeedState {
     data object Hidden : FeedState
 
+    /** Homeplays is enabled, but neither saved topics nor watch-history queries are available. */
+    data object NeedsSetup : FeedState
+
     data class Loading(val progress: Float?) : FeedState
 
     @Immutable
@@ -178,15 +181,14 @@ internal class HomeViewModel : ViewModel() {
                 hasSavedInterests = current.selections.isNotEmpty(),
                 legacy = current.legacySubscriptionsOnHome && !current.legacyNoticeDismissed
             )
-            current.selections.isEmpty() && feed is FeedState.Hidden -> HomeUiState.Off(
+            !current.configured && (feed is FeedState.NeedsSetup || (!current.adaptive && feed is FeedState.Hidden)) -> HomeUiState.Off(
                 enabled = true,
                 hasSavedInterests = false,
                 legacy = false
             )
             else -> when (feed) {
-                FeedState.Hidden, is FeedState.Loading -> HomeUiState.Loading(
-                    (feed as? FeedState.Loading)?.progress
-                )
+                FeedState.Hidden, FeedState.NeedsSetup -> HomeUiState.Starting
+                is FeedState.Loading -> HomeUiState.Loading(feed.progress)
                 FeedState.Failed -> HomeUiState.Failed
                 is FeedState.Loaded -> if (feed.videos.isEmpty()) {
                     HomeUiState.Empty(feed.filteredOutCount)
@@ -203,7 +205,7 @@ internal class HomeViewModel : ViewModel() {
         }
     }.stateIn(
         viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        SharingStarted.Lazily,
         HomeUiState.Starting
     )
 
@@ -266,15 +268,17 @@ internal class HomeViewModel : ViewModel() {
             feedState.value = shown.copy(more = More.NONE)
             return
         }
+        val generation = loadGeneration
         feedState.value = shown.copy(more = More.LOADING)
         moreJob = viewModelScope.launch {
             val pages = fetch(queries) { host.homeplays.loadMore(it) }
+            if (generation != loadGeneration) return@launch
             val succeeded = pages.filterNotNull()
+            val latest = feedState.value as? FeedState.Loaded ?: return@launch
             if (succeeded.isEmpty()) {
-                feedState.value = shown.copy(more = More.FAILED)
+                feedState.value = latest.copy(more = More.FAILED)
                 return@launch
             }
-            val latest = feedState.value as? FeedState.Loaded ?: return@launch
             moreByQuery = moreByQuery + queries.zip(pages).associate { (query, page) ->
                 // A page without videos would ask for itself again; stop that query instead.
                 query to (page?.hasMore == true && page.videos.isNotEmpty())
@@ -522,7 +526,7 @@ internal class HomeViewModel : ViewModel() {
                 }
                 feedKey = null
                 lastSavedAt = null
-                feedState.value = FeedState.Hidden
+                feedState.value = FeedState.NeedsSetup
                 return@launch
             }
             val key = cacheKey(
@@ -543,9 +547,16 @@ internal class HomeViewModel : ViewModel() {
             val cache = if (useCache) withContext(Dispatchers.IO) { host.homeplaysCache() }?.takeIf { it.key == key } else null
             val previous = (feedState.value as? FeedState.Loaded)?.takeIf { previousKey == key }
             val cachedNotice = cache?.takeIf { !online }?.let { Notice.Offline(it.savedAt) }
+            val stale = cache == null || Duration.between(cache.savedAt, Instant.now()) > CACHE_STALE
+            val willFetch = !(onlyIfStale && !stale)
             if (cache != null) {
                 lastSavedAt = cache.savedAt
-                feedState.value = FeedState.Loaded(cache.videos, refreshing = false, more = More.NONE, notice = cachedNotice)
+                feedState.value = FeedState.Loaded(
+                    videos = cache.videos,
+                    refreshing = willFetch,
+                    more = More.NONE,
+                    notice = cachedNotice
+                )
             } else if (previous != null && previous.videos.isNotEmpty()) {
                 // A refresh keeps the shown list in place while the searches run.
                 feedState.value = previous.copy(refreshing = true, notice = null)
@@ -553,11 +564,7 @@ internal class HomeViewModel : ViewModel() {
                 lastSavedAt = null
                 feedState.value = FeedState.Loading(null)
             }
-            val stale = cache == null || Duration.between(cache.savedAt, Instant.now()) > CACHE_STALE
-            if (onlyIfStale && !stale) return@launch
-            if (cache != null) {
-                feedState.value = FeedState.Loaded(cache.videos, refreshing = true, more = More.NONE, notice = cachedNotice)
-            }
+            if (!willFetch) return@launch
             // Claim the generation in the same coroutine that fetches: no separate job can be
             // launched after a cancellation and publish a stale result.
             val generation = ++loadGeneration
@@ -576,7 +583,7 @@ internal class HomeViewModel : ViewModel() {
             feedState.value = if (current.configured || adaptiveQueries.isNotEmpty()) {
                 FeedState.Failed
             } else {
-                FeedState.Hidden
+                FeedState.NeedsSetup
             }
             return
         }

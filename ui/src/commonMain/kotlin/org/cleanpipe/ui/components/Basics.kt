@@ -6,8 +6,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -73,7 +76,7 @@ fun Skeleton(modifier: Modifier, shape: Shape = RoundedCornerShape(6.dp)) {
     Box(modifier.clip(shape).shimmer())
 }
 
-/** A round icon button (48dp by default) with a quiet press feedback. */
+/** A round icon button (48dp by default) with tactile GPU press feedback. */
 @Composable
 fun IconAction(
     icon: ImageVector,
@@ -84,12 +87,20 @@ fun IconAction(
     size: Dp = 48.dp,
     iconSize: Dp = 24.dp
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
+            .pressScale(interactionSource, pressedScale = 0.90f)
             .size(size)
             .clip(CircleShape)
-            .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClickLabel = description,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
     }
@@ -99,12 +110,19 @@ fun IconAction(
 @Composable
 fun TextAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, fontSize: Int = 14) {
     val colors = LocalUiColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
+            .pressScale(interactionSource, pressedScale = 0.95f)
             .heightIn(min = 44.dp)
             .clip(RoundedCornerShape(22.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
             .padding(horizontal = 12.dp)
     ) {
         Text(label, color = colors.link, fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -125,6 +143,7 @@ fun ActionPill(
 ) {
     val colors = LocalUiColors.current
     val content = if (primary) colors.onAccent else colors.chipText
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -135,10 +154,16 @@ fun ActionPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
+                .pressScale(interactionSource, pressedScale = 0.95f)
                 .height(38.dp)
                 .clip(CircleShape)
                 .background(if (primary) colors.accent else colors.chip)
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick
+                )
                 .padding(start = 14.dp, end = 18.dp)
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))

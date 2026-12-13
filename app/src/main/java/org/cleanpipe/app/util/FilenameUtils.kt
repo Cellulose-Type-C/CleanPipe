@@ -30,10 +30,19 @@ object FilenameUtils {
         val charsetMs = context.getString(R.string.charset_most_special_value)
         val defaultCharset = context.getString(R.string.default_file_charset_value)
 
-        val replacementChar = sharedPreferences.getStringSafe(
+        val rawReplacement = sharedPreferences.getStringSafe(
             context.getString(R.string.settings_file_replacement_character_key),
             "_"
         )
+        val replacementChar = if (
+            rawReplacement.contains('/') ||
+            rawReplacement.contains('\\') ||
+            rawReplacement.contains('\u0000')
+        ) {
+            "_"
+        } else {
+            rawReplacement
+        }
         val selectedCharset = sharedPreferences.getStringSafe(
             context.getString(R.string.settings_file_charset_key),
             ""
@@ -42,7 +51,7 @@ object FilenameUtils {
         val charset = when (selectedCharset) {
             charsetLd -> CHARSET_ONLY_LETTERS_AND_DIGITS
             charsetMs -> CHARSET_MOST_SPECIAL
-            else -> selectedCharset // Is the user using a custom charset?
+            else -> CHARSET_MOST_SPECIAL
         }
 
         return createFilename(title, charset, Matcher.quoteReplacement(replacementChar))
@@ -52,7 +61,7 @@ object FilenameUtils {
      * Create a valid filename.
      *
      * @param title the title to create a filename from
-     * @param invalidCharacters patter matching invalid characters
+     * @param invalidCharacters pattern matching invalid characters
      * @param replacementChar the replacement
      * @return the filename
      */
@@ -61,6 +70,10 @@ object FilenameUtils {
         invalidCharacters: String,
         replacementChar: String
     ): String {
-        return title.replace(invalidCharacters.toRegex(), replacementChar)
+        val sanitized = title
+            .replace(invalidCharacters.toRegex(), replacementChar)
+            .replace(Regex("[/\\\\\\u0000]+"), "_")
+        val trimmed = sanitized.trim()
+        return if (trimmed.isEmpty() || trimmed == "." || trimmed == "..") "_" else sanitized
     }
 }

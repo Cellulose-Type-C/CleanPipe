@@ -7,6 +7,7 @@ package org.cleanpipe.app.settings.export
 
 import java.io.IOException
 import java.io.InputStream
+import java.io.InvalidClassException
 import java.io.ObjectInputStream
 import java.io.ObjectStreamClass
 
@@ -26,6 +27,14 @@ class PreferencesObjectInputStream(stream: InputStream) : ObjectInputStream(stre
         } else {
             throw ClassNotFoundException("Class not allowed: $desc.name")
         }
+    }
+
+    /** No preference value is a dynamic proxy; refuse them outright. */
+    @Throws(IOException::class, ClassNotFoundException::class)
+    override fun resolveProxyClass(interfaces: Array<String>): Class<*> {
+        throw InvalidClassException(
+            "Proxy classes are not allowed in preferences: ${interfaces.contentToString()}"
+        )
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package org.cleanpipe.app
 
+import com.grack.nanojson.JsonParser
 import java.io.IOException
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -36,10 +37,14 @@ class YoutubeRemoteConfigUpdaterTest {
     private val storage = FakeStorage()
     private val fetched = mutableListOf<String>()
     private val applied = mutableListOf<String>()
+    private val signatures = mutableListOf<String>()
     private val problems = mutableListOf<Throwable>()
 
     private var fetchResult: () -> String = { "fetched" }
-    private var applyResult: (String) -> Boolean = { true }
+    private var applyResult: (String, String) -> Boolean = { _, _ -> true }
+
+    private fun envelope(document: String, signature: String = "signature") =
+        "{\"document\":\"$document\",\"signature\":\"$signature\"}"
 
     private fun updater(url: String = "https://example.org/youtube.json") = YoutubeRemoteConfigUpdater(
         storage,
@@ -48,11 +53,12 @@ class YoutubeRemoteConfigUpdaterTest {
         { time },
         { address ->
             fetched += address
-            fetchResult()
+            envelope(fetchResult())
         },
-        { document ->
+        { document, signature ->
             applied += document
-            applyResult(document)
+            signatures += signature
+            applyResult(document, signature)
         },
         { _, problem -> problems += problem }
     )
@@ -61,11 +67,12 @@ class YoutubeRemoteConfigUpdaterTest {
 
     @Test
     fun `the kept document is given to the extractor`() {
-        storage.document = "kept"
+        storage.document = envelope("kept")
 
         updater().applyKept()
 
         assertEquals(listOf("kept"), applied)
+        assertEquals(listOf("signature"), signatures)
         assertTrue(fetched.isEmpty())
     }
 
@@ -78,8 +85,8 @@ class YoutubeRemoteConfigUpdaterTest {
 
     @Test
     fun `a kept document which is not valid any more is dropped`() {
-        storage.document = "kept"
-        applyResult = { throw ParsingException("not valid") }
+        storage.document = envelope("kept")
+        applyResult = { _, _ -> throw ParsingException("not valid") }
 
         updater().applyKept()
 
@@ -89,12 +96,12 @@ class YoutubeRemoteConfigUpdaterTest {
 
     @Test
     fun `a kept document which is not newer is kept`() {
-        storage.document = "kept"
-        applyResult = { false }
+        storage.document = envelope("kept")
+        applyResult = { _, _ -> false }
 
         updater().applyKept()
 
-        assertEquals("kept", storage.document)
+        assertEquals(envelope("kept"), storage.document)
     }
 
     // Looking for a newer one
@@ -116,45 +123,45 @@ class YoutubeRemoteConfigUpdaterTest {
 
         assertEquals(listOf("https://example.org/youtube.json"), fetched)
         assertEquals(listOf("newer"), applied)
-        assertEquals("newer", storage.document)
+        assertEquals(envelope("newer"), storage.document)
         assertEquals(time, storage.checkedAt)
     }
 
     @Test
     fun `a document which is not newer is not kept but counts as a look`() {
-        storage.document = "kept"
+        storage.document = envelope("kept")
         fetchResult = { "older" }
-        applyResult = { false }
+        applyResult = { _, _ -> false }
 
         updater().fetchNewer()
 
-        assertEquals("kept", storage.document)
+        assertEquals(envelope("kept"), storage.document)
         assertEquals(time, storage.checkedAt)
     }
 
     @Test
     fun `a document which is not valid is not kept and is looked for again at the next start`() {
-        storage.document = "kept"
+        storage.document = envelope("kept")
         storage.checkedAt = 1
         fetchResult = { "broken" }
-        applyResult = { throw ParsingException("not valid") }
+        applyResult = { _, _ -> throw ParsingException("not valid") }
 
         updater().fetchNewer()
 
-        assertEquals("kept", storage.document)
+        assertEquals(envelope("kept"), storage.document)
         assertEquals(1L, storage.checkedAt)
         assertEquals(1, problems.size)
     }
 
     @Test
     fun `a failed download changes nothing`() {
-        storage.document = "kept"
+        storage.document = envelope("kept")
         storage.checkedAt = 1
         fetchResult = { throw IOException("offline") }
 
         updater().fetchNewer()
 
-        assertEquals("kept", storage.document)
+        assertEquals(envelope("kept"), storage.document)
         assertEquals(1L, storage.checkedAt)
         assertTrue(applied.isEmpty())
         assertEquals(1, problems.size)
@@ -199,7 +206,7 @@ class YoutubeRemoteConfigUpdaterTest {
 
     // Downloading
 
-    private fun clientAnswering(code: Int, body: String, requests: MutableList<String>? = null) = OkHttpClient.Builder()
+    private fun clientAnswering(code: Int, body: String, requests: MutableList<String>? = null, sigBody: String = body) = OkHttpClient.Builder()
         .addInterceptor { chain ->
             requests?.add(chain.request().url.toString())
             Response.Builder()
@@ -207,7 +214,7 @@ class YoutubeRemoteConfigUpdaterTest {
                 .protocol(Protocol.HTTP_1_1)
                 .code(code)
                 .message("message")
-                .body(body.toResponseBody())
+                .body((if (chain.request().url.toString().endsWith(".sig")) sigBody else body).toResponseBody())
                 .build()
         }
         .build()
@@ -215,12 +222,14 @@ class YoutubeRemoteConfigUpdaterTest {
     @Test
     fun `a document is downloaded over HTTPS`() {
         val requests = mutableListOf<String>()
-        val client = clientAnswering(200, "{\"a\":1}", requests)
+        val client = clientAnswering(200, "{\"a\":1}", requests, sigBody = "signature")
 
-        val document = YoutubeRemoteConfigUpdater.download(client, "https://example.org/y.json")
+        val envelope = YoutubeRemoteConfigUpdater.download(client, "https://example.org/y.json")
 
-        assertEquals("{\"a\":1}", document)
-        assertEquals(listOf("https://example.org/y.json"), requests)
+        val root = JsonParser.`object`().from(envelope)
+        assertEquals("{\"a\":1}", root.getString("document"))
+        assertEquals("signature", root.getString("signature"))
+        assertEquals(listOf("https://example.org/y.json", "https://example.org/y.json.sig"), requests)
     }
 
     @Test
@@ -267,11 +276,13 @@ class YoutubeRemoteConfigUpdaterTest {
     fun `a document of the biggest size is accepted`() {
         val biggest = "x".repeat(YoutubeRemoteConfigUpdater.MAX_DOCUMENT_BYTES.toInt())
 
-        val document = YoutubeRemoteConfigUpdater.download(
-            clientAnswering(200, biggest),
+        val envelope = YoutubeRemoteConfigUpdater.download(
+            clientAnswering(200, biggest, sigBody = "signature"),
             "https://example.org/y.json"
         )
 
-        assertEquals(biggest.length, document.length)
+        val root = JsonParser.`object`().from(envelope)
+        assertEquals(biggest.length, root.getString("document").length)
+        assertEquals("signature", root.getString("signature"))
     }
 }

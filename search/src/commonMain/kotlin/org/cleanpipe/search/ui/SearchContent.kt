@@ -210,41 +210,43 @@ internal fun SearchContent(
                     }
                 }
             }
-            this@Box.AnimatedVisibility(
-                visible = editing,
-                enter = fadeIn(MotionSpecs.stateFade(180)) + slideInVertically(MotionSpecs.snappySpring()) { it / 28 },
-                exit = fadeOut(MotionSpecs.stateFade(140)),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .background(colors.page)
-                        .nestedScroll(hideKeyboardOnScroll)
+            Column(Modifier.fillMaxSize()) {
+                AnimatedVisibility(
+                    visible = editing,
+                    enter = fadeIn(MotionSpecs.stateFade(180)) + slideInVertically(MotionSpecs.snappySpring()) { it / 28 },
+                    exit = fadeOut(MotionSpecs.stateFade(140)),
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    if (country.enabled) {
-                        Row(
-                            horizontalArrangement = Arrangement.Start,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                        ) {
-                            CountryPillButton(
-                                state = country,
-                                onClick = { showCountryPicker = true },
-                                compactLabel = false
-                            )
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .background(colors.page)
+                            .nestedScroll(hideKeyboardOnScroll)
+                    ) {
+                        if (country.enabled) {
+                            Row(
+                                horizontalArrangement = Arrangement.Start,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                            ) {
+                                CountryPillButton(
+                                    state = country,
+                                    onClick = { showCountryPicker = true },
+                                    compactLabel = false
+                                )
+                            }
                         }
+                        SuggestionList(
+                            typed = viewModel.query.text.trim(),
+                            suggestions = suggestions,
+                            onPick = actions.submit,
+                            onInsert = viewModel::insert,
+                            onRemove = viewModel::removeFromHistory,
+                            onClearAll = { confirmClearHistory = true },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    SuggestionList(
-                        typed = viewModel.query.text.trim(),
-                        suggestions = suggestions,
-                        onPick = actions.submit,
-                        onInsert = viewModel::insert,
-                        onRemove = viewModel::removeFromHistory,
-                        onClearAll = { confirmClearHistory = true },
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }

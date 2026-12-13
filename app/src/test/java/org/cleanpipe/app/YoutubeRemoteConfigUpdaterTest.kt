@@ -43,8 +43,7 @@ class YoutubeRemoteConfigUpdaterTest {
     private var fetchResult: () -> String = { "fetched" }
     private var applyResult: (String, String) -> Boolean = { _, _ -> true }
 
-    private fun envelope(document: String, signature: String = "signature") =
-        "{\"document\":\"$document\",\"signature\":\"$signature\"}"
+    private fun envelope(document: String, signature: String = "signature") = "{\"document\":\"$document\",\"signature\":\"$signature\"}"
 
     private fun updater(url: String = "https://example.org/youtube.json") = YoutubeRemoteConfigUpdater(
         storage,

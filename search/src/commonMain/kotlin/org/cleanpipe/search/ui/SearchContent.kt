@@ -210,7 +210,7 @@ internal fun SearchContent(
                     }
                 }
             }
-            AnimatedVisibility(
+            this@Box.AnimatedVisibility(
                 visible = editing,
                 enter = fadeIn(MotionSpecs.stateFade(180)) + slideInVertically(MotionSpecs.snappySpring()) { it / 28 },
                 exit = fadeOut(MotionSpecs.stateFade(140)),

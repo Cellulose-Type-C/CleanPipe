@@ -1,0 +1,45 @@
+name: Build Continuous APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: CleanPipe
+
+      - name: Checkout CleanPipeExtractor (if sibling repo exists)
+        continue-on-error: true
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.repository_owner }}/CleanPipeExtractor
+          path: CleanPipeExtractor
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # continuous = release rules (minify/shrink) signed with the debug key,
+      # so the APK can be installed directly (e.g. over ADB). The release
+      # build is unsigned without signing secrets and cannot be installed.
+      - name: Build continuous APK
+        working-directory: CleanPipe
+        run: ./gradlew :app:assembleContinuous --stacktrace
+
+      - name: Rename continuous APK
+        working-directory: CleanPipe
+        run: |
+          VERSION_NAME="$(jq -r '.elements[0].versionName' app/build/outputs/apk/continuous/output-metadata.json)"
+          echo "Version name: $VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
+          mv app/build/outputs/apk/continuous/*.apk "app/build/outputs/apk/continuous/CleanPipeContinuous_v${VERSION_NAME}.apk"
+
+      - name: Upload continuous APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: cleanpipe-continuous-apk
+          path: CleanPipe/app/build/outputs/apk/continuous/*.apk

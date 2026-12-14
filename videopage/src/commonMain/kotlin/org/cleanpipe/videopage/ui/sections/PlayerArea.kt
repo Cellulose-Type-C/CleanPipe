@@ -129,7 +129,7 @@ private const val BUTTONS_HIDE_DELAY_MS = 4_000L
 private const val MENU_CLOSE_DELAY_MS = 6_000L
 
 /** How long the "Includes paid promotion" disclosure stays visible when a video starts. */
-private const val PAID_PROMO_SHOW_MS = 8_000L
+private const val PAID_PROMO_SHOW_MS = 3_000L
 
 /** How long the Unskip banner stays visible after an automatic SponsorBlock skip. */
 private const val UNSKIP_BANNER_DELAY_MS = 5_500L

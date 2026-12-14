@@ -53,10 +53,12 @@ expect object PlaybackEngine {
         startPositionMs: Long,
         playWhenReady: Boolean,
         requestedQuality: String? = null,
-        refreshingExpiredLinks: Boolean = false
+        refreshingExpiredLinks: Boolean = false,
+        requestedAudioTrackId: String? = null
     )
 
     fun changeQuality(context: PlatformContext, label: String?)
+    fun changeAudioTrack(context: PlatformContext, trackId: String?)
     fun setPlaybackSpeed(speed: Float)
     fun toggleShuffle()
     fun setShuffleEnabled(enabled: Boolean)

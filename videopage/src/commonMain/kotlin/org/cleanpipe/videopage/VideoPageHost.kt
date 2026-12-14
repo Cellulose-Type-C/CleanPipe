@@ -111,6 +111,12 @@ interface VideoPagePreferences {
     /** Whether resolutions above 1080p are offered. */
     val showHigherResolutions: Boolean
 
+    /** Whether to prefer the video's original audio track over dubbed tracks by default. */
+    val preferOriginalAudio: Boolean get() = true
+
+    /** Whether to prefer descriptive audio tracks (for visual accessibility) when available. */
+    val preferDescriptiveAudio: Boolean get() = false
+
     val showComments: Boolean
     val showRelated: Boolean
 

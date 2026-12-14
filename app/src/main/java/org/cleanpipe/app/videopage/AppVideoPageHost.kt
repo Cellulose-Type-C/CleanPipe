@@ -157,6 +157,12 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
         override val showHigherResolutions: Boolean
             get() = prefs.getBoolean(key(R.string.show_higher_resolutions_key), false)
 
+        override val preferOriginalAudio: Boolean
+            get() = prefs.getBoolean(key(R.string.prefer_original_audio_key), true)
+
+        override val preferDescriptiveAudio: Boolean
+            get() = prefs.getBoolean(key(R.string.prefer_descriptive_audio_key), false)
+
         override val showComments: Boolean
             get() = prefs.getBoolean(key(R.string.show_comments_key), true)
 

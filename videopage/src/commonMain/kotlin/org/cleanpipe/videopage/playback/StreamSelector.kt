@@ -1,5 +1,6 @@
 package org.cleanpipe.videopage.playback
 
+import java.util.Locale
 import org.cleanpipe.extractor.MediaFormat
 import org.cleanpipe.extractor.ServiceList
 import org.cleanpipe.extractor.stream.AudioStream
@@ -13,6 +14,14 @@ import org.cleanpipe.extractor.stream.VideoStream
 
 /** One entry of the quality menu. */
 internal data class QualityOption(val label: String, val stream: VideoStream)
+
+/** One selectable audio track (language / dub / descriptive), backed by its best stream. */
+internal data class AudioOption(
+    val id: String,
+    val label: String,
+    val shortLabel: String,
+    val stream: AudioStream
+)
 
 internal sealed interface LiveSource {
     val url: String
@@ -33,7 +42,12 @@ internal data class PlaybackPlan(
     val selectedQuality: String?,
     /** Whether the quality was picked by the user rather than from the defaults. */
     val qualityChosenByUser: Boolean,
-    val live: LiveSource?
+    val live: LiveSource?,
+    val audioTracks: List<AudioOption> = emptyList(),
+    /** Id of the active track in [audioTracks], or null when only muxed/live audio is used. */
+    val selectedAudioTrackId: String? = null,
+    /** Whether the audio track was picked by the user rather than from the defaults. */
+    val audioChosenByUser: Boolean = false
 ) {
     val isPlayable: Boolean get() = live != null || video != null || audio != null
 }
@@ -42,7 +56,9 @@ internal data class SelectionPreferences(
     /** Like "720p60"; null means the best available. */
     val preferredResolution: String?,
     val preferredFormat: MediaFormat?,
-    val showHigherResolutions: Boolean
+    val showHigherResolutions: Boolean,
+    val preferOriginalAudio: Boolean = true,
+    val preferDescriptiveAudio: Boolean = false
 )
 
 /**
@@ -56,7 +72,8 @@ internal object StreamSelector {
         info: StreamInfo,
         preferences: SelectionPreferences,
         requestedQuality: String? = null,
-        audioOnly: Boolean = false
+        audioOnly: Boolean = false,
+        requestedAudioTrackId: String? = null
     ): PlaybackPlan {
         val subtitles = selectSubtitles(info.subtitles)
 
@@ -73,15 +90,18 @@ internal object StreamSelector {
 
         val qualities = sortedVideoStreams(info, preferences)
             .map { QualityOption(it.resolution, it) }
-        val chosen = requestedQuality?.let { label -> qualities.firstOrNull { it.label == label } }
-        val dedicatedAudio = bestAudio(info.audioStreams, info.serviceId)
+        val chosenQuality = requestedQuality?.let { label -> qualities.firstOrNull { it.label == label } }
+        val audioTracks = sortedAudioTracks(info.audioStreams, info.serviceId, preferences)
+        val chosenAudio = requestedAudioTrackId?.let { id -> audioTracks.firstOrNull { it.id == id } }
+        val selectedAudio = chosenAudio ?: audioTracks.firstOrNull()
+        val dedicatedAudio = selectedAudio?.stream
         val video = when {
             audioOnly && dedicatedAudio != null -> null
             audioOnly -> qualities.lastOrNull { !it.stream.isVideoOnly }?.stream ?: defaultVideo(qualities, preferences)
-            else -> chosen?.stream ?: defaultVideo(qualities, preferences)
+            else -> chosenQuality?.stream ?: defaultVideo(qualities, preferences)
         }
-        val audio = dedicatedAudio
-            ?.takeIf { video == null || video.isVideoOnly }
+        val usesSeparateAudio = video == null || video.isVideoOnly
+        val audio = dedicatedAudio?.takeIf { usesSeparateAudio }
 
         return PlaybackPlan(
             info = info,
@@ -90,8 +110,11 @@ internal object StreamSelector {
             subtitles = subtitles,
             qualities = qualities,
             selectedQuality = video?.resolution,
-            qualityChosenByUser = chosen != null && !audioOnly,
-            live = null
+            qualityChosenByUser = chosenQuality != null && !audioOnly,
+            live = null,
+            audioTracks = if (usesSeparateAudio) audioTracks else emptyList(),
+            selectedAudioTrackId = selectedAudio?.id?.takeIf { usesSeparateAudio },
+            audioChosenByUser = chosenAudio != null && usesSeparateAudio
         )
     }
 
@@ -128,15 +151,130 @@ internal object StreamSelector {
             ?: qualities.last().stream
     }
 
-    private fun bestAudio(streams: List<AudioStream>?, serviceId: Int): AudioStream? {
+    /**
+     * Groups usable audio streams into one best-quality option per distinct language/dub/track,
+     * sorted so the first entry is the preferred default honoring original & descriptive settings.
+     */
+    private fun sortedAudioTracks(
+        streams: List<AudioStream>?,
+        serviceId: Int,
+        preferences: SelectionPreferences
+    ): List<AudioOption> {
         val usable = playable(streams, serviceId)
-        if (usable.isEmpty()) return null
-        return usable.maxWithOrNull(
-            // Streams without a track type are the only track there is, so rank them as original.
-            compareBy<AudioStream> { AUDIO_TRACK_RANKING.indexOf(it.audioTrackType ?: AudioTrackType.ORIGINAL) }
-                .thenBy { AUDIO_FORMAT_RANKING.indexOf(it.format) }
-                .thenBy { it.averageBitrate }
+        if (usable.isEmpty()) return emptyList()
+
+        val deviceLocale = Locale.getDefault()
+        val deviceLanguage = deviceLocale.language
+
+        val bestPerTrack = usable.groupBy(::audioTrackKey).map { (id, group) ->
+            val best = group.maxWith(
+                compareBy<AudioStream> { AUDIO_FORMAT_RANKING.indexOf(it.format) }
+                    .thenBy { it.averageBitrate }
+            )
+            id to best
+        }
+
+        val sorted = bestPerTrack.sortedWith(
+            compareByDescending<Pair<String, AudioStream>> { (_, s) ->
+                audioTrackPreferenceScore(s, deviceLanguage, preferences)
+            }
+                .thenByDescending { (_, s) -> AUDIO_FORMAT_RANKING.indexOf(s.format) }
+                .thenByDescending { (_, s) -> s.averageBitrate }
+                .thenBy { (_, s) -> formatAudioLabel(s, deviceLocale) }
         )
+
+        val seenLabels = HashMap<String, Int>(sorted.size)
+        return sorted.map { (id, stream) ->
+            val baseLabel = formatAudioLabel(stream, deviceLocale)
+            val count = (seenLabels[baseLabel] ?: 0) + 1
+            seenLabels[baseLabel] = count
+            val uniqueLabel = if (count == 1) baseLabel else "$baseLabel ($count)"
+            AudioOption(
+                id = id,
+                label = uniqueLabel,
+                shortLabel = formatAudioShortLabel(stream, baseLabel),
+                stream = stream
+            )
+        }
+    }
+
+    private fun audioTrackKey(stream: AudioStream): String {
+        val trackId = stream.audioTrackId?.trim()?.takeIf { it.isNotEmpty() }
+        if (trackId != null) return trackId
+        val lang = stream.audioLocale?.toLanguageTag().orEmpty()
+        val type = stream.audioTrackType?.name.orEmpty()
+        val name = stream.audioTrackName?.trim().orEmpty()
+        return "$lang|$type|$name"
+    }
+
+    private fun audioTrackPreferenceScore(
+        stream: AudioStream,
+        deviceLanguage: String,
+        preferences: SelectionPreferences
+    ): Int {
+        // Streams without a track type are the only track there is, so treat them as original.
+        val type = stream.audioTrackType ?: AudioTrackType.ORIGINAL
+        val matchesDevice = deviceLanguage.isNotEmpty() &&
+            stream.audioLocale?.language?.equals(deviceLanguage, ignoreCase = true) == true
+        val localeBonus = if (matchesDevice) 1 else 0
+
+        if (preferences.preferDescriptiveAudio) {
+            val typeRank = when (type) {
+                AudioTrackType.DESCRIPTIVE -> 4
+                AudioTrackType.ORIGINAL -> if (preferences.preferOriginalAudio) 3 else 2
+                AudioTrackType.DUBBED -> if (preferences.preferOriginalAudio) 2 else 3
+                AudioTrackType.SECONDARY -> 1
+            }
+            return typeRank * 4 + localeBonus * 2
+        }
+
+        if (preferences.preferOriginalAudio) {
+            val typeRank = when (type) {
+                AudioTrackType.ORIGINAL -> 4
+                AudioTrackType.DUBBED -> 3
+                AudioTrackType.SECONDARY -> 2
+                AudioTrackType.DESCRIPTIVE -> 1
+            }
+            return typeRank * 4 + localeBonus * 2
+        }
+
+        // User turned off "Prefer original audio": prioritize matching the device language first
+        // (keeping non-descriptive tracks ahead of descriptive ones), then original as fallback.
+        val nonDescriptive = if (type == AudioTrackType.DESCRIPTIVE) 0 else 1
+        val typeRank = when (type) {
+            AudioTrackType.ORIGINAL -> 4
+            AudioTrackType.DUBBED -> 3
+            AudioTrackType.SECONDARY -> 2
+            AudioTrackType.DESCRIPTIVE -> 1
+        }
+        return localeBonus * 16 + nonDescriptive * 8 + typeRank
+    }
+
+    private fun formatAudioLabel(stream: AudioStream, displayLocale: Locale): String {
+        val rawName = stream.audioTrackName?.trim()?.takeIf { it.isNotEmpty() }
+        val localeName = stream.audioLocale
+            ?.getDisplayName(displayLocale)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.replaceFirstChar { ch ->
+                if (ch.isLowerCase()) ch.titlecase(displayLocale) else ch.toString()
+            }
+        val base = rawName ?: localeName ?: stream.audioTrackId?.takeIf { it.isNotBlank() } ?: "Audio"
+        val suffix = when (stream.audioTrackType) {
+            AudioTrackType.ORIGINAL -> if (!base.contains("original", ignoreCase = true)) "Original" else null
+            AudioTrackType.DESCRIPTIVE -> if (!base.contains("descriptive", ignoreCase = true)) "Descriptive" else null
+            AudioTrackType.DUBBED -> if (!base.contains("dub", ignoreCase = true)) "Dubbed" else null
+            AudioTrackType.SECONDARY -> if (!base.contains("secondary", ignoreCase = true)) "Secondary" else null
+            null -> null
+        }
+        return if (suffix != null) "$base · $suffix" else base
+    }
+
+    private fun formatAudioShortLabel(stream: AudioStream, fallbackLabel: String): String {
+        val lang = stream.audioLocale?.language?.trim()?.takeIf { it.isNotEmpty() }
+        if (lang != null) return lang.uppercase(Locale.ROOT)
+        val firstWord = fallbackLabel.substringBefore(' ').substringBefore('·').trim()
+        return firstWord.take(4).uppercase(Locale.ROOT)
     }
 
     /**
@@ -182,12 +320,6 @@ internal object StreamSelector {
     // Lowest to highest preference.
     private val VIDEO_FORMAT_RANKING = listOf(MediaFormat.v3GPP, MediaFormat.WEBM, MediaFormat.MPEG_4)
     private val AUDIO_FORMAT_RANKING = listOf(MediaFormat.MP3, MediaFormat.WEBMA, MediaFormat.M4A)
-    private val AUDIO_TRACK_RANKING = listOf(
-        AudioTrackType.DESCRIPTIVE,
-        AudioTrackType.SECONDARY,
-        AudioTrackType.DUBBED,
-        AudioTrackType.ORIGINAL
-    )
 
     // Most to least preferred.
     private val SUBTITLE_FORMATS = listOf(MediaFormat.VTT, MediaFormat.TTML, MediaFormat.SRT)

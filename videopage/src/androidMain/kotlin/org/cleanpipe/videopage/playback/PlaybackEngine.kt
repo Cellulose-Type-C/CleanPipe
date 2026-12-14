@@ -315,7 +315,8 @@ actual object PlaybackEngine {
         startPositionMs: Long,
         playWhenReady: Boolean,
         requestedQuality: String?,
-        refreshingExpiredLinks: Boolean
+        refreshingExpiredLinks: Boolean,
+        requestedAudioTrackId: String?
     ) {
         val player = obtainPlayer(context)
         ensureService()
@@ -363,7 +364,13 @@ actual object PlaybackEngine {
             // Choosing streams and building DASH manifests is CPU work; keep it off the main
             // thread, which is busy animating the page while a video opens.
             val prepared = withContext(Dispatchers.Default) {
-                val plan = StreamSelector.select(info, preferences, requestedQuality, audioOnly = audioMode)
+                val plan = StreamSelector.select(
+                    info = info,
+                    preferences = preferences,
+                    requestedQuality = requestedQuality,
+                    audioOnly = audioMode,
+                    requestedAudioTrackId = requestedAudioTrackId
+                )
                 if (!plan.isPlayable) return@withContext null
                 val start = when {
                     startPositionMs >= 0 -> startPositionMs
@@ -429,7 +436,32 @@ actual object PlaybackEngine {
     actual fun changeQuality(context: PlatformContext, label: String?) {
         val current = _nowPlaying.value ?: return
         val player = exoPlayer ?: return
-        play(context, current.request, current.plan.info, player.currentPosition, player.playWhenReady, label)
+        val chosenAudio = current.plan.selectedAudioTrackId?.takeIf { current.plan.audioChosenByUser }
+        play(
+            context = context,
+            request = current.request,
+            info = current.plan.info,
+            startPositionMs = player.currentPosition,
+            playWhenReady = player.playWhenReady,
+            requestedQuality = label,
+            requestedAudioTrackId = chosenAudio
+        )
+    }
+
+    /** Switches to another audio track (null: the default), keeping quality and playback position. */
+    actual fun changeAudioTrack(context: PlatformContext, trackId: String?) {
+        val current = _nowPlaying.value ?: return
+        val player = exoPlayer ?: return
+        val chosenQuality = current.plan.selectedQuality?.takeIf { current.plan.qualityChosenByUser }
+        play(
+            context = context,
+            request = current.request,
+            info = current.plan.info,
+            startPositionMs = player.currentPosition,
+            playWhenReady = player.playWhenReady,
+            requestedQuality = chosenQuality,
+            requestedAudioTrackId = trackId
+        )
     }
 
     actual fun setPlaybackSpeed(speed: Float) {
@@ -868,7 +900,10 @@ actual object PlaybackEngine {
                     requestedQuality = current.plan.selectedQuality.takeIf {
                         current.plan.qualityChosenByUser
                     },
-                    refreshingExpiredLinks = refreshingExpiredLinks
+                    refreshingExpiredLinks = refreshingExpiredLinks,
+                    requestedAudioTrackId = current.plan.selectedAudioTrackId.takeIf {
+                        current.plan.audioChosenByUser
+                    }
                 )
             }
             return
@@ -1367,7 +1402,9 @@ actual object PlaybackEngine {
                 "webm" -> MediaFormat.WEBM
                 else -> null
             },
-            showHigherResolutions = preferences.showHigherResolutions
+            showHigherResolutions = preferences.showHigherResolutions,
+            preferOriginalAudio = preferences.preferOriginalAudio,
+            preferDescriptiveAudio = preferences.preferDescriptiveAudio
         )
     }
 

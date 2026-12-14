@@ -72,6 +72,7 @@ import org.cleanpipe.videopage.data.SponsorSkipMode
 import org.cleanpipe.videopage.playback.PlaybackConsts
 import org.cleanpipe.videopage.playback.VideoPlaybackSession
 import org.cleanpipe.videopage.resources.Res
+import org.cleanpipe.videopage.resources.vp_audio_track
 import org.cleanpipe.videopage.resources.vp_auto
 import org.cleanpipe.videopage.resources.vp_close_menu
 import org.cleanpipe.videopage.resources.vp_exit_fullscreen
@@ -106,7 +107,9 @@ import org.cleanpipe.videopage.ui.theme.LocalPageColors
 import org.cleanpipe.videopage.ui.theme.PageIcons
 import org.jetbrains.compose.resources.stringResource
 
-/** What the quality and speed menus show and do. */
+internal data class AudioTrackOption(val id: String, val label: String, val shortLabel: String)
+
+/** What the quality, audio track, and speed menus show and do. */
 internal data class PlayerMenus(
     val qualities: List<String>,
     /** Null while the default ("Auto") quality is used. */
@@ -117,10 +120,16 @@ internal data class PlayerMenus(
     val onSelectSpeed: (Float) -> Unit,
     val hasCaptions: Boolean,
     val captionsEnabled: Boolean,
-    val onToggleCaptions: () -> Unit
+    val onToggleCaptions: () -> Unit,
+    val audioTracks: List<AudioTrackOption> = emptyList(),
+    /** Null while the default ("Auto") audio track is used. */
+    val chosenAudioTrackId: String? = null,
+    val currentAudioTrackLabel: String? = null,
+    val currentAudioTrackShortLabel: String? = null,
+    val onSelectAudioTrack: (String?) -> Unit = {}
 )
 
-private enum class OpenMenu { NONE, QUALITY, SPEED }
+private enum class OpenMenu { NONE, QUALITY, SPEED, AUDIO }
 
 private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
@@ -441,6 +450,26 @@ internal fun PlayerArea(
                         enabled = !isLoading
                     ) { tint -> Icon(PageIcons.Captions, null, tint = tint, modifier = Modifier.size(20.dp)) }
                 }
+                if (menus.audioTracks.size > 1) {
+                    PillButton(
+                        onClick = {
+                            interactionTick++
+                            openMenu = if (openMenu == OpenMenu.AUDIO) OpenMenu.NONE else OpenMenu.AUDIO
+                        },
+                        description = stringResource(Res.string.vp_audio_track),
+                        selected = menus.chosenAudioTrackId != null,
+                        enabled = !isLoading
+                    ) { tint ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(PageIcons.Headphones, null, tint = tint, modifier = Modifier.size(16.dp))
+                            val badge = menus.currentAudioTrackShortLabel
+                            if (!badge.isNullOrEmpty()) {
+                                Spacer(Modifier.width(5.dp))
+                                PillText(badge, tint)
+                            }
+                        }
+                    }
+                }
                 if (!state.isLive) {
                     PillButton(
                         onClick = {
@@ -622,19 +651,39 @@ internal fun PlayerArea(
             exit = fadeOut(tween(100)) + scaleOut(targetScale = 0.92f, transformOrigin = TransformOrigin(1f, 0f)),
             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
         ) {
-            val entries = if (openMenu == OpenMenu.SPEED) {
-                SPEEDS.map { MenuEntry(speedLabel(it), it == menus.speed) { menus.onSelectSpeed(it) } }
-            } else {
-                val auto = stringResource(Res.string.vp_auto)
-                listOf(
-                    MenuEntry(
-                        auto + (menus.currentQuality?.takeIf { menus.chosenQuality == null }?.let { " · $it" } ?: ""),
-                        menus.chosenQuality == null
-                    ) { menus.onSelectQuality(null) }
-                ) + menus.qualities.map { MenuEntry(it, it == menus.chosenQuality) { menus.onSelectQuality(it) } }
+            val entries = when (openMenu) {
+                OpenMenu.SPEED -> SPEEDS.map { MenuEntry(speedLabel(it), it == menus.speed) { menus.onSelectSpeed(it) } }
+                OpenMenu.AUDIO -> {
+                    val auto = stringResource(Res.string.vp_auto)
+                    listOf(
+                        MenuEntry(
+                            auto + (menus.currentAudioTrackLabel?.takeIf { menus.chosenAudioTrackId == null }?.let { " · $it" } ?: ""),
+                            menus.chosenAudioTrackId == null
+                        ) { menus.onSelectAudioTrack(null) }
+                    ) + menus.audioTracks.map { track ->
+                        MenuEntry(track.label, track.id == menus.chosenAudioTrackId) {
+                            menus.onSelectAudioTrack(track.id)
+                        }
+                    }
+                }
+                else -> {
+                    val auto = stringResource(Res.string.vp_auto)
+                    listOf(
+                        MenuEntry(
+                            auto + (menus.currentQuality?.takeIf { menus.chosenQuality == null }?.let { " · $it" } ?: ""),
+                            menus.chosenQuality == null
+                        ) { menus.onSelectQuality(null) }
+                    ) + menus.qualities.map { MenuEntry(it, it == menus.chosenQuality) { menus.onSelectQuality(it) } }
+                }
             }
             OptionMenu(
-                title = stringResource(if (openMenu == OpenMenu.SPEED) Res.string.vp_speed else Res.string.vp_quality),
+                title = stringResource(
+                    when (openMenu) {
+                        OpenMenu.SPEED -> Res.string.vp_speed
+                        OpenMenu.AUDIO -> Res.string.vp_audio_track
+                        else -> Res.string.vp_quality
+                    }
+                ),
                 entries = entries,
                 onPicked = { openMenu = OpenMenu.NONE }
             )

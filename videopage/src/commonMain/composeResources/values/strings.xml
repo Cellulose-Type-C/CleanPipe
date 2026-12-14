@@ -99,6 +99,7 @@
     <string name="vp_fullscreen">Fullscreen</string>
     <string name="vp_exit_fullscreen">Exit fullscreen</string>
     <string name="vp_subtitles">Subtitles</string>
+    <string name="vp_audio_track">Audio track</string>
     <string name="vp_quality">Quality</string>
     <string name="vp_auto">Auto</string>
     <string name="vp_speed">Playback speed</string>

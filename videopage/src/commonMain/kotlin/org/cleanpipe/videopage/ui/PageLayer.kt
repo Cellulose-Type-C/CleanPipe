@@ -68,6 +68,7 @@ import org.cleanpipe.videopage.data.Images
 import org.cleanpipe.videopage.data.channelName
 import org.cleanpipe.videopage.playback.PlaybackEngine
 import org.cleanpipe.videopage.ui.components.rememberPlayerUiState
+import org.cleanpipe.videopage.ui.sections.AudioTrackOption
 import org.cleanpipe.videopage.ui.sections.InfoCardActions
 import org.cleanpipe.videopage.ui.sections.MiniPlayerBar
 import org.cleanpipe.videopage.ui.sections.PlayerArea
@@ -263,6 +264,7 @@ internal fun PageLayer(
         failure != null && failure?.request?.url == request?.url -> stringResource(Res.string.vp_playback_failed)
         else -> null
     }
+    val activeAudioTrack = plan?.audioTracks?.firstOrNull { it.id == plan.selectedAudioTrackId }
     val menus = PlayerMenus(
         qualities = plan?.qualities?.map { it.label }.orEmpty(),
         chosenQuality = plan?.selectedQuality?.takeIf { plan.qualityChosenByUser },
@@ -272,7 +274,12 @@ internal fun PageLayer(
         onSelectSpeed = PlaybackEngine::setPlaybackSpeed,
         hasCaptions = plan?.subtitles?.isNotEmpty() == true,
         captionsEnabled = captionsEnabled,
-        onToggleCaptions = { PlaybackEngine.setCaptionsEnabled(!captionsEnabled, context) }
+        onToggleCaptions = { PlaybackEngine.setCaptionsEnabled(!captionsEnabled, context) },
+        audioTracks = plan?.audioTracks?.map { AudioTrackOption(it.id, it.label, it.shortLabel) }.orEmpty(),
+        chosenAudioTrackId = plan?.selectedAudioTrackId?.takeIf { plan.audioChosenByUser },
+        currentAudioTrackLabel = activeAudioTrack?.label,
+        currentAudioTrackShortLabel = activeAudioTrack?.shortLabel,
+        onSelectAudioTrack = { PlaybackEngine.changeAudioTrack(context, it) }
     )
     val title = info?.name ?: request?.title.orEmpty()
     val channel = info?.channelName ?: request?.uploaderName.orEmpty()

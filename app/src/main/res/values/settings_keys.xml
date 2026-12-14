@@ -1557,4 +1557,52 @@
     </string-array>
     <string name="country_match_language_key">country_match_language</string>
     <string name="country_anonymous_search_key">country_anonymous_search</string>
+
+    <!-- SponsorBlock & playback indicators -->
+    <string name="sponsorblock_enabled_key">sponsorblock_enabled</string>
+    <string name="sponsorblock_mode_key">sponsorblock_mode</string>
+    <string name="sponsorblock_mode_button_key">button</string>
+    <string name="sponsorblock_mode_auto_key">auto</string>
+    <string name="sponsorblock_mode_highlight_key">highlight</string>
+    <string name="sponsorblock_mode_default">@string/sponsorblock_mode_button_key</string>
+    <string-array name="sponsorblock_mode_names">
+        <item>@string/sponsorblock_mode_button_title</item>
+        <item>@string/sponsorblock_mode_auto_title</item>
+        <item>@string/sponsorblock_mode_highlight_title</item>
+    </string-array>
+    <string-array name="sponsorblock_mode_values">
+        <item>@string/sponsorblock_mode_button_key</item>
+        <item>@string/sponsorblock_mode_auto_key</item>
+        <item>@string/sponsorblock_mode_highlight_key</item>
+    </string-array>
+    <string name="sponsorblock_categories_key">sponsorblock_categories</string>
+    <string-array name="sponsorblock_categories_values">
+        <item>sponsor</item>
+        <item>selfpromo</item>
+        <item>interaction</item>
+        <item>intro</item>
+        <item>outro</item>
+        <item>preview</item>
+        <item>filler</item>
+        <item>music_offtopic</item>
+    </string-array>
+    <string-array name="sponsorblock_categories_default_values">
+        <item>sponsor</item>
+        <item>selfpromo</item>
+        <item>interaction</item>
+        <item>intro</item>
+        <item>outro</item>
+    </string-array>
+    <string-array name="sponsorblock_categories_names">
+        <item>@string/sponsorblock_cat_sponsor</item>
+        <item>@string/sponsorblock_cat_selfpromo</item>
+        <item>@string/sponsorblock_cat_interaction</item>
+        <item>@string/sponsorblock_cat_intro</item>
+        <item>@string/sponsorblock_cat_outro</item>
+        <item>@string/sponsorblock_cat_preview</item>
+        <item>@string/sponsorblock_cat_filler</item>
+        <item>@string/sponsorblock_cat_music_offtopic</item>
+    </string-array>
+    <string name="show_most_replayed_heatmap_key">show_most_replayed_heatmap</string>
+    <string name="show_paid_promotion_badge_key">show_paid_promotion_badge</string>
 </resources>

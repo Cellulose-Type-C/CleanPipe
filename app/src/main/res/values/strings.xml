@@ -999,4 +999,25 @@
     <string name="settings_category_theme_title">Theme</string>
     <string name="settings_category_thumbnails_layout_title">Thumbnails &amp; layout</string>
     <string name="settings_advanced_summary_clean">External players, link actions, hardware media buttons, and ExoPlayer</string>
+    <string name="settings_category_sponsorblock_title">SponsorBlock &amp; playback indicators</string>
+    <string name="sponsorblock_enabled_title">SponsorBlock</string>
+    <string name="sponsorblock_enabled_summary">Detect sponsors and skippable segments using privacy-preserving hash-prefix lookups</string>
+    <string name="sponsorblock_mode_title">Segment skip behavior</string>
+    <string name="sponsorblock_mode_button_title">Show Skip / Jump Ahead button</string>
+    <string name="sponsorblock_mode_auto_title">Auto-skip (with Unskip button)</string>
+    <string name="sponsorblock_mode_highlight_title">Highlight on seek bar only</string>
+    <string name="sponsorblock_categories_title">Segment categories</string>
+    <string name="sponsorblock_categories_summary">Choose which segment types to mark or skip</string>
+    <string name="sponsorblock_cat_sponsor">Sponsor</string>
+    <string name="sponsorblock_cat_selfpromo">Unpaid / Self-promotion</string>
+    <string name="sponsorblock_cat_interaction">Interaction reminder (subscribe)</string>
+    <string name="sponsorblock_cat_intro">Intermission / Intro</string>
+    <string name="sponsorblock_cat_outro">Endcards / Credits</string>
+    <string name="sponsorblock_cat_preview">Preview / Recap</string>
+    <string name="sponsorblock_cat_filler">Filler tangent</string>
+    <string name="sponsorblock_cat_music_offtopic">Music: Non-music section</string>
+    <string name="show_most_replayed_heatmap_title">Most Replayed curve &amp; Jump Ahead</string>
+    <string name="show_most_replayed_heatmap_summary">Show YouTube\'s engagement curve above the seek bar and jump to replay peaks on double-tap</string>
+    <string name="show_paid_promotion_badge_title">Includes paid promotion badge</string>
+    <string name="show_paid_promotion_badge_summary">Briefly show YouTube\'s creator disclosure at the start of sponsored videos</string>
 </resources>

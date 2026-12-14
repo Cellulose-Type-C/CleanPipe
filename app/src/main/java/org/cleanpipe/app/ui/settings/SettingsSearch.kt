@@ -91,6 +91,11 @@ internal fun buildSettingsSearchIndex(context: Context): List<SettingsSearchItem
         add(item(SettingsRoute.VIDEO_AUDIO, R.string.use_inexact_seek_title, R.string.use_inexact_seek_summary))
         add(item(SettingsRoute.VIDEO_AUDIO, R.string.start_main_player_fullscreen_title, R.string.start_main_player_fullscreen_summary))
         add(item(SettingsRoute.VIDEO_AUDIO, R.string.minimize_on_exit_title, R.string.minimize_on_exit_summary))
+        add(item(SettingsRoute.VIDEO_AUDIO, R.string.sponsorblock_enabled_title, R.string.sponsorblock_enabled_summary))
+        add(item(SettingsRoute.VIDEO_AUDIO, R.string.sponsorblock_mode_title))
+        add(item(SettingsRoute.VIDEO_AUDIO, R.string.sponsorblock_categories_title, R.string.sponsorblock_categories_summary))
+        add(item(SettingsRoute.VIDEO_AUDIO, R.string.show_most_replayed_heatmap_title, R.string.show_most_replayed_heatmap_summary))
+        add(item(SettingsRoute.VIDEO_AUDIO, R.string.show_paid_promotion_badge_title, R.string.show_paid_promotion_badge_summary))
 
         // Downloads
         add(item(SettingsRoute.DOWNLOADS, R.string.download_path_title, R.string.download_path_summary))

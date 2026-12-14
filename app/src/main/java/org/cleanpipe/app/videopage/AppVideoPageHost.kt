@@ -179,6 +179,32 @@ class AppVideoPageHost(context: Context) : VideoPageHost {
         override var captionsEnabled: Boolean
             get() = prefs.getBoolean(CAPTIONS_KEY, false)
             set(value) = prefs.edit { putBoolean(CAPTIONS_KEY, value) }
+
+        override val sponsorBlockEnabled: Boolean
+            get() = prefs.getBoolean(key(R.string.sponsorblock_enabled_key), true)
+
+        override val sponsorBlockMode: org.cleanpipe.videopage.data.SponsorSkipMode
+            get() = org.cleanpipe.videopage.data.SponsorSkipMode.fromKey(
+                prefs.getString(
+                    key(R.string.sponsorblock_mode_key),
+                    key(R.string.sponsorblock_mode_default)
+                )
+            )
+
+        override val sponsorBlockCategories: Set<String>
+            get() {
+                val defaults = context.resources
+                    .getStringArray(R.array.sponsorblock_categories_default_values)
+                    .toSet()
+                return prefs.getStringSet(key(R.string.sponsorblock_categories_key), defaults)
+                    ?: defaults
+            }
+
+        override val showMostReplayedHeatmap: Boolean
+            get() = prefs.getBoolean(key(R.string.show_most_replayed_heatmap_key), true)
+
+        override val showPaidPromotionBadge: Boolean
+            get() = prefs.getBoolean(key(R.string.show_paid_promotion_badge_key), true)
     }
 
     private class Subscriptions(

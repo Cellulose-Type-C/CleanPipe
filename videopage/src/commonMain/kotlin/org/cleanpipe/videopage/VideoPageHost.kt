@@ -125,6 +125,23 @@ interface VideoPagePreferences {
 
     var playbackSpeed: Float
     var captionsEnabled: Boolean
+
+    /** Whether privacy-preserving SponsorBlock segment lookups are enabled. */
+    val sponsorBlockEnabled: Boolean get() = true
+
+    /** How playback reacts when reaching a SponsorBlock segment. */
+    val sponsorBlockMode: org.cleanpipe.videopage.data.SponsorSkipMode
+        get() = org.cleanpipe.videopage.data.SponsorSkipMode.MANUAL_BUTTON
+
+    /** Set of SponsorBlock category keys enabled for highlighting / skipping. */
+    val sponsorBlockCategories: Set<String>
+        get() = org.cleanpipe.videopage.data.SponsorCategory.DEFAULT_KEYS
+
+    /** Whether to draw YouTube's Most Replayed curve on the seek bar and offer heatmap Jump Ahead. */
+    val showMostReplayedHeatmap: Boolean get() = true
+
+    /** Whether to display YouTube's "Includes paid promotion" disclosure badge at video start. */
+    val showPaidPromotionBadge: Boolean get() = true
 }
 
 enum class PageTheme { LIGHT, DARK, BLACK }

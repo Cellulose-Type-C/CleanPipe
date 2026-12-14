@@ -58,27 +58,47 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
+import org.cleanpipe.extractor.stream.HeatmapMarker
+import org.cleanpipe.extractor.stream.StreamSegment
 import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.videopage.data.Formats
+import org.cleanpipe.videopage.data.JumpAheadTarget
+import org.cleanpipe.videopage.data.SponsorBlockRepository
+import org.cleanpipe.videopage.data.SponsorCategory
+import org.cleanpipe.videopage.data.SponsorSegment
+import org.cleanpipe.videopage.data.SponsorSkipMode
 import org.cleanpipe.videopage.playback.PlaybackConsts
 import org.cleanpipe.videopage.playback.VideoPlaybackSession
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_auto
 import org.cleanpipe.videopage.resources.vp_close_menu
 import org.cleanpipe.videopage.resources.vp_exit_fullscreen
+import org.cleanpipe.videopage.resources.vp_includes_paid_promotion
+import org.cleanpipe.videopage.resources.vp_jump_ahead
 import org.cleanpipe.videopage.resources.vp_live
 import org.cleanpipe.videopage.resources.vp_pause
 import org.cleanpipe.videopage.resources.vp_play
 import org.cleanpipe.videopage.resources.vp_quality
 import org.cleanpipe.videopage.resources.vp_replay
 import org.cleanpipe.videopage.resources.vp_retry
+import org.cleanpipe.videopage.resources.vp_sb_filler
+import org.cleanpipe.videopage.resources.vp_sb_interaction
+import org.cleanpipe.videopage.resources.vp_sb_intro
+import org.cleanpipe.videopage.resources.vp_sb_music_offtopic
+import org.cleanpipe.videopage.resources.vp_sb_outro
+import org.cleanpipe.videopage.resources.vp_sb_preview
+import org.cleanpipe.videopage.resources.vp_sb_selfpromo
+import org.cleanpipe.videopage.resources.vp_sb_sponsor
 import org.cleanpipe.videopage.resources.vp_seek_amount
 import org.cleanpipe.videopage.resources.vp_sign_in
+import org.cleanpipe.videopage.resources.vp_skip_segment
+import org.cleanpipe.videopage.resources.vp_skipped_segment
 import org.cleanpipe.videopage.resources.vp_solve_check
 import org.cleanpipe.videopage.resources.vp_speed
 import org.cleanpipe.videopage.resources.vp_subtitles
+import org.cleanpipe.videopage.resources.vp_unskip
 import org.cleanpipe.videopage.ui.components.PlayerUiState
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
 import org.cleanpipe.videopage.ui.theme.PageIcons
@@ -107,6 +127,18 @@ private const val BUTTONS_HIDE_DELAY_MS = 4_000L
 
 /** How long an open menu waits for a choice before it closes by itself. */
 private const val MENU_CLOSE_DELAY_MS = 6_000L
+
+/** How long the "Includes paid promotion" disclosure stays visible when a video starts. */
+private const val PAID_PROMO_SHOW_MS = 8_000L
+
+/** How long the Unskip banner stays visible after an automatic SponsorBlock skip. */
+private const val UNSKIP_BANNER_DELAY_MS = 5_500L
+
+/** How long the Jump Ahead button stays visible after double-tapping forward. */
+private const val JUMP_AHEAD_DELAY_MS = 4_200L
+
+private data class UnskipBanner(val segment: SponsorSegment, val returnMs: Long, val at: Long)
+private data class JumpAheadPrompt(val target: JumpAheadTarget, val at: Long)
 
 /**
  * The video itself and everything drawn on top of it. In portrait the playback buttons live in
@@ -137,7 +169,16 @@ internal fun PlayerArea(
     /** Offered next to the retry button when signing in can help, as after a check for bots. */
     onSignIn: (() -> Unit)? = null,
     /** Offered next to the retry button when solving a check can help, as after a captcha. */
-    onSolve: (() -> Unit)? = null
+    onSolve: (() -> Unit)? = null,
+    /** Stable key identifying the current video so per-video overlays reset cleanly. */
+    videoKey: String? = null,
+    sponsorSegments: List<SponsorSegment> = emptyList(),
+    sponsorMode: SponsorSkipMode = SponsorSkipMode.MANUAL_BUTTON,
+    chapters: List<StreamSegment> = emptyList(),
+    heatmap: List<HeatmapMarker> = emptyList(),
+    showHeatmap: Boolean = false,
+    hasPaidPromotion: Boolean = false,
+    showPaidPromotionBadge: Boolean = true
 ) {
     val colors = LocalPageColors.current
     var openMenu by remember { mutableStateOf(OpenMenu.NONE) }
@@ -145,6 +186,26 @@ internal fun PlayerArea(
     var interactionTick by remember { mutableIntStateOf(0) }
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
     var scrubPosition by remember { mutableStateOf<Long?>(null) }
+
+    var autoSkippedIds by remember(videoKey) { mutableStateOf<Set<String>>(emptySet()) }
+    var unskipBanner by remember(videoKey) { mutableStateOf<UnskipBanner?>(null) }
+    var jumpAheadPrompt by remember(videoKey) { mutableStateOf<JumpAheadPrompt?>(null) }
+    var paidPromoVisible by remember(videoKey) { mutableStateOf(false) }
+    var paidPromoShown by remember(videoKey) { mutableStateOf(false) }
+
+    val chapterStartsMs = remember(chapters) {
+        chapters.map { it.startTimeSeconds * 1000L }.filter { it > 0L }.sorted()
+    }
+    val visibleSegments = if (sponsorMode == SponsorSkipMode.OFF) emptyList() else sponsorSegments
+    val activeSegment = remember(state.positionMs, visibleSegments, state.isLive) {
+        if (state.isLive || visibleSegments.isEmpty()) {
+            null
+        } else {
+            visibleSegments.firstOrNull { seg ->
+                state.positionMs >= seg.startMs && state.positionMs < (seg.endMs - 300L)
+            }
+        }
+    }
 
     // The buttons over the video hide themselves a few seconds after the last interaction while
     // playing. Paused, they stay, as they are the way to the settings.
@@ -164,12 +225,75 @@ internal fun PlayerArea(
     // Shown when the page opens and when it changes between portrait and fullscreen
     LaunchedEffect(isFullscreen) { overlayVisible = true }
 
+    // Paid promotion disclosure: shown once per video at playback start, then fades out cleanly.
+    LaunchedEffect(videoKey, hasPaidPromotion, showPaidPromotionBadge, state.isPlaying, state.isLive) {
+        if (hasPaidPromotion &&
+            showPaidPromotionBadge &&
+            !state.isLive &&
+            !paidPromoShown &&
+            (state.isPlaying || state.positionMs > 0L)
+        ) {
+            paidPromoShown = true
+            paidPromoVisible = true
+            delay(PAID_PROMO_SHOW_MS)
+            paidPromoVisible = false
+        }
+    }
+
+    // Automatic SponsorBlock skipping (with an Unskip banner so the user stays in control).
+    LaunchedEffect(activeSegment?.uuid, sponsorMode, state.isPlaying, scrubPosition) {
+        val seg = activeSegment ?: return@LaunchedEffect
+        if (sponsorMode == SponsorSkipMode.AUTO_SKIP &&
+            state.isPlaying &&
+            scrubPosition == null &&
+            seg.uuid !in autoSkippedIds
+        ) {
+            val returnMs = state.positionMs
+            autoSkippedIds = autoSkippedIds + seg.uuid
+            val targetMs = if (state.durationMs > 0L) {
+                seg.endMs.coerceAtMost(state.durationMs)
+            } else {
+                seg.endMs
+            }
+            onSeekTo(targetMs)
+            jumpAheadPrompt = null
+            unskipBanner = UnskipBanner(seg, returnMs, System.nanoTime())
+        }
+    }
+
+    LaunchedEffect(unskipBanner?.at) {
+        if (unskipBanner != null) {
+            delay(UNSKIP_BANNER_DELAY_MS)
+            unskipBanner = null
+        }
+    }
+
+    LaunchedEffect(jumpAheadPrompt?.at) {
+        if (jumpAheadPrompt != null) {
+            delay(JUMP_AHEAD_DELAY_MS)
+            jumpAheadPrompt = null
+        }
+    }
+
     val seekBy: (Int) -> Unit = { direction ->
-        val target = (state.positionMs + direction * seekStepMs).coerceAtLeast(0)
-        onSeekTo(if (state.durationMs > 0) target.coerceAtMost(state.durationMs) else target)
+        val rawTarget = (state.positionMs + direction * seekStepMs).coerceAtLeast(0)
+        val clampedTarget = if (state.durationMs > 0) rawTarget.coerceAtMost(state.durationMs) else rawTarget
+        onSeekTo(clampedTarget)
         val previous = seekFeedback
         val steps = if (previous != null && previous.direction == direction) previous.steps + 1 else 1
         seekFeedback = SeekFeedback(direction, steps, System.nanoTime())
+        if (direction > 0 && !state.isLive) {
+            val target = SponsorBlockRepository.findJumpAheadTarget(
+                positionMs = clampedTarget,
+                durationMs = state.durationMs,
+                segments = visibleSegments,
+                heatmap = heatmap,
+                useHeatmapFallback = showHeatmap
+            )
+            jumpAheadPrompt = target?.let { JumpAheadPrompt(it, System.nanoTime()) }
+        } else {
+            jumpAheadPrompt = null
+        }
     }
 
     Box(
@@ -269,7 +393,12 @@ internal fun PlayerArea(
                 onPlayPause = { interactionTick++; onPlayPause() },
                 onSeekBy = { interactionTick++; seekBy(it) },
                 onSeekTo = onSeekTo,
-                onExitFullscreen = onToggleFullscreen
+                onExitFullscreen = onToggleFullscreen,
+                sponsorSegments = visibleSegments,
+                chapters = chapters,
+                chapterStartsMs = chapterStartsMs,
+                heatmap = heatmap,
+                showHeatmap = showHeatmap
             )
         } else {
             AnimatedVisibility(
@@ -337,6 +466,97 @@ internal fun PlayerArea(
             }
         }
 
+        // Native YouTube "Includes paid promotion" disclosure badge at video start.
+        AnimatedVisibility(
+            visible = paidPromoVisible && failureMessage == null,
+            enter = fadeIn(MotionSpecs.stateFade(220)),
+            exit = fadeOut(MotionSpecs.stateFade(320)),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(
+                    start = if (isFullscreen) 24.dp else 12.dp,
+                    top = if (isFullscreen && overlayVisible) 46.dp else 12.dp
+                )
+        ) {
+            Text(
+                text = stringResource(Res.string.vp_includes_paid_promotion),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color.Black.copy(alpha = 0.62f))
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
+            )
+        }
+
+        // Bottom-end smart action pill: Unskip (after auto-skip), Skip <Category>, or Jump Ahead.
+        val showManualSkip = activeSegment != null && (
+            sponsorMode == SponsorSkipMode.MANUAL_BUTTON ||
+                (sponsorMode == SponsorSkipMode.AUTO_SKIP && activeSegment.uuid in autoSkippedIds)
+            )
+        val actionBottomPadding = if (isFullscreen) {
+            if (overlayVisible) 80.dp else 20.dp
+        } else {
+            24.dp
+        }
+        val activeUnskip = unskipBanner
+        val activeJump = jumpAheadPrompt
+        AnimatedVisibility(
+            visible = failureMessage == null && !state.isLive &&
+                (activeUnskip != null || showManualSkip || activeJump != null),
+            enter = fadeIn(MotionSpecs.stateFade(160)) + scaleIn(initialScale = 0.92f),
+            exit = fadeOut(MotionSpecs.stateFade(160)) + scaleOut(targetScale = 0.92f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 12.dp, bottom = actionBottomPadding)
+        ) {
+            when {
+                activeUnskip != null -> {
+                    UnskipChip(
+                        category = activeUnskip.segment.category,
+                        onUnskip = {
+                            onSeekTo(activeUnskip.returnMs)
+                            unskipBanner = null
+                        }
+                    )
+                }
+                showManualSkip && activeSegment != null -> {
+                    SkipActionChip(
+                        label = stringResource(
+                            Res.string.vp_skip_segment,
+                            sponsorCategoryLabel(activeSegment.category)
+                        ),
+                        dotColor = Color(activeSegment.category.colorArgb),
+                        onClick = {
+                            val end = if (state.durationMs > 0L) {
+                                activeSegment.endMs.coerceAtMost(state.durationMs)
+                            } else {
+                                activeSegment.endMs
+                            }
+                            onSeekTo(end)
+                            jumpAheadPrompt = null
+                        }
+                    )
+                }
+                activeJump != null -> {
+                    val cat = activeJump.target.category
+                    SkipActionChip(
+                        label = if (cat != null) {
+                            stringResource(Res.string.vp_skip_segment, sponsorCategoryLabel(cat))
+                        } else {
+                            stringResource(Res.string.vp_jump_ahead)
+                        },
+                        dotColor = cat?.let { Color(it.colorArgb) },
+                        onClick = {
+                            onSeekTo(activeJump.target.targetMs)
+                            jumpAheadPrompt = null
+                        }
+                    )
+                }
+            }
+        }
+
         if (!isFullscreen && !state.isLive) {
             SeekBar(
                 positionMs = scrubPosition ?: state.positionMs,
@@ -348,9 +568,20 @@ internal fun PlayerArea(
                 trackHeight = 3.dp,
                 touchHeight = 20.dp,
                 alignTrackToBottom = true,
+                segments = visibleSegments,
+                chapterStartsMs = chapterStartsMs,
+                heatmap = heatmap,
+                showHeatmap = showHeatmap && (overlayVisible || scrubPosition != null),
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
-            scrubPosition?.let { ScrubTime(it, state.durationMs, Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)) }
+            scrubPosition?.let { pos ->
+                ScrubTime(
+                    positionMs = pos,
+                    durationMs = state.durationMs,
+                    chapterTitle = chapterAt(chapters, pos)?.title,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)
+                )
+            }
         }
 
         // Menus sit above everything else, with a scrim that closes them.
@@ -466,17 +697,159 @@ private fun BoxScope.Captions(state: PlayerUiState, raised: Boolean) {
 }
 
 @Composable
-private fun ScrubTime(positionMs: Long, durationMs: Long, modifier: Modifier) {
-    Text(
-        text = "${Formats.durationMs(positionMs)} / ${Formats.durationMs(durationMs)}",
-        color = Color.White,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
+private fun ScrubTime(
+    positionMs: Long,
+    durationMs: Long,
+    chapterTitle: String?,
+    modifier: Modifier
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = 0.72f))
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    )
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.76f))
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+    ) {
+        if (!chapterTitle.isNullOrBlank()) {
+            Text(
+                text = chapterTitle,
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 240.dp)
+            )
+            Spacer(Modifier.height(1.dp))
+        }
+        Text(
+            text = "${Formats.durationMs(positionMs)} / ${Formats.durationMs(durationMs)}",
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun sponsorCategoryLabel(category: SponsorCategory): String = when (category) {
+    SponsorCategory.SPONSOR -> stringResource(Res.string.vp_sb_sponsor)
+    SponsorCategory.SELF_PROMO -> stringResource(Res.string.vp_sb_selfpromo)
+    SponsorCategory.INTERACTION -> stringResource(Res.string.vp_sb_interaction)
+    SponsorCategory.INTRO -> stringResource(Res.string.vp_sb_intro)
+    SponsorCategory.OUTRO -> stringResource(Res.string.vp_sb_outro)
+    SponsorCategory.PREVIEW -> stringResource(Res.string.vp_sb_preview)
+    SponsorCategory.FILLER -> stringResource(Res.string.vp_sb_filler)
+    SponsorCategory.MUSIC_OFFTOPIC -> stringResource(Res.string.vp_sb_music_offtopic)
+}
+
+@Composable
+private fun SkipActionChip(
+    label: String,
+    dotColor: Color?,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .pressScale(interactionSource, pressedScale = 0.94f)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xD9121216))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = 13.dp, vertical = 7.dp)
+    ) {
+        if (dotColor != null) {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Spacer(Modifier.width(7.dp))
+        }
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            imageVector = PageIcons.ChevronRight,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun UnskipChip(
+    category: SponsorCategory,
+    onUnskip: () -> Unit
+) {
+    val colors = LocalPageColors.current
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xD9121216))
+            .padding(start = 12.dp, end = 6.dp, top = 5.dp, bottom = 5.dp)
+    ) {
+        Box(
+            Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(Color(category.colorArgb))
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(
+            text = stringResource(Res.string.vp_skipped_segment, sponsorCategoryLabel(category)),
+            color = Color.White.copy(alpha = 0.92f),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(Res.string.vp_unskip),
+            color = colors.accent,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .pressScale(interactionSource, pressedScale = 0.94f)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onUnskip
+                )
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+private fun chapterAt(chapters: List<StreamSegment>, positionMs: Long): StreamSegment? {
+    if (chapters.isEmpty()) return null
+    val seconds = (positionMs / 1000L).coerceAtLeast(0L)
+    var match: StreamSegment? = null
+    for (chapter in chapters) {
+        if (chapter.startTimeSeconds <= seconds) {
+            if (match == null || chapter.startTimeSeconds >= match.startTimeSeconds) {
+                match = chapter
+            }
+        }
+    }
+    return match
 }
 
 @Composable
@@ -490,7 +863,12 @@ private fun BoxScope.FullscreenOverlay(
     onPlayPause: () -> Unit,
     onSeekBy: (Int) -> Unit,
     onSeekTo: (Long) -> Unit,
-    onExitFullscreen: () -> Unit
+    onExitFullscreen: () -> Unit,
+    sponsorSegments: List<SponsorSegment> = emptyList(),
+    chapters: List<StreamSegment> = emptyList(),
+    chapterStartsMs: List<Long> = emptyList(),
+    heatmap: List<HeatmapMarker> = emptyList(),
+    showHeatmap: Boolean = false
 ) {
     val colors = LocalPageColors.current
     AnimatedVisibility(
@@ -545,14 +923,31 @@ private fun BoxScope.FullscreenOverlay(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     if (state.isLive) {
                         LiveBadge()
+                        Spacer(Modifier.weight(1f))
                     } else {
-                        Text(
-                            "${Formats.durationMs(scrubPosition ?: state.positionMs)} / ${Formats.durationMs(state.durationMs)}",
-                            color = Color.White,
-                            fontSize = 13.sp
-                        )
+                        val displayPos = scrubPosition ?: state.positionMs
+                        val activeChapter = chapterAt(chapters, displayPos)?.title
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                "${Formats.durationMs(displayPos)} / ${Formats.durationMs(state.durationMs)}",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                maxLines = 1
+                            )
+                            if (!activeChapter.isNullOrBlank()) {
+                                Text(
+                                    text = " · $activeChapter",
+                                    color = Color.White.copy(alpha = 0.82f),
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
-                    Spacer(Modifier.weight(1f))
                     StripIconButton(PageIcons.FullscreenExit, stringResource(Res.string.vp_exit_fullscreen), tint = Color.White, onClick = onExitFullscreen)
                 }
                 if (!state.isLive) {
@@ -565,7 +960,11 @@ private fun BoxScope.FullscreenOverlay(
                         onScrub = onScrub,
                         trackHeight = 4.dp,
                         touchHeight = 28.dp,
-                        alwaysShowThumb = true
+                        alwaysShowThumb = true,
+                        segments = sponsorSegments,
+                        chapterStartsMs = chapterStartsMs,
+                        heatmap = heatmap,
+                        showHeatmap = showHeatmap
                     )
                 }
             }

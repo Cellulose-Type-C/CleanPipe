@@ -208,6 +208,7 @@ internal fun PageLayer(
     val playbackHeld by viewModel.playbackHeld.collectAsStateWithLifecycle()
     val failure by viewModel.playbackFailure.collectAsStateWithLifecycle()
     val captionsEnabled by viewModel.captionsEnabled.collectAsStateWithLifecycle()
+    val sponsorSegments by viewModel.sponsorSegments.collectAsStateWithLifecycle()
     val info = (details as? DetailsState.Loaded)?.info
     val thumbUrl = Images.small(info?.thumbnails) ?: Images.best(info?.thumbnails) ?: request?.thumbnailUrl
     val seed = request?.url ?: request?.title
@@ -523,7 +524,24 @@ internal fun PageLayer(
                     onPlayPause = playPause,
                     onSeekTo = seekTo,
                     modifier = Modifier.fillMaxSize(),
-                    compact = compactVideo || inPictureInPicture
+                    compact = compactVideo || inPictureInPicture,
+                    videoKey = request?.url,
+                    sponsorSegments = if (preferences.sponsorBlockEnabled) {
+                        val enabledCategories = preferences.sponsorBlockCategories
+                        sponsorSegments.filter { it.category.apiKey in enabledCategories }
+                    } else {
+                        emptyList()
+                    },
+                    sponsorMode = if (preferences.sponsorBlockEnabled) {
+                        preferences.sponsorBlockMode
+                    } else {
+                        org.cleanpipe.videopage.data.SponsorSkipMode.OFF
+                    },
+                    chapters = info?.streamSegments.orEmpty(),
+                    heatmap = info?.heatmapMarkers.orEmpty(),
+                    showHeatmap = preferences.showMostReplayedHeatmap,
+                    hasPaidPromotion = info?.hasPaidPromotion() == true,
+                    showPaidPromotionBadge = preferences.showPaidPromotionBadge
                 )
             }
         }

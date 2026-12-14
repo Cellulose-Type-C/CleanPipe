@@ -22,6 +22,9 @@ import org.cleanpipe.videopage.data.CommentNode
 import org.cleanpipe.videopage.data.CommentThreading
 import org.cleanpipe.videopage.data.CommentsRepository
 import org.cleanpipe.videopage.data.ReturnYouTubeDislikeRepository
+import org.cleanpipe.videopage.data.SponsorBlockRepository
+import org.cleanpipe.videopage.data.SponsorSegment
+import org.cleanpipe.videopage.data.SponsorSkipMode
 import org.cleanpipe.videopage.data.StreamRepository
 import org.cleanpipe.videopage.data.channelUrl
 import org.cleanpipe.videopage.playback.PlaybackEngine
@@ -147,6 +150,9 @@ internal class VideoPageViewModel : ViewModel() {
     private val _dislikeCount = MutableStateFlow<Long?>(null)
     val dislikeCount: StateFlow<Long?> = _dislikeCount.asStateFlow()
 
+    private val _sponsorSegments = MutableStateFlow<List<SponsorSegment>>(emptyList())
+    val sponsorSegments: StateFlow<List<SponsorSegment>> = _sponsorSegments.asStateFlow()
+
     /**
      * Whether Play mode is playing its own queue, so the page offers to add the video to it. The
      * app answers with a cheap lookup, so the page re-asks while it is shown and the pill follows
@@ -166,6 +172,7 @@ internal class VideoPageViewModel : ViewModel() {
 
     private var detailsJob: Job? = null
     private var dislikeJob: Job? = null
+    private var sponsorJob: Job? = null
     private var relatedJob: Job? = null
     private var filteredRelatedForUrl: String? = null
     private var commentsJob: Job? = null
@@ -237,6 +244,9 @@ internal class VideoPageViewModel : ViewModel() {
             _dislikeCount.value = null
             dislikeJob?.cancel()
             dislikeJob = null
+            _sponsorSegments.value = emptyList()
+            sponsorJob?.cancel()
+            sponsorJob = null
             commentsJob?.cancel()
             commentsJob = null
             _comments.value = CommentsUi()
@@ -250,6 +260,8 @@ internal class VideoPageViewModel : ViewModel() {
         detailsJob = null
         dislikeJob?.cancel()
         dislikeJob = null
+        sponsorJob?.cancel()
+        sponsorJob = null
         relatedJob?.cancel()
         relatedJob = null
         commentsJob?.cancel()
@@ -264,6 +276,7 @@ internal class VideoPageViewModel : ViewModel() {
         _filteredRelated.value = null
         filteredRelatedForUrl = null
         _dislikeCount.value = null
+        _sponsorSegments.value = emptyList()
         _comments.value = CommentsUi()
         commentsStartedForUrl = null
         _subscription.value = SubscriptionUi()
@@ -389,6 +402,27 @@ internal class VideoPageViewModel : ViewModel() {
                                 _dislikeCount.value = count
                             }
                         }
+                    }
+                    val prefs = host.preferences
+                    val isLive = info.streamType == org.cleanpipe.extractor.stream.StreamType.LIVE_STREAM ||
+                        info.streamType == org.cleanpipe.extractor.stream.StreamType.AUDIO_LIVE_STREAM
+                    if (info.serviceId == ServiceList.YouTube.serviceId &&
+                        !isLive &&
+                        prefs.sponsorBlockEnabled &&
+                        prefs.sponsorBlockMode != SponsorSkipMode.OFF
+                    ) {
+                        val categories = prefs.sponsorBlockCategories
+                        sponsorJob?.cancel()
+                        sponsorJob = viewModelScope.launch {
+                            val segments = SponsorBlockRepository.fetchSegments(info.id, categories)
+                            if (_request.value?.url == request.url) {
+                                _sponsorSegments.value = segments
+                            }
+                        }
+                    } else {
+                        sponsorJob?.cancel()
+                        sponsorJob = null
+                        _sponsorSegments.value = emptyList()
                     }
                     // Play Mode may have started while the details were loading.
                     if (startPlayback && host.isBackgroundPlaybackActive()) {

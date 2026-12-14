@@ -261,6 +261,50 @@ internal fun VideoAudioSettingsScreen(store: PreferenceStore) {
             onValueSelected = { store.putString(R.string.minimize_on_exit_key, it) }
         )
 
+        SettingsCategoryHeader(stringResource(R.string.settings_category_sponsorblock_title))
+
+        val sponsorBlockEnabled = store.getBoolean(R.string.sponsorblock_enabled_key, true)
+        SettingsSwitchRow(
+            title = stringResource(R.string.sponsorblock_enabled_title),
+            summary = stringResource(R.string.sponsorblock_enabled_summary),
+            checked = sponsorBlockEnabled,
+            onCheckedChange = { store.putBoolean(R.string.sponsorblock_enabled_key, it) }
+        )
+        SettingsSingleChoiceRow(
+            title = stringResource(R.string.sponsorblock_mode_title),
+            entries = stringArrayResource(R.array.sponsorblock_mode_names).toList(),
+            values = stringArrayResource(R.array.sponsorblock_mode_values).toList(),
+            selectedValue = store.getString(R.string.sponsorblock_mode_key, R.string.sponsorblock_mode_default),
+            enabled = sponsorBlockEnabled,
+            doodle = InfoboxDoodle.PLAYBACK,
+            onValueSelected = { store.putString(R.string.sponsorblock_mode_key, it) }
+        )
+        SettingsMultiChoiceRow(
+            title = stringResource(R.string.sponsorblock_categories_title),
+            summary = stringResource(R.string.sponsorblock_categories_summary),
+            entries = stringArrayResource(R.array.sponsorblock_categories_names).toList(),
+            values = stringArrayResource(R.array.sponsorblock_categories_values).toList(),
+            selectedValues = store.getStringSet(
+                R.string.sponsorblock_categories_key,
+                R.array.sponsorblock_categories_default_values
+            ),
+            enabled = sponsorBlockEnabled,
+            doodle = InfoboxDoodle.PLAYBACK,
+            onValuesSelected = { store.putStringSet(R.string.sponsorblock_categories_key, it) }
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.show_most_replayed_heatmap_title),
+            summary = stringResource(R.string.show_most_replayed_heatmap_summary),
+            checked = store.getBoolean(R.string.show_most_replayed_heatmap_key, true),
+            onCheckedChange = { store.putBoolean(R.string.show_most_replayed_heatmap_key, it) }
+        )
+        SettingsSwitchRow(
+            title = stringResource(R.string.show_paid_promotion_badge_title),
+            summary = stringResource(R.string.show_paid_promotion_badge_summary),
+            checked = store.getBoolean(R.string.show_paid_promotion_badge_key, true),
+            onCheckedChange = { store.putBoolean(R.string.show_paid_promotion_badge_key, it) }
+        )
+
         Spacer(Modifier.height(24.dp))
     }
 }

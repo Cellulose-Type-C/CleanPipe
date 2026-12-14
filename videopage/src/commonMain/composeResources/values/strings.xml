@@ -105,6 +105,19 @@
     <string name="vp_close_menu">Close menu</string>
     <string name="vp_seek_amount">%1$d seconds</string>
     <string name="vp_minimize">Close video</string>
+    <string name="vp_includes_paid_promotion">Includes paid promotion</string>
+    <string name="vp_skip_segment">Skip %1$s</string>
+    <string name="vp_skipped_segment">Skipped %1$s</string>
+    <string name="vp_jump_ahead">Jump ahead</string>
+    <string name="vp_unskip">Unskip</string>
+    <string name="vp_sb_sponsor">sponsor</string>
+    <string name="vp_sb_selfpromo">self-promo</string>
+    <string name="vp_sb_interaction">reminder</string>
+    <string name="vp_sb_intro">intro</string>
+    <string name="vp_sb_outro">outro</string>
+    <string name="vp_sb_preview">preview</string>
+    <string name="vp_sb_filler">filler</string>
+    <string name="vp_sb_music_offtopic">non-music</string>
 
     <!-- Errors -->
     <string name="vp_load_failed">Couldn't load this video</string>

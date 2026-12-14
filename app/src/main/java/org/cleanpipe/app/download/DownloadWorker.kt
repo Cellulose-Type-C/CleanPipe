@@ -39,6 +39,8 @@ import org.cleanpipe.app.streams.io.SharpOutputStream
 import org.cleanpipe.app.streams.io.SharpStream
 import org.cleanpipe.app.streams.io.StoredFileHelper
 import org.cleanpipe.extractor.localization.DateWrapper
+import org.cleanpipe.extractor.services.youtube.YoutubeParsingHelper
+import org.cleanpipe.extractor.services.youtube.YoutubePlayerClient
 import org.cleanpipe.extractor.stream.StreamInfo
 import org.cleanpipe.ui.downloads.DownloadStatus
 
@@ -147,7 +149,19 @@ class DownloadWorker(
             val partFile = parts[idx]
             var existingBytes = partFile.length()
 
-            val requestBuilder = Request.Builder().url(url)
+            val requestBuilder = Request.Builder()
+                .url(url)
+                .header(
+                    "User-Agent",
+                    YoutubePlayerClient.ofStreamingUrl(url)
+                        .map { it.getUserAgent(null) }
+                        .orElse(DownloaderImpl.USER_AGENT)
+                )
+            if (YoutubeParsingHelper.isWebStreamingUrl(url)) {
+                requestBuilder
+                    .header("Origin", "https://www.youtube.com")
+                    .header("Referer", "https://www.youtube.com")
+            }
             if (existingBytes > 0L) {
                 requestBuilder.header("Range", "bytes=$existingBytes-")
             }

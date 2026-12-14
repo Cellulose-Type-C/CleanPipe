@@ -61,6 +61,7 @@ actual object PlaybackEngine {
     private const val TAG = "PlaybackEngine"
     private const val PROGRESS_SAVE_INTERVAL_MS = 30_000L
     private const val MAX_TRANSIENT_RETRIES = 2
+    private const val MAX_YOUTUBE_REFUSAL_RETRIES = 5
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -125,7 +126,8 @@ actual object PlaybackEngine {
     private var markedViewed = false
     private var pageOverlayVisible = true
     private var popupOverlayVisible = false
-    private var retriedExpiredLinks = false
+    private var mediaRefusalRetries = 0
+    private var mediaRefusalRetryInFlight = false
     private var retryJob: Job? = null
     private var transientRetries = 0
     private var transientRetryUrl: String? = null
@@ -348,8 +350,12 @@ actual object PlaybackEngine {
         lazyLoadJob = null
         _failure.value = null
         markedViewed = false
-        // Fresh links are only fetched once per video, so a broken stream can't loop forever.
-        retriedExpiredLinks = refreshingExpiredLinks
+        // Reset the refusal budget on every fresh playback; keep counting during recovery retries
+        // so a broken video walks through fallback clients without looping forever.
+        if (!refreshingExpiredLinks) {
+            mediaRefusalRetries = 0
+        }
+        mediaRefusalRetryInFlight = false
 
         val preferences = selectionPreferences()
         val builder = requireNotNull(sourceBuilder)
@@ -750,13 +756,16 @@ actual object PlaybackEngine {
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
         )
         val info = current.plan.info
-        if (safariRejected && info.serviceId == ServiceList.YouTube.serviceId &&
+        if (safariRejected && !mediaRefusalRetryInFlight &&
+            mediaRefusalRetries < MAX_YOUTUBE_REFUSAL_RETRIES &&
+            info.serviceId == ServiceList.YouTube.serviceId &&
             info.videoStreams.any(YoutubeSafariHls::isStream) &&
             YoutubeSafariHls.reportPlaybackFailure(info.id)
         ) {
             val position = player.currentPosition
             val playWhenReady = player.playWhenReady
-            retriedExpiredLinks = true
+            mediaRefusalRetries++
+            mediaRefusalRetryInFlight = true
             player.stop()
             scope.launch {
                 runCatching {
@@ -770,50 +779,67 @@ actual object PlaybackEngine {
                     )
                 }.onFailure {
                     if (_nowPlaying.value === current && exoPlayer === player) {
+                        mediaRefusalRetryInFlight = false
                         _failure.value = PlaybackFailure(current.request, it)
                     }
                 }
             }
             return
         }
-        if ((httpCode == 403 || httpCode == 410) && !retriedExpiredLinks) {
-            val position = player.currentPosition
-            val playWhenReady = player.playWhenReady
-            // Reserve the single retry before launching; multiple errors can arrive together.
-            retriedExpiredLinks = true
-            if (info.serviceId == ServiceList.YouTube.serviceId) {
+        val maxRefusalRetries = if (info.serviceId == ServiceList.YouTube.serviceId) {
+            MAX_YOUTUBE_REFUSAL_RETRIES
+        } else {
+            1
+        }
+        if ((httpCode == 403 || httpCode == 410) && !mediaRefusalRetryInFlight &&
+            mediaRefusalRetries < maxRefusalRetries
+        ) {
+            val shouldRetry = if (info.serviceId == ServiceList.YouTube.serviceId) {
                 val refusal = generateSequence<Throwable>(error) { it.cause }
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
                     .firstOrNull()
                 if (refusal != null) {
-                    YoutubePlaybackRecovery.reportFailure(info.id, refusal.dataSpec.uri.toString())
+                    YoutubePlaybackRecovery.reportFailure(info.id, refusal.dataSpec.uri.toString()) ||
+                        mediaRefusalRetries == 0
+                } else {
+                    mediaRefusalRetries == 0
                 }
+            } else {
+                true
             }
-            player.stop()
-            scope.launch {
-                runCatching {
-                    StreamRepository.load(current.plan.info.serviceId, current.plan.info.url, forceRefresh = true)
-                }.onSuccess { fresh ->
-                    if (_nowPlaying.value !== current || exoPlayer !== player) return@onSuccess
-                    play(
-                        context,
-                        current.request,
-                        fresh,
-                        position,
-                        playWhenReady = playWhenReady,
-                        requestedQuality = current.plan.selectedQuality.takeIf {
-                            current.plan.qualityChosenByUser &&
-                                info.serviceId != ServiceList.YouTube.serviceId
-                        },
-                        refreshingExpiredLinks = true
-                    )
-                }.onFailure {
-                    if (_nowPlaying.value === current && exoPlayer === player) {
-                        _failure.value = PlaybackFailure(current.request, it)
+            if (shouldRetry) {
+                val position = player.currentPosition
+                val playWhenReady = player.playWhenReady
+                // Reserve this retry before launching; merged video/audio tracks can fail together.
+                mediaRefusalRetries++
+                mediaRefusalRetryInFlight = true
+                player.stop()
+                scope.launch {
+                    runCatching {
+                        StreamRepository.load(current.plan.info.serviceId, current.plan.info.url, forceRefresh = true)
+                    }.onSuccess { fresh ->
+                        if (_nowPlaying.value !== current || exoPlayer !== player) return@onSuccess
+                        play(
+                            context,
+                            current.request,
+                            fresh,
+                            position,
+                            playWhenReady = playWhenReady,
+                            requestedQuality = current.plan.selectedQuality.takeIf {
+                                current.plan.qualityChosenByUser &&
+                                    info.serviceId != ServiceList.YouTube.serviceId
+                            },
+                            refreshingExpiredLinks = true
+                        )
+                    }.onFailure {
+                        if (_nowPlaying.value === current && exoPlayer === player) {
+                            mediaRefusalRetryInFlight = false
+                            _failure.value = PlaybackFailure(current.request, it)
+                        }
                     }
                 }
+                return
             }
-            return
         }
         // Ordinary I/O failures (timeout, reset, EOF) are usually transient. Retry the same
         // item from its last position a bounded number of times before giving up. Invalid HTTP
@@ -827,7 +853,7 @@ actual object PlaybackEngine {
             transientRetries++
             val position = player.currentPosition
             val playWhenReady = player.playWhenReady
-            val refreshingExpiredLinks = retriedExpiredLinks
+            val refreshingExpiredLinks = mediaRefusalRetries > 0
             retryJob?.cancel()
             retryJob = scope.launch {
                 delay(250L * transientRetries)

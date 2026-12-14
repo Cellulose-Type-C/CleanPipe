@@ -1585,6 +1585,7 @@
         <item>preview</item>
         <item>filler</item>
         <item>music_offtopic</item>
+        <item>poi_highlight</item>
     </string-array>
     <string-array name="sponsorblock_categories_default_values">
         <item>sponsor</item>
@@ -1592,6 +1593,9 @@
         <item>interaction</item>
         <item>intro</item>
         <item>outro</item>
+        <item>preview</item>
+        <item>music_offtopic</item>
+        <item>poi_highlight</item>
     </string-array>
     <string-array name="sponsorblock_categories_names">
         <item>@string/sponsorblock_cat_sponsor</item>
@@ -1602,6 +1606,7 @@
         <item>@string/sponsorblock_cat_preview</item>
         <item>@string/sponsorblock_cat_filler</item>
         <item>@string/sponsorblock_cat_music_offtopic</item>
+        <item>@string/sponsorblock_cat_highlight</item>
     </string-array>
     <string name="show_most_replayed_heatmap_key">show_most_replayed_heatmap</string>
     <string name="show_paid_promotion_badge_key">show_paid_promotion_badge</string>

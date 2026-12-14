@@ -37,7 +37,7 @@ import org.cleanpipe.videopage.data.SponsorSegment
  *
  * Optionally draws:
  * - YouTube's "Most Replayed" engagement curve above the track ([heatmap], [showHeatmap])
- * - Color-coded SponsorBlock segment overlays ([segments])
+ * - Color-coded SponsorBlock segment overlays and point highlights ([segments])
  * - Subtle chapter divider notches ([chapterStartsMs])
  */
 @Composable
@@ -65,6 +65,9 @@ internal fun SeekBar(
     val seek by rememberUpdatedState(onSeek)
     val scrub by rememberUpdatedState(onScrub)
     val dragging = dragFraction != null
+    val canSeek = durationMs > 0
+    val hasHeatmap = showHeatmap && heatmap.size >= 2 && canSeek
+
     val height by animateDpAsState(
         targetValue = if (dragging) trackHeight * 2 else trackHeight,
         animationSpec = MotionSpecs.snappySpring(),
@@ -79,7 +82,15 @@ internal fun SeekBar(
         animationSpec = MotionSpecs.snappySpring(),
         label = "thumbRadius"
     )
-    val canSeek = durationMs > 0
+    val heatmapBandDp by animateDpAsState(
+        targetValue = when {
+            !hasHeatmap -> 0.dp
+            dragging -> 28.dp
+            else -> 16.dp
+        },
+        animationSpec = MotionSpecs.snappySpring(),
+        label = "heatmapBand"
+    )
 
     val played = when {
         dragFraction != null -> dragFraction!!
@@ -91,7 +102,7 @@ internal fun SeekBar(
     Canvas(
         modifier
             .fillMaxWidth()
-            .height(touchHeight)
+            .height(touchHeight + heatmapBandDp)
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(played, 0f..1f)
                 if (canSeek) {
@@ -130,17 +141,26 @@ internal fun SeekBar(
             }
     ) {
         val barHeight = height.toPx()
-        val top = if (alignTrackToBottom) size.height - barHeight else (size.height - barHeight) / 2
+        val heatmapPx = heatmapBandDp.toPx()
+        val touchPx = touchHeight.toPx()
+        val top = if (alignTrackToBottom) {
+            size.height - barHeight
+        } else {
+            heatmapPx + (touchPx - barHeight) / 2f
+        }
         val radius = CornerRadius(if (alignTrackToBottom) 0f else barHeight / 2)
 
-        if (showHeatmap && heatmap.size >= 2 && canSeek && top > 4.dp.toPx()) {
-            drawHeatmapCurve(
-                heatmap = heatmap,
-                durationMs = durationMs,
-                baselineY = top,
-                maxHeight = (top - 1.dp.toPx()).coerceAtMost(14.dp.toPx()),
-                emphasized = dragging
-            )
+        if (heatmapPx > 2.dp.toPx() && heatmap.size >= 2 && canSeek) {
+            val curveHeight = (top - 2.dp.toPx()).coerceAtMost(heatmapPx + 8.dp.toPx())
+            if (curveHeight > 2.dp.toPx()) {
+                drawHeatmapCurve(
+                    heatmap = heatmap,
+                    durationMs = durationMs,
+                    baselineY = top,
+                    maxHeight = curveHeight,
+                    emphasized = dragging
+                )
+            }
         }
 
         drawRoundRect(trackColor, Offset(0f, top), Size(size.width, barHeight), radius)
@@ -148,22 +168,35 @@ internal fun SeekBar(
         drawRoundRect(accent, Offset(0f, top), Size(size.width * played, barHeight), radius)
 
         if (segments.isNotEmpty() && canSeek) {
-            val minSegWidth = 2.dp.toPx()
+            val minSegWidth = 2.5.dp.toPx()
             val segRadius = CornerRadius(if (alignTrackToBottom) 0f else barHeight / 3f)
+            val pinWidth = 4.dp.toPx()
+            val pinExtraHeight = 3.dp.toPx()
             for (segment in segments) {
                 val startFrac = (segment.startMs.toFloat() / durationMs).coerceIn(0f, 1f)
-                val endFrac = (segment.endMs.toFloat() / durationMs).coerceIn(startFrac, 1f)
                 val left = size.width * startFrac
-                val segWidth = ((endFrac - startFrac) * size.width)
-                    .coerceAtLeast(minSegWidth)
-                    .coerceAtMost(size.width - left)
-                if (segWidth > 0f) {
+                if (segment.isPointHighlight) {
+                    val pinTop = (top - pinExtraHeight / 2f).coerceAtLeast(0f)
+                    val pinHeight = (barHeight + pinExtraHeight).coerceAtMost(size.height - pinTop)
                     drawRoundRect(
-                        color = Color(segment.category.colorArgb).copy(alpha = 0.92f),
-                        topLeft = Offset(left, top),
-                        size = Size(segWidth, barHeight),
-                        cornerRadius = segRadius
+                        color = Color(segment.category.colorArgb),
+                        topLeft = Offset((left - pinWidth / 2f).coerceIn(0f, size.width - pinWidth), pinTop),
+                        size = Size(pinWidth, pinHeight),
+                        cornerRadius = CornerRadius(pinWidth / 2f)
                     )
+                } else {
+                    val endFrac = (segment.endMs.toFloat() / durationMs).coerceIn(startFrac, 1f)
+                    val segWidth = ((endFrac - startFrac) * size.width)
+                        .coerceAtLeast(minSegWidth)
+                        .coerceAtMost(size.width - left)
+                    if (segWidth > 0f) {
+                        drawRoundRect(
+                            color = Color(segment.category.colorArgb).copy(alpha = 0.94f),
+                            topLeft = Offset(left, top),
+                            size = Size(segWidth, barHeight),
+                            cornerRadius = segRadius
+                        )
+                    }
                 }
             }
         }
@@ -234,11 +267,11 @@ private fun DrawScope.drawHeatmapCurve(
 
     drawPath(
         path = fillPath,
-        color = Color.White.copy(alpha = if (emphasized) 0.34f else 0.22f)
+        color = Color.White.copy(alpha = if (emphasized) 0.42f else 0.28f)
     )
     drawPath(
         path = strokePath,
-        color = Color.White.copy(alpha = if (emphasized) 0.58f else 0.36f),
-        style = Stroke(width = 1.dp.toPx())
+        color = Color.White.copy(alpha = if (emphasized) 0.82f else 0.54f),
+        style = Stroke(width = 1.3.dp.toPx())
     )
 }

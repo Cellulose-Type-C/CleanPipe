@@ -1016,6 +1016,7 @@
     <string name="sponsorblock_cat_preview">Preview / Recap</string>
     <string name="sponsorblock_cat_filler">Filler tangent</string>
     <string name="sponsorblock_cat_music_offtopic">Music: Non-music section</string>
+    <string name="sponsorblock_cat_highlight">Highlight (Jump to point)</string>
     <string name="show_most_replayed_heatmap_title">Most Replayed curve &amp; Jump Ahead</string>
     <string name="show_most_replayed_heatmap_summary">Show YouTube\'s engagement curve above the seek bar and jump to replay peaks on double-tap</string>
     <string name="show_paid_promotion_badge_title">Includes paid promotion badge</string>

@@ -1,6 +1,7 @@
 package org.cleanpipe.videopage.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
@@ -12,7 +13,7 @@ import java.util.concurrent.TimeUnit
 /**
  * SponsorBlock segment categories supported by CleanPipe, with standard color markers.
  */
-enum class SponsorCategory(val apiKey: String, val colorArgb: Long) {
+enum class SponsorCategory(val apiKey: String, val colorArgb: Long, val isPointHighlight: Boolean = false) {
     SPONSOR("sponsor", 0xFF00D400),
     SELF_PROMO("selfpromo", 0xFFFFFF00),
     INTERACTION("interaction", 0xFFCC00FF),
@@ -20,7 +21,8 @@ enum class SponsorCategory(val apiKey: String, val colorArgb: Long) {
     OUTRO("outro", 0xFF0202ED),
     PREVIEW("preview", 0xFF008FD6),
     FILLER("filler", 0xFF7300FF),
-    MUSIC_OFFTOPIC("music_offtopic", 0xFFFF9900);
+    MUSIC_OFFTOPIC("music_offtopic", 0xFFFF9900),
+    POI_HIGHLIGHT("poi_highlight", 0xFFFF1684, isPointHighlight = true);
 
     companion object {
         val ALL_KEYS: List<String> = entries.map(SponsorCategory::apiKey)
@@ -29,7 +31,10 @@ enum class SponsorCategory(val apiKey: String, val colorArgb: Long) {
             SELF_PROMO.apiKey,
             INTERACTION.apiKey,
             INTRO.apiKey,
-            OUTRO.apiKey
+            OUTRO.apiKey,
+            PREVIEW.apiKey,
+            MUSIC_OFFTOPIC.apiKey,
+            POI_HIGHLIGHT.apiKey
         )
 
         fun fromKey(key: String): SponsorCategory? = entries.firstOrNull { it.apiKey == key }
@@ -49,17 +54,20 @@ enum class SponsorSkipMode(val key: String) {
     }
 }
 
-/** A single time-bounded SponsorBlock segment in milliseconds. */
+/** A single time-bounded SponsorBlock segment (or point highlight) in milliseconds. */
 data class SponsorSegment(
     val uuid: String,
     val category: SponsorCategory,
     val startMs: Long,
     val endMs: Long
-)
+) {
+    val isPointHighlight: Boolean get() = category.isPointHighlight
+}
 
 /**
- * Target returned by "Jump ahead" — either the end of a SponsorBlock segment
- * (non-null [category]) or a YouTube "Most Replayed" engagement peak (`category == null`).
+ * Target returned by "Jump ahead" — either the end of a SponsorBlock skip segment,
+ * a SponsorBlock point highlight (`category == SponsorCategory.POI_HIGHLIGHT`),
+ * or a YouTube "Most Replayed" engagement peak (`category == null`).
  */
 data class JumpAheadTarget(
     val targetMs: Long,
@@ -76,22 +84,25 @@ data class JumpAheadTarget(
  */
 object SponsorBlockRepository {
     private const val MAX_CACHE_ENTRIES = 128
-    private const val MAX_RESPONSE_BYTES = 262_144L
+    private const val MAX_RESPONSE_BYTES = 1_048_576L
     private const val MAX_SEGMENTS_PER_VIDEO = 64
     private const val LOOKAHEAD_SPONSOR_MS = 3_000L
     private const val MIN_REMAINING_SKIP_MS = 1_000L
+    private const val HIGHLIGHT_MIN_LOOKAHEAD_MS = 3_000L
     private const val HEATMAP_MIN_LOOKAHEAD_MS = 5_000L
     private const val HEATMAP_MAX_LOOKAHEAD_MS = 180_000L
     private const val HEATMAP_PEAK_MIN_INTENSITY = 0.55
     private const val HEATMAP_PEAK_MIN_DELTA = 0.18
+    private const val RETRY_DELAY_MS = 400L
+    private const val USER_AGENT = "CleanPipe/1.0 (SponsorBlock)"
     private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
 
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(5, TimeUnit.SECONDS)
-        .readTimeout(5, TimeUnit.SECONDS)
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    // Caches all fetched skip segments per videoId so category preference toggles apply instantly.
+    // Caches all fetched segments per videoId so category preference toggles apply instantly.
     private val cacheLock = Any()
     private val cache = object : LinkedHashMap<String, List<SponsorSegment>>(
         MAX_CACHE_ENTRIES + 1,
@@ -107,7 +118,7 @@ object SponsorBlockRepository {
         SponsorCategory.ALL_KEYS.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
 
     /**
-     * Fetches SponsorBlock skip segments for [videoId], filtered to [enabledCategoryKeys].
+     * Fetches SponsorBlock segments for [videoId], filtered to [enabledCategoryKeys].
      * Always fail-silent: returns an empty list on network errors, 404s, or invalid IDs.
      */
     suspend fun fetchSegments(
@@ -125,32 +136,7 @@ object SponsorBlockRepository {
         }
 
         val allSegments = withContext(Dispatchers.IO) {
-            runCatching {
-                val hashPrefix = sha256Prefix4(cleanId)
-                val url = HttpUrl.Builder()
-                    .scheme("https")
-                    .host("sponsor.ajay.app")
-                    .addPathSegments("api/skipSegments")
-                    .addPathSegment(hashPrefix)
-                    .addQueryParameter("categories", categoriesQueryJson)
-                    .addQueryParameter("actionTypes", "[\"skip\"]")
-                    .build()
-                val request = Request.Builder()
-                    .url(url)
-                    .header("Accept", "application/json")
-                    .get()
-                    .build()
-                client.newCall(request).execute().use { response ->
-                    if (response.code == 404) {
-                        return@use emptyList()
-                    }
-                    if (!response.isSuccessful) {
-                        return@use null
-                    }
-                    val body = response.peekBody(MAX_RESPONSE_BYTES).string()
-                    parseSegmentsForVideo(body, cleanId)
-                }
-            }.getOrNull()
+            fetchWithRetry(cleanId)
         } ?: return emptyList()
 
         synchronized(cacheLock) {
@@ -159,11 +145,50 @@ object SponsorBlockRepository {
         return allSegments.filter { it.category.apiKey in enabledCategoryKeys }
     }
 
+    private suspend fun fetchWithRetry(cleanId: String): List<SponsorSegment>? {
+        val hashPrefix = sha256Prefix4(cleanId)
+        val url = HttpUrl.Builder()
+            .scheme("https")
+            .host("sponsor.ajay.app")
+            .addPathSegments("api/skipSegments")
+            .addPathSegment(hashPrefix)
+            .addQueryParameter("categories", categoriesQueryJson)
+            .addQueryParameter("actionTypes", "[\"skip\",\"poi\"]")
+            .build()
+
+        repeat(2) { attempt ->
+            val outcome = runCatching {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .header("User-Agent", USER_AGENT)
+                    .get()
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    when {
+                        response.code == 404 -> emptyList()
+                        response.isSuccessful -> {
+                            val body = response.peekBody(MAX_RESPONSE_BYTES).string()
+                            parseSegmentsForVideo(body, cleanId)
+                        }
+                        else -> null
+                    }
+                }
+            }.getOrNull()
+
+            if (outcome != null) return outcome
+            if (attempt == 0) delay(RETRY_DELAY_MS)
+        }
+        return null
+    }
+
     /**
      * Computes a "Jump ahead" target from [positionMs]:
-     * 1. If playback is inside or within 3 seconds before an enabled SponsorBlock segment,
+     * 1. If playback is inside or within 3 seconds before an enabled SponsorBlock skip segment,
      *    jumps to the end of that segment.
-     * 2. Otherwise, if [useHeatmapFallback] is enabled and YouTube provided Most Replayed
+     * 2. Else if a SponsorBlock Highlight (`poi_highlight`) lies ahead of [positionMs], jumps to
+     *    the highlight.
+     * 3. Otherwise, if [useHeatmapFallback] is enabled and YouTube provided Most Replayed
      *    [heatmap] markers, jumps to the next prominent replay peak ahead of [positionMs].
      */
     fun findJumpAheadTarget(
@@ -174,7 +199,8 @@ object SponsorBlockRepository {
         useHeatmapFallback: Boolean
     ): JumpAheadTarget? {
         val sponsorMatch = segments.firstOrNull { seg ->
-            positionMs >= seg.startMs - LOOKAHEAD_SPONSOR_MS &&
+            !seg.isPointHighlight &&
+                positionMs >= seg.startMs - LOOKAHEAD_SPONSOR_MS &&
                 positionMs < seg.endMs - MIN_REMAINING_SKIP_MS
         }
         if (sponsorMatch != null) {
@@ -186,6 +212,18 @@ object SponsorBlockRepository {
             if (clamped > positionMs + MIN_REMAINING_SKIP_MS) {
                 return JumpAheadTarget(clamped, sponsorMatch.category)
             }
+        }
+
+        val highlightMatch = segments.firstOrNull { seg ->
+            seg.isPointHighlight && seg.startMs > positionMs + HIGHLIGHT_MIN_LOOKAHEAD_MS
+        }
+        if (highlightMatch != null) {
+            val clamped = if (durationMs > 0L) {
+                highlightMatch.startMs.coerceAtMost(durationMs)
+            } else {
+                highlightMatch.startMs
+            }
+            return JumpAheadTarget(clamped, SponsorCategory.POI_HIGHLIGHT)
         }
 
         if (!useHeatmapFallback || heatmap.size < 5) {
@@ -247,7 +285,7 @@ object SponsorBlockRepository {
                 if (results.size >= MAX_SEGMENTS_PER_VIDEO) break
                 val segObj = rawSeg as? Map<*, *> ?: continue
                 val actionType = segObj["actionType"] as? String
-                if (actionType != null && actionType != "skip") continue
+                if (actionType != null && actionType != "skip" && actionType != "poi") continue
                 val categoryKey = segObj["category"] as? String ?: continue
                 val category = SponsorCategory.fromKey(categoryKey) ?: continue
                 val bounds = segObj["segment"] as? List<*> ?: continue
@@ -256,15 +294,15 @@ object SponsorBlockRepository {
                 val endSec = (bounds[1] as? Number)?.toDouble() ?: continue
                 if (!startSec.isFinite() || !endSec.isFinite()) continue
                 val startMs = (startSec * 1000.0).toLong().coerceAtLeast(0L)
-                val endMs = (endSec * 1000.0).toLong()
-                if (endMs <= startMs + 250L) continue
+                val endMs = (endSec * 1000.0).toLong().coerceAtLeast(startMs)
+                if (!category.isPointHighlight && endMs <= startMs + 250L) continue
                 val uuid = (segObj["UUID"] as? String)?.takeIf { it.isNotBlank() }
                     ?: "${category.apiKey}:$startMs:$endMs"
                 results += SponsorSegment(
                     uuid = uuid,
                     category = category,
                     startMs = startMs,
-                    endMs = endMs
+                    endMs = if (category.isPointHighlight) startMs else endMs
                 )
             }
         }

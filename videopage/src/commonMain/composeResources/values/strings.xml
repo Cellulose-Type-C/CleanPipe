@@ -109,6 +109,7 @@
     <string name="vp_skip_segment">Skip %1$s</string>
     <string name="vp_skipped_segment">Skipped %1$s</string>
     <string name="vp_jump_ahead">Jump ahead</string>
+    <string name="vp_jump_to_highlight">Jump to highlight</string>
     <string name="vp_unskip">Unskip</string>
     <string name="vp_sb_sponsor">sponsor</string>
     <string name="vp_sb_selfpromo">self-promo</string>
@@ -118,6 +119,7 @@
     <string name="vp_sb_preview">preview</string>
     <string name="vp_sb_filler">filler</string>
     <string name="vp_sb_music_offtopic">non-music</string>
+    <string name="vp_sb_highlight">highlight</string>
 
     <!-- Errors -->
     <string name="vp_load_failed">Couldn't load this video</string>

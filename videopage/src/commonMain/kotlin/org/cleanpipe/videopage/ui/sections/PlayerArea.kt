@@ -77,6 +77,7 @@ import org.cleanpipe.videopage.resources.vp_close_menu
 import org.cleanpipe.videopage.resources.vp_exit_fullscreen
 import org.cleanpipe.videopage.resources.vp_includes_paid_promotion
 import org.cleanpipe.videopage.resources.vp_jump_ahead
+import org.cleanpipe.videopage.resources.vp_jump_to_highlight
 import org.cleanpipe.videopage.resources.vp_live
 import org.cleanpipe.videopage.resources.vp_pause
 import org.cleanpipe.videopage.resources.vp_play
@@ -84,6 +85,7 @@ import org.cleanpipe.videopage.resources.vp_quality
 import org.cleanpipe.videopage.resources.vp_replay
 import org.cleanpipe.videopage.resources.vp_retry
 import org.cleanpipe.videopage.resources.vp_sb_filler
+import org.cleanpipe.videopage.resources.vp_sb_highlight
 import org.cleanpipe.videopage.resources.vp_sb_interaction
 import org.cleanpipe.videopage.resources.vp_sb_intro
 import org.cleanpipe.videopage.resources.vp_sb_music_offtopic
@@ -202,7 +204,9 @@ internal fun PlayerArea(
             null
         } else {
             visibleSegments.firstOrNull { seg ->
-                state.positionMs >= seg.startMs && state.positionMs < (seg.endMs - 300L)
+                !seg.isPointHighlight &&
+                    state.positionMs >= seg.startMs &&
+                    state.positionMs < (seg.endMs - 300L)
             }
         }
     }
@@ -495,10 +499,15 @@ internal fun PlayerArea(
             sponsorMode == SponsorSkipMode.MANUAL_BUTTON ||
                 (sponsorMode == SponsorSkipMode.AUTO_SKIP && activeSegment.uuid in autoSkippedIds)
             )
+        val hasVisibleHeatmap = showHeatmap && heatmap.size >= 2
         val actionBottomPadding = if (isFullscreen) {
-            if (overlayVisible) 80.dp else 20.dp
+            when {
+                overlayVisible && hasVisibleHeatmap -> 104.dp
+                overlayVisible -> 80.dp
+                else -> 20.dp
+            }
         } else {
-            24.dp
+            if (hasVisibleHeatmap && (overlayVisible || scrubPosition != null)) 40.dp else 24.dp
         }
         val activeUnskip = unskipBanner
         val activeJump = jumpAheadPrompt
@@ -542,10 +551,13 @@ internal fun PlayerArea(
                 activeJump != null -> {
                     val cat = activeJump.target.category
                     SkipActionChip(
-                        label = if (cat != null) {
-                            stringResource(Res.string.vp_skip_segment, sponsorCategoryLabel(cat))
-                        } else {
-                            stringResource(Res.string.vp_jump_ahead)
+                        label = when {
+                            cat == SponsorCategory.POI_HIGHLIGHT ->
+                                stringResource(Res.string.vp_jump_to_highlight)
+                            cat != null ->
+                                stringResource(Res.string.vp_skip_segment, sponsorCategoryLabel(cat))
+                            else ->
+                                stringResource(Res.string.vp_jump_ahead)
                         },
                         dotColor = cat?.let { Color(it.colorArgb) },
                         onClick = {
@@ -579,7 +591,9 @@ internal fun PlayerArea(
                     positionMs = pos,
                     durationMs = state.durationMs,
                     chapterTitle = chapterAt(chapters, pos)?.title,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = if (hasVisibleHeatmap) 54.dp else 28.dp)
                 )
             }
         }
@@ -741,6 +755,7 @@ private fun sponsorCategoryLabel(category: SponsorCategory): String = when (cate
     SponsorCategory.PREVIEW -> stringResource(Res.string.vp_sb_preview)
     SponsorCategory.FILLER -> stringResource(Res.string.vp_sb_filler)
     SponsorCategory.MUSIC_OFFTOPIC -> stringResource(Res.string.vp_sb_music_offtopic)
+    SponsorCategory.POI_HIGHLIGHT -> stringResource(Res.string.vp_sb_highlight)
 }
 
 @Composable

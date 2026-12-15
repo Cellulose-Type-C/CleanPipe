@@ -1,7 +1,12 @@
 package org.cleanpipe.app.playmode
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
@@ -16,36 +21,64 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.cleanpipe.app.NewPipeDatabase
 import org.cleanpipe.app.R
 import org.cleanpipe.app.core.navigation.appNavigator
+import org.cleanpipe.app.core.playback.Media3Playback
 import org.cleanpipe.app.core.playback.queue.PlayQueue
+import org.cleanpipe.app.core.playback.queue.PlayQueueItem
 import org.cleanpipe.app.core.playback.queue.PlaylistPlayQueue
 import org.cleanpipe.app.core.playback.queue.SinglePlayQueue
 import org.cleanpipe.app.database.playlist.PlaylistMetadataEntry
 import org.cleanpipe.app.database.playlist.model.PlaylistEntity
 import org.cleanpipe.app.database.playlist.model.PlaylistRemoteEntity
+import org.cleanpipe.app.database.stream.model.StreamEntity
+import org.cleanpipe.app.database.subscription.SubscriptionEntity
 import org.cleanpipe.app.local.bookmark.MergedPlaylistManager
 import org.cleanpipe.app.local.history.HistoryRecordManager
 import org.cleanpipe.app.local.playlist.LocalPlaylistManager
 import org.cleanpipe.app.local.playlist.RemotePlaylistManager
+import org.cleanpipe.app.local.subscription.SubscriptionManager
+import org.cleanpipe.app.loved.LovedVideosStore
 import org.cleanpipe.app.newui.toStreamInfoItem
 import org.cleanpipe.app.newui.toVideoItem
 import org.cleanpipe.app.newui.uiTheme
 import org.cleanpipe.app.util.ExtractorHelper
 import org.cleanpipe.app.util.NavigationHelper
+import org.cleanpipe.app.util.ServiceHelper
+import org.cleanpipe.app.util.external_communication.ShareUtils
+import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.util.play
+import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.playlist.PlaylistInfoItem
+import org.cleanpipe.extractor.stream.StreamInfoItem
+import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.library.Library
+import org.cleanpipe.ui.R as UiR
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.theme.UiTheme
 import org.cleanpipe.upnext.ListenedSongEntry
+import org.cleanpipe.upnext.PlayModeArtistDetail
+import org.cleanpipe.upnext.PlayModeArtistItem
+import org.cleanpipe.upnext.PlayModeCollectionDetail
+import org.cleanpipe.upnext.PlayModeCollectionKind
+import org.cleanpipe.upnext.PlayModeNowPlaying
 import org.cleanpipe.upnext.PlayModePlaylistItem
+import org.cleanpipe.upnext.PlayModeSearchFilter
+import org.cleanpipe.upnext.PlayModeSearchState
+import org.cleanpipe.upnext.PlayModeTrackItem
 import org.cleanpipe.upnext.UpNextHost
 import org.cleanpipe.upnext.UpNextState
+import org.cleanpipe.videopage.VideoRequest
 
-/** Backs the Play Mode tab with local/remote playlists and listened song history. */
+/**
+ * Backs the Play Mode (PM) hub with real CleanPipe data: local & remote playlists, Play Mode
+ * listening history, Loved songs, subscribed & listened artists, YouTube Music search, collection
+ * & artist detail pages, Media3 playback, standalone Radio, and Live Jam.
+ */
 class AppUpNextHost(
     context: Context,
     override val videoActions: VideoActions
@@ -55,7 +88,10 @@ class AppUpNextHost(
     private val localPlaylists by lazy { LocalPlaylistManager(database) }
     private val remotePlaylists by lazy { RemotePlaylistManager(database) }
     private val historyManager by lazy { HistoryRecordManager(app) }
+    private val subscriptionManager by lazy { SubscriptionManager(app) }
+    private val lovedStore by lazy { LovedVideosStore.get(app) }
     private val prefs by lazy { PreferenceManager.getDefaultSharedPreferences(app) }
+
     private val stateFlow = MutableStateFlow(UpNextState())
     private val playModeIntroSeenFlow = MutableStateFlow(
         prefs.getBoolean(KEY_PLAY_MODE_INTRO_SEEN, false)
@@ -63,7 +99,11 @@ class AppUpNextHost(
     private val songsIntroSeenFlow = MutableStateFlow(
         prefs.getBoolean(KEY_SONGS_INTRO_SEEN, false)
     )
+
     private var playlistLoadJob: Job? = null
+    private var searchJob: Job? = null
+    private var collectionJob: Job? = null
+    private var artistJob: Job? = null
     private var scope: CoroutineScope? = null
 
     override val theme: UiTheme
@@ -87,7 +127,14 @@ class AppUpNextHost(
         if (scope != null) return
         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = newScope
+        Media3Playback.startObserving()
+        PlayModeRadioEngine.ensureObserving()
+        PlayModeJamEngine.initialize(app)
+
         val historyEnabled = prefs.getBoolean(app.getString(R.string.enable_watch_history_key), true)
+        val lovedPlaylistName = app.getString(org.cleanpipe.library.R.string.lb_loved_videos)
+
+        // Core local library, playlists, history, and intro state
         newScope.launch {
             combine(
                 MergedPlaylistManager.getMergedOrderedPlaylists(localPlaylists, remotePlaylists),
@@ -99,17 +146,21 @@ class AppUpNextHost(
                 val durationMap = durations.associate { it.playlistId to it.totalDuration }
                 val playlists = rawPlaylists.mapNotNull { item ->
                     when (item) {
-                        is PlaylistMetadataEntry -> PlayModePlaylistItem(
-                            id = item.uid,
-                            name = item.orderingName?.takeIf { it.isNotBlank() }
-                                ?: app.getString(R.string.play_mode_unnamed_playlist),
-                            thumbnailUrl = item.thumbnailUrl,
-                            videoCount = item.streamCount,
-                            totalDurationSeconds = durationMap[item.uid] ?: 0L,
-                            isRemote = false
-                        )
+                        is PlaylistMetadataEntry -> {
+                            if (item.orderingName == lovedPlaylistName) return@mapNotNull null
+                            PlayModePlaylistItem(
+                                id = item.uid,
+                                name = item.orderingName?.takeIf { it.isNotBlank() }
+                                    ?: app.getString(R.string.play_mode_unnamed_playlist),
+                                thumbnailUrl = item.thumbnailUrl,
+                                videoCount = item.streamCount,
+                                totalDurationSeconds = durationMap[item.uid] ?: 0L,
+                                isRemote = false
+                            )
+                        }
 
                         is PlaylistRemoteEntity -> item.url?.let { url ->
+                            if (item.orderingName == lovedPlaylistName) return@mapNotNull null
                             PlayModePlaylistItem(
                                 id = item.uid,
                                 name = item.orderingName?.takeIf { it.isNotBlank() }
@@ -135,19 +186,122 @@ class AppUpNextHost(
                                 entry.progressMillis,
                                 localId = entry.streamId
                             ),
-                            listenedAt = entry.latestAccessDate.toInstant()
+                            listenedAt = entry.latestAccessDate.toInstant(),
+                            watchCount = entry.watchCount
                         )
                     }
-                UpNextState(
+                CoreLibrarySnapshot(
                     playlists = playlists,
                     songs = songs,
-                    historyEnabled = historyEnabled,
                     playModeIntroSeen = playModeIntroSeen,
                     songsIntroSeen = songsIntroSeen
                 )
             }
                 .flowOn(Dispatchers.Default)
-                .collect { stateFlow.value = it }
+                .collect { core ->
+                    stateFlow.update { current ->
+                        val updatedCollection = when (current.activeCollection?.kind) {
+                            PlayModeCollectionKind.TOP_SONGS -> buildTopSongsDetail(core.songs)
+                            else -> current.activeCollection
+                        }
+                        current.copy(
+                            playlists = core.playlists,
+                            songs = core.songs,
+                            activeCollection = updatedCollection,
+                            historyEnabled = historyEnabled,
+                            playModeIntroSeen = core.playModeIntroSeen,
+                            songsIntroSeen = core.songsIntroSeen
+                        )
+                    }
+                }
+        }
+
+        // Loved songs + Subscribed artists + Recent searches
+        newScope.launch {
+            combine(
+                lovedStore.entries(),
+                subscriptionManager.subscriptions(),
+                historyManager.getRelatedSearches("", 15, 15)
+            ) { lovedItems, subscriptions, recentSearches ->
+                val lovedTracks = lovedItems.map { video ->
+                    PlayModeTrackItem(
+                        serviceId = video.serviceId,
+                        url = video.url,
+                        title = video.title,
+                        uploader = video.channelName,
+                        uploaderUrl = video.channelUrl,
+                        thumbnailUrl = video.thumbnailUrl,
+                        durationSeconds = video.durationSeconds
+                    )
+                }
+                val artists = subscriptions
+                    .mapNotNull { sub ->
+                        val url = sub.url?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        PlayModeArtistItem(
+                            serviceId = sub.serviceId,
+                            url = url,
+                            name = sub.name?.takeIf { it.isNotBlank() } ?: url,
+                            avatarUrl = sub.avatarUrl,
+                            subscriberCount = sub.subscriberCount ?: -1L
+                        )
+                    }
+                    .distinctBy { it.url }
+                Triple(lovedTracks, artists, recentSearches)
+            }
+                .flowOn(Dispatchers.Default)
+                .collect { (lovedTracks, artists, recentSearches) ->
+                    val lovedUrls = lovedTracks.mapTo(HashSet(lovedTracks.size)) { it.url }
+                    stateFlow.update { current ->
+                        val updatedCollection = when (current.activeCollection?.kind) {
+                            PlayModeCollectionKind.LIKED_SONGS -> buildLikedSongsDetail(lovedTracks)
+                            else -> current.activeCollection
+                        }
+                        val updatedArtist = current.activeArtist?.let { art ->
+                            art.copy(subscribed = artists.any { it.url == art.url })
+                        }
+                        current.copy(
+                            lovedSongs = lovedTracks,
+                            lovedUrls = lovedUrls,
+                            artists = artists,
+                            recentSearches = recentSearches,
+                            activeCollection = updatedCollection,
+                            activeArtist = updatedArtist
+                        )
+                    }
+                }
+        }
+
+        // Live playback, Jam, and Radio state
+        newScope.launch {
+            combine(
+                Media3Playback.state,
+                PlayModeJamEngine.state,
+                PlayModeRadioEngine.state
+            ) { playback, jam, radio ->
+                val currentItem = playback.items.getOrNull(playback.index)
+                val nowPlaying = if (currentItem != null) {
+                    PlayModeNowPlaying(
+                        trackUrl = currentItem.url,
+                        title = currentItem.title,
+                        uploader = currentItem.uploader,
+                        thumbnailUrl = currentItem.thumbnailUrl,
+                        playing = playback.playing
+                    )
+                } else {
+                    PlayModeNowPlaying()
+                }
+                Triple(nowPlaying, jam, radio)
+            }.collect { (nowPlaying, jam, radio) ->
+                stateFlow.update { current ->
+                    current.copy(
+                        nowPlaying = nowPlaying,
+                        jamActive = jam.active,
+                        jamRoomCode = jam.roomCode,
+                        radioActive = radio.active,
+                        radioStationName = radio.stationName
+                    )
+                }
+            }
         }
     }
 
@@ -156,6 +310,12 @@ class AppUpNextHost(
         scope = null
         playlistLoadJob?.cancel()
         playlistLoadJob = null
+        searchJob?.cancel()
+        searchJob = null
+        collectionJob?.cancel()
+        collectionJob = null
+        artistJob?.cancel()
+        artistJob = null
     }
 
     override fun playPlaylist(activity: Activity, playlist: PlayModePlaylistItem) {
@@ -252,7 +412,576 @@ class AppUpNextHost(
         prefs.edit().putBoolean(KEY_SONGS_INTRO_SEEN, true).apply()
     }
 
+    // --- Play Mode Spotify-alternative hub implementations ---
+
+    override fun search(query: String, filter: PlayModeSearchFilter) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            clearSearch()
+            return
+        }
+        val targetScope = scope ?: return
+        searchJob?.cancel()
+        stateFlow.update {
+            it.copy(
+                search = PlayModeSearchState(
+                    query = trimmed,
+                    filter = filter,
+                    loading = true
+                )
+            )
+        }
+        searchJob = targetScope.launch {
+            try {
+                val serviceId = ServiceHelper.getSelectedServiceId(app)
+                runCatching { historyManager.onSearched(serviceId, trimmed) }
+                val contentFilters = when {
+                    serviceId == 0 && filter == PlayModeSearchFilter.SONGS -> listOf("music_songs")
+                    serviceId == 0 && filter == PlayModeSearchFilter.ARTISTS -> listOf("music_artists")
+                    serviceId == 0 && filter == PlayModeSearchFilter.PLAYLISTS -> listOf("music_playlists")
+                    else -> emptyList()
+                }
+                val info = withContext(Dispatchers.IO) {
+                    runCatching {
+                        ExtractorHelper.searchFor(serviceId, trimmed, contentFilters, "")
+                    }.getOrElse {
+                        // Fall back to unfiltered search if the selected service does not support music_* filters
+                        ExtractorHelper.searchFor(serviceId, trimmed, emptyList(), "")
+                    }
+                }
+                val items = info.relatedItems.orEmpty()
+                val songs = items.filterIsInstance<StreamInfoItem>()
+                    .distinctBy { it.url }
+                    .map { s ->
+                        PlayModeTrackItem(
+                            serviceId = s.serviceId,
+                            url = s.url,
+                            title = s.name.orEmpty(),
+                            uploader = s.uploaderName.orEmpty(),
+                            uploaderUrl = s.uploaderUrl,
+                            thumbnailUrl = ImageStrategy.choosePreferredImage(s.thumbnails),
+                            durationSeconds = s.duration
+                        )
+                    }
+                val artists = items.filterIsInstance<ChannelInfoItem>()
+                    .distinctBy { it.url }
+                    .map { ch ->
+                        PlayModeArtistItem(
+                            serviceId = ch.serviceId,
+                            url = ch.url,
+                            name = ch.name.orEmpty(),
+                            avatarUrl = ImageStrategy.choosePreferredImage(ch.thumbnails),
+                            subscriberCount = ch.subscriberCount,
+                            verified = ch.isVerified
+                        )
+                    }
+                val playlists = items.filterIsInstance<PlaylistInfoItem>()
+                    .distinctBy { it.url }
+                    .mapIndexed { idx, pl ->
+                        PlayModePlaylistItem(
+                            id = idx.toLong(),
+                            name = pl.name.orEmpty(),
+                            thumbnailUrl = ImageStrategy.choosePreferredImage(pl.thumbnails),
+                            videoCount = pl.streamCount,
+                            isRemote = true,
+                            serviceId = pl.serviceId,
+                            remoteUrl = pl.url,
+                            uploader = pl.uploaderName
+                        )
+                    }
+                stateFlow.update {
+                    it.copy(
+                        search = PlayModeSearchState(
+                            query = trimmed,
+                            filter = filter,
+                            loading = false,
+                            songs = songs,
+                            artists = artists,
+                            playlists = playlists
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Play Mode search failed", error)
+                stateFlow.update {
+                    it.copy(
+                        search = PlayModeSearchState(
+                            query = trimmed,
+                            filter = filter,
+                            loading = false,
+                            error = error.localizedMessage ?: "Search failed"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    override fun clearSearch() {
+        searchJob?.cancel()
+        stateFlow.update { it.copy(search = PlayModeSearchState()) }
+    }
+
+    override suspend fun deleteSearchHistory(query: String) {
+        historyManager.deleteSearchHistory(query)
+    }
+
+    override fun openLocalPlaylistDetail(playlist: PlayModePlaylistItem) {
+        val targetScope = scope ?: return
+        collectionJob?.cancel()
+        stateFlow.update {
+            it.copy(
+                activeCollection = PlayModeCollectionDetail(
+                    kind = PlayModeCollectionKind.LOCAL_PLAYLIST,
+                    id = "local:${playlist.id}",
+                    title = playlist.name,
+                    coverUrl = playlist.thumbnailUrl,
+                    localPlaylistId = playlist.id,
+                    loading = true
+                )
+            )
+        }
+        collectionJob = targetScope.launch {
+            try {
+                val entries = withContext(Dispatchers.IO) {
+                    localPlaylists.getPlaylistStreams(playlist.id).first()
+                }
+                val tracks = entries.map { entry ->
+                    val stream = entry.streamEntity
+                    PlayModeTrackItem(
+                        serviceId = stream.serviceId,
+                        url = stream.url,
+                        title = stream.title,
+                        uploader = stream.uploader,
+                        uploaderUrl = stream.uploaderUrl,
+                        thumbnailUrl = stream.thumbnailUrl,
+                        durationSeconds = stream.duration
+                    )
+                }
+                stateFlow.update { current ->
+                    current.copy(
+                        activeCollection = PlayModeCollectionDetail(
+                            kind = PlayModeCollectionKind.LOCAL_PLAYLIST,
+                            id = "local:${playlist.id}",
+                            title = playlist.name,
+                            coverUrl = playlist.thumbnailUrl ?: tracks.firstOrNull()?.thumbnailUrl,
+                            localPlaylistId = playlist.id,
+                            tracks = tracks,
+                            loading = false
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not load local playlist detail", error)
+                stateFlow.update { current ->
+                    current.copy(
+                        activeCollection = current.activeCollection?.copy(
+                            loading = false,
+                            error = app.getString(R.string.play_mode_playlist_failed)
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    override fun openRemotePlaylistDetail(playlist: PlayModePlaylistItem) {
+        val remoteUrl = playlist.remoteUrl?.takeIf { it.isNotBlank() } ?: return
+        val targetScope = scope ?: return
+        collectionJob?.cancel()
+        stateFlow.update {
+            it.copy(
+                activeCollection = PlayModeCollectionDetail(
+                    kind = PlayModeCollectionKind.REMOTE_PLAYLIST,
+                    id = "remote:$remoteUrl",
+                    title = playlist.name,
+                    creator = playlist.uploader.orEmpty(),
+                    coverUrl = playlist.thumbnailUrl,
+                    serviceId = playlist.serviceId,
+                    remoteUrl = remoteUrl,
+                    loading = true
+                )
+            )
+        }
+        collectionJob = targetScope.launch {
+            try {
+                val info = withContext(Dispatchers.IO) {
+                    ExtractorHelper.getPlaylistInfo(playlist.serviceId, remoteUrl, false)
+                }
+                val tracks = info.relatedItems.orEmpty()
+                    .filterIsInstance<StreamInfoItem>()
+                    .map { s ->
+                        PlayModeTrackItem(
+                            serviceId = s.serviceId,
+                            url = s.url,
+                            title = s.name.orEmpty(),
+                            uploader = s.uploaderName.orEmpty(),
+                            uploaderUrl = s.uploaderUrl,
+                            thumbnailUrl = ImageStrategy.choosePreferredImage(s.thumbnails),
+                            durationSeconds = s.duration
+                        )
+                    }
+                val cover = ImageStrategy.choosePreferredImage(info.thumbnails)
+                    ?: playlist.thumbnailUrl
+                    ?: tracks.firstOrNull()?.thumbnailUrl
+                stateFlow.update { current ->
+                    current.copy(
+                        activeCollection = PlayModeCollectionDetail(
+                            kind = PlayModeCollectionKind.REMOTE_PLAYLIST,
+                            id = "remote:$remoteUrl",
+                            title = info.name.ifBlank { playlist.name },
+                            creator = info.uploaderName.orEmpty().ifBlank { playlist.uploader.orEmpty() },
+                            coverUrl = cover,
+                            serviceId = playlist.serviceId,
+                            remoteUrl = remoteUrl,
+                            tracks = tracks,
+                            loading = false
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not load remote playlist detail", error)
+                stateFlow.update { current ->
+                    current.copy(
+                        activeCollection = current.activeCollection?.copy(
+                            loading = false,
+                            error = app.getString(R.string.play_mode_playlist_failed)
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    override fun openLikedSongsDetail() {
+        collectionJob?.cancel()
+        stateFlow.update { current ->
+            current.copy(activeCollection = buildLikedSongsDetail(current.lovedSongs))
+        }
+    }
+
+    override fun openTopSongsDetail() {
+        collectionJob?.cancel()
+        stateFlow.update { current ->
+            current.copy(activeCollection = buildTopSongsDetail(current.songs.orEmpty()))
+        }
+    }
+
+    override fun closeCollectionDetail() {
+        collectionJob?.cancel()
+        stateFlow.update { it.copy(activeCollection = null) }
+    }
+
+    override fun openArtistDetail(artist: PlayModeArtistItem) {
+        val targetScope = scope ?: return
+        artistJob?.cancel()
+        val isSub = stateFlow.value.artists.any { it.url == artist.url }
+        val localMatches = stateFlow.value.songs.orEmpty()
+            .filter { it.video.channelUrl == artist.url || it.video.channelName.equals(artist.name, ignoreCase = true) }
+            .map { entry ->
+                PlayModeTrackItem(
+                    serviceId = entry.video.serviceId,
+                    url = entry.video.url,
+                    title = entry.video.title,
+                    uploader = entry.video.channelName,
+                    uploaderUrl = entry.video.channelUrl,
+                    thumbnailUrl = entry.video.thumbnailUrl,
+                    durationSeconds = entry.video.durationSeconds,
+                    watchCount = entry.watchCount
+                )
+            }
+        stateFlow.update {
+            it.copy(
+                activeArtist = PlayModeArtistDetail(
+                    serviceId = artist.serviceId,
+                    url = artist.url,
+                    name = artist.name,
+                    avatarUrl = artist.avatarUrl,
+                    subscriberCount = artist.subscriberCount,
+                    verified = artist.verified,
+                    subscribed = isSub,
+                    tracks = localMatches,
+                    loading = true
+                )
+            )
+        }
+        artistJob = targetScope.launch {
+            try {
+                val info = withContext(Dispatchers.IO) {
+                    ExtractorHelper.getChannelInfo(artist.serviceId, artist.url, false)
+                }
+                val firstTab = info.tabs.firstOrNull()
+                val tabTracks = if (firstTab != null) {
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            ExtractorHelper.getChannelTab(artist.serviceId, firstTab, false)
+                                .relatedItems
+                                .orEmpty()
+                                .filterIsInstance<StreamInfoItem>()
+                                .map { s ->
+                                    PlayModeTrackItem(
+                                        serviceId = s.serviceId,
+                                        url = s.url,
+                                        title = s.name.orEmpty(),
+                                        uploader = s.uploaderName.orEmpty().ifBlank { info.name },
+                                        uploaderUrl = s.uploaderUrl ?: info.url,
+                                        thumbnailUrl = ImageStrategy.choosePreferredImage(s.thumbnails),
+                                        durationSeconds = s.duration
+                                    )
+                                }
+                        }.getOrDefault(emptyList())
+                    }
+                } else {
+                    emptyList()
+                }
+                val combinedTracks = (tabTracks + localMatches).distinctBy { it.url }
+                stateFlow.update { current ->
+                    val currentlySub = current.artists.any { it.url == info.url || it.url == artist.url }
+                    current.copy(
+                        activeArtist = PlayModeArtistDetail(
+                            serviceId = info.serviceId,
+                            url = info.url,
+                            name = info.name.ifBlank { artist.name },
+                            avatarUrl = ImageStrategy.choosePreferredImage(info.avatars) ?: artist.avatarUrl,
+                            bannerUrl = ImageStrategy.choosePreferredImage(info.banners),
+                            subscriberCount = info.subscriberCount.takeIf { it >= 0 } ?: artist.subscriberCount,
+                            description = info.description.orEmpty(),
+                            verified = info.isVerified,
+                            subscribed = currentlySub,
+                            tracks = combinedTracks,
+                            loading = false
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not load artist detail", error)
+                stateFlow.update { current ->
+                    current.copy(
+                        activeArtist = current.activeArtist?.copy(
+                            loading = false,
+                            error = if (localMatches.isEmpty()) error.localizedMessage else null
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    override fun closeArtistDetail() {
+        artistJob?.cancel()
+        stateFlow.update { it.copy(activeArtist = null) }
+    }
+
+    override suspend fun toggleFollowArtist(artist: PlayModeArtistDetail) {
+        withContext(Dispatchers.IO) {
+            if (artist.subscribed) {
+                subscriptionManager.deleteSubscription(artist.serviceId, artist.url)
+            } else {
+                subscriptionManager.insertSubscription(
+                    SubscriptionEntity(
+                        serviceId = artist.serviceId,
+                        url = artist.url,
+                        name = artist.name,
+                        avatarUrl = artist.avatarUrl,
+                        subscriberCount = artist.subscriberCount.takeIf { it >= 0L },
+                        description = artist.description.takeIf { it.isNotBlank() }
+                    )
+                )
+            }
+        }
+    }
+
+    override fun playTracks(
+        activity: Activity,
+        tracks: List<PlayModeTrackItem>,
+        startIndex: Int,
+        shuffle: Boolean,
+        queueTitle: String
+    ) {
+        if (tracks.isEmpty()) return
+        val ordered = if (shuffle) tracks.shuffled() else tracks
+        val safeIndex = if (shuffle) 0 else startIndex.coerceIn(ordered.indices)
+        val requests = ordered.map { track ->
+            VideoRequest(
+                serviceId = track.serviceId,
+                url = track.url,
+                title = track.title,
+                uploaderName = track.uploader,
+                uploaderUrl = track.uploaderUrl,
+                thumbnailUrl = track.thumbnailUrl,
+                durationSeconds = track.durationSeconds
+            )
+        }
+        Media3Playback.playQueue(
+            context = activity,
+            requests = requests,
+            startIndex = safeIndex,
+            startPositionMs = 0L,
+            playWhenReady = true,
+            queueTitle = queueTitle.ifBlank { ordered[safeIndex].title }
+        )
+        NavigationHelper.openPlayMode(activity)
+    }
+
+    override fun enqueueTrack(activity: Activity, track: PlayModeTrackItem) {
+        val request = VideoRequest(
+            serviceId = track.serviceId,
+            url = track.url,
+            title = track.title,
+            uploaderName = track.uploader,
+            uploaderUrl = track.uploaderUrl,
+            thumbnailUrl = track.thumbnailUrl,
+            durationSeconds = track.durationSeconds
+        )
+        val added = Media3Playback.enqueue(listOf(request), next = false)
+        Toast.makeText(
+            activity,
+            if (added) UiR.string.ui_added_to_queue else UiR.string.ui_queue_add_failed,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    override suspend fun toggleLovedTrack(track: PlayModeTrackItem) {
+        val preview = StreamInfoItem(
+            track.serviceId,
+            track.url,
+            track.title.ifBlank { track.url },
+            StreamType.VIDEO_STREAM
+        ).apply {
+            uploaderName = track.uploader
+            uploaderUrl = track.uploaderUrl
+            duration = track.durationSeconds
+            thumbnails = ImageStrategy.dbUrlToImageList(track.thumbnailUrl)
+        }
+        lovedStore.toggle(PlayQueueItem.fromPublicItem(preview))
+    }
+
+    override suspend fun addTrackToPlaylist(activity: Activity, playlistId: Long, track: PlayModeTrackItem) {
+        try {
+            val entity = StreamEntity(
+                serviceId = track.serviceId,
+                url = track.url,
+                title = track.title.ifBlank { track.url },
+                streamType = StreamType.VIDEO_STREAM,
+                duration = track.durationSeconds.coerceAtLeast(0L),
+                uploader = track.uploader,
+                uploaderUrl = track.uploaderUrl,
+                thumbnailUrl = track.thumbnailUrl
+            )
+            withContext(Dispatchers.IO) {
+                localPlaylists.appendToPlaylist(playlistId, listOf(entity))
+            }
+            withContext(Dispatchers.Main) {
+                Toast.makeText(activity, UiR.string.ui_saved_to_playlist, Toast.LENGTH_SHORT).show()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Log.w(TAG, "Could not save track to playlist", error)
+            withContext(Dispatchers.Main) {
+                Toast.makeText(activity, UiR.string.ui_save_to_playlist_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    override fun openTrackRadio(activity: Activity, track: PlayModeTrackItem, artistMode: Boolean) {
+        activity.startActivity(
+            PlayModeRadioActivity.createIntentForTrack(
+                context = activity,
+                serviceId = track.serviceId,
+                url = track.url,
+                title = track.title,
+                uploader = track.uploader,
+                uploaderUrl = track.uploaderUrl,
+                thumbnailUrl = track.thumbnailUrl,
+                durationSeconds = track.durationSeconds,
+                artistMode = artistMode
+            )
+        )
+    }
+
+    override fun openCurrentRadio(activity: Activity, artistMode: Boolean) {
+        activity.startActivity(PlayModeRadioActivity.createIntent(activity, artistMode = artistMode))
+    }
+
+    override fun openLiveJam(activity: Activity) {
+        activity.startActivity(PlayModeJamActivity.createIntent(activity))
+    }
+
+    override fun openAudioOutput(activity: Activity) {
+        val intent = Intent(Settings.ACTION_SOUND_SETTINGS)
+        if (intent.resolveActivity(activity.packageManager) != null) {
+            activity.startActivity(intent)
+        }
+    }
+
+    override fun openNowPlaying(activity: Activity) {
+        NavigationHelper.openPlayMode(activity)
+    }
+
+    override fun shareItem(activity: Activity, title: String, url: String, thumbnailUrl: String?) {
+        ShareUtils.shareText(activity, title, url, thumbnailUrl)
+    }
+
+    override fun copyLink(activity: Activity, url: String) {
+        val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText(url, url))
+        Toast.makeText(activity, R.string.msg_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun buildLikedSongsDetail(lovedTracks: List<PlayModeTrackItem>): PlayModeCollectionDetail =
+        PlayModeCollectionDetail(
+            kind = PlayModeCollectionKind.LIKED_SONGS,
+            id = "liked_songs",
+            title = "Liked Songs",
+            subtitle = "Songs you loved across CleanPipe",
+            tracks = lovedTracks,
+            loading = false
+        )
+
+    private fun buildTopSongsDetail(songs: List<ListenedSongEntry>): PlayModeCollectionDetail {
+        val ranked = songs
+            .sortedWith(compareByDescending<ListenedSongEntry> { it.watchCount }.thenByDescending { it.listenedAt })
+            .take(50)
+            .map { entry ->
+                PlayModeTrackItem(
+                    serviceId = entry.video.serviceId,
+                    url = entry.video.url,
+                    title = entry.video.title,
+                    uploader = entry.video.channelName,
+                    uploaderUrl = entry.video.channelUrl,
+                    thumbnailUrl = entry.video.thumbnailUrl,
+                    durationSeconds = entry.video.durationSeconds,
+                    watchCount = entry.watchCount
+                )
+            }
+        return PlayModeCollectionDetail(
+            kind = PlayModeCollectionKind.TOP_SONGS,
+            id = "top_songs",
+            title = "Your Top Songs",
+            subtitle = "Your most replayed tracks in Play Mode",
+            tracks = ranked,
+            loading = false
+        )
+    }
+
+    private data class CoreLibrarySnapshot(
+        val playlists: List<PlayModePlaylistItem>,
+        val songs: List<ListenedSongEntry>,
+        val playModeIntroSeen: Boolean,
+        val songsIntroSeen: Boolean
+    )
+
     companion object {
+        private const val TAG = "AppUpNextHost"
         private const val KEY_PLAY_MODE_INTRO_SEEN = "play_mode_intro_seen"
         private const val KEY_SONGS_INTRO_SEEN = "play_mode_songs_intro_seen"
     }

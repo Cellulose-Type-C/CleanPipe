@@ -6,7 +6,8 @@ import org.cleanpipe.ui.platform.PlatformActivity
 import org.cleanpipe.ui.theme.UiTheme
 
 /**
- * What the app gives the Play Mode tab: playlists, listened songs, and actions on them.
+ * What the app gives the Play Mode hub: playlists, listened songs, liked songs, artists, live
+ * music search, detail loaders, playback, Radio, and Live Jam bridges.
  *
  * [start] and [stop] come from the screen's lifecycle, so observations run while visible.
  */
@@ -15,8 +16,8 @@ interface UpNextHost {
     val videoActions: VideoActions
 
     /**
-     * Layout the playlists section starts in. The screen keeps its own list/grid toggle, but it
-     * opens in this layout instead of always listing.
+     * Layout the Play Mode library starts in. The library pages can still show their own toggle,
+     * but they open in this layout instead of always listing.
      */
     val playlistsGridByDefault: Boolean
         get() = false
@@ -46,4 +47,56 @@ interface UpNextHost {
     fun markPlayModeIntroSeen() {}
 
     fun markSongsIntroSeen() {}
+
+    // --- Play Mode Spotify-alternative hub actions ---
+
+    fun search(query: String, filter: PlayModeSearchFilter = PlayModeSearchFilter.ALL) {}
+
+    fun clearSearch() {}
+
+    suspend fun deleteSearchHistory(query: String) {}
+
+    fun openLocalPlaylistDetail(playlist: PlayModePlaylistItem) {}
+
+    fun openRemotePlaylistDetail(playlist: PlayModePlaylistItem) {}
+
+    fun openLikedSongsDetail() {}
+
+    fun openTopSongsDetail() {}
+
+    fun closeCollectionDetail() {}
+
+    fun openArtistDetail(artist: PlayModeArtistItem) {}
+
+    fun closeArtistDetail() {}
+
+    suspend fun toggleFollowArtist(artist: PlayModeArtistDetail) {}
+
+    fun playTracks(
+        activity: PlatformActivity,
+        tracks: List<PlayModeTrackItem>,
+        startIndex: Int = 0,
+        shuffle: Boolean = false,
+        queueTitle: String = ""
+    ) {}
+
+    fun enqueueTrack(activity: PlatformActivity, track: PlayModeTrackItem) {}
+
+    suspend fun toggleLovedTrack(track: PlayModeTrackItem) {}
+
+    suspend fun addTrackToPlaylist(activity: PlatformActivity, playlistId: Long, track: PlayModeTrackItem) {}
+
+    fun openTrackRadio(activity: PlatformActivity, track: PlayModeTrackItem, artistMode: Boolean = false) {}
+
+    fun openCurrentRadio(activity: PlatformActivity, artistMode: Boolean = false) {}
+
+    fun openLiveJam(activity: PlatformActivity) {}
+
+    fun openAudioOutput(activity: PlatformActivity) {}
+
+    fun openNowPlaying(activity: PlatformActivity) {}
+
+    fun shareItem(activity: PlatformActivity, title: String, url: String, thumbnailUrl: String? = null) {}
+
+    fun copyLink(activity: PlatformActivity, url: String) {}
 }

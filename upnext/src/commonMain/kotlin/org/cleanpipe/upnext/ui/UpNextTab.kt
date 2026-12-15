@@ -32,7 +32,34 @@ fun UpNextTab(activity: PlatformActivity, fragment: PlatformFragment) {
         openSettings = { host.openSettings(activity) },
         markPlayModeIntroSeen = { host.markPlayModeIntroSeen() },
         markSongsIntroSeen = { host.markSongsIntroSeen() },
-        videoActions = host.videoActions
+        videoActions = host.videoActions,
+        search = { query, filter -> host.search(query, filter) },
+        clearSearch = { host.clearSearch() },
+        deleteSearchHistory = { query -> scope.launch { host.deleteSearchHistory(query) } },
+        openLocalPlaylistDetail = { host.openLocalPlaylistDetail(it) },
+        openRemotePlaylistDetail = { host.openRemotePlaylistDetail(it) },
+        openLikedSongsDetail = { host.openLikedSongsDetail() },
+        openTopSongsDetail = { host.openTopSongsDetail() },
+        closeCollectionDetail = { host.closeCollectionDetail() },
+        openArtistDetail = { host.openArtistDetail(it) },
+        closeArtistDetail = { host.closeArtistDetail() },
+        toggleFollowArtist = { artist -> scope.launch { host.toggleFollowArtist(artist) } },
+        playTracks = { tracks, index, shuffle, title ->
+            host.playTracks(activity, tracks, index, shuffle, title)
+        },
+        enqueueTrack = { host.enqueueTrack(activity, it) },
+        toggleLovedTrack = { track -> scope.launch { host.toggleLovedTrack(track) } },
+        addTrackToPlaylist = { playlistId, track ->
+            scope.launch { host.addTrackToPlaylist(activity, playlistId, track) }
+        },
+        openTrackRadio = { track, artistMode -> host.openTrackRadio(activity, track, artistMode) },
+        openCurrentRadio = { artistMode -> host.openCurrentRadio(activity, artistMode) },
+        openLiveJam = { host.openLiveJam(activity) },
+        openAudioOutput = { host.openAudioOutput(activity) },
+        openNowPlaying = { host.openNowPlaying(activity) },
+        shareItem = { title, url, thumb -> host.shareItem(activity, title, url, thumb) },
+        copyLink = { url -> host.copyLink(activity, url) },
+        playlistsGridByDefault = host.playlistsGridByDefault
     )
     ScrollAwayHeader(enabled = true) {
         UpNextContent(state, actions, fragment)

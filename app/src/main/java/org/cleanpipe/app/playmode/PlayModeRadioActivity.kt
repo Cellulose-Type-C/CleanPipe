@@ -195,15 +195,37 @@ class PlayModeRadioActivity : AppCompatActivity() {
         setContentView(PlayModeRadioView.create(this, model, actions))
         vm.start()
 
-        val artistMode = intent.getBooleanExtra(EXTRA_ARTIST_MODE, false)
-        loadStation(if (artistMode) PlayModeRadioEngine.Mode.ARTIST else PlayModeRadioEngine.Mode.SONG)
+        handleLaunchIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
+    private fun handleLaunchIntent(intent: Intent) {
         val artistMode = intent.getBooleanExtra(EXTRA_ARTIST_MODE, false)
-        loadStation(if (artistMode) PlayModeRadioEngine.Mode.ARTIST else PlayModeRadioEngine.Mode.SONG)
+        val mode = if (artistMode) PlayModeRadioEngine.Mode.ARTIST else PlayModeRadioEngine.Mode.SONG
+        val seedUrl = intent.getStringExtra(EXTRA_SEED_URL)?.takeIf { it.isNotBlank() }
+        if (seedUrl != null) {
+            val seed = VideoRequest(
+                serviceId = intent.getIntExtra(EXTRA_SEED_SERVICE_ID, 0),
+                url = seedUrl,
+                title = intent.getStringExtra(EXTRA_SEED_TITLE).orEmpty(),
+                uploaderName = intent.getStringExtra(EXTRA_SEED_UPLOADER).orEmpty(),
+                uploaderUrl = intent.getStringExtra(EXTRA_SEED_UPLOADER_URL),
+                thumbnailUrl = intent.getStringExtra(EXTRA_SEED_THUMBNAIL),
+                durationSeconds = intent.getLongExtra(EXTRA_SEED_DURATION, -1L)
+            )
+            PlayModeRadioEngine.openStationFromTrack(seed = seed, mode = mode) { started, _ ->
+                if (!destroyed && !started) {
+                    Toast.makeText(this, UiR.string.ui_radio_failed, Toast.LENGTH_SHORT).show()
+                }
+            }
+        } else {
+            loadStation(mode)
+        }
     }
 
     override fun onDestroy() {
@@ -287,11 +309,39 @@ class PlayModeRadioActivity : AppCompatActivity() {
     companion object {
         private const val TAG = "PlayModeRadioActivity"
         const val EXTRA_ARTIST_MODE = "artist_mode"
+        const val EXTRA_SEED_SERVICE_ID = "seed_service_id"
+        const val EXTRA_SEED_URL = "seed_url"
+        const val EXTRA_SEED_TITLE = "seed_title"
+        const val EXTRA_SEED_UPLOADER = "seed_uploader"
+        const val EXTRA_SEED_UPLOADER_URL = "seed_uploader_url"
+        const val EXTRA_SEED_THUMBNAIL = "seed_thumbnail"
+        const val EXTRA_SEED_DURATION = "seed_duration"
 
         fun createIntent(context: Context, artistMode: Boolean = false): Intent {
             return Intent(context, PlayModeRadioActivity::class.java).apply {
                 putExtra(EXTRA_ARTIST_MODE, artistMode)
             }
+        }
+
+        fun createIntentForTrack(
+            context: Context,
+            serviceId: Int,
+            url: String,
+            title: String,
+            uploader: String,
+            uploaderUrl: String?,
+            thumbnailUrl: String?,
+            durationSeconds: Long,
+            artistMode: Boolean = false
+        ): Intent = Intent(context, PlayModeRadioActivity::class.java).apply {
+            putExtra(EXTRA_ARTIST_MODE, artistMode)
+            putExtra(EXTRA_SEED_SERVICE_ID, serviceId)
+            putExtra(EXTRA_SEED_URL, url)
+            putExtra(EXTRA_SEED_TITLE, title)
+            putExtra(EXTRA_SEED_UPLOADER, uploader)
+            putExtra(EXTRA_SEED_UPLOADER_URL, uploaderUrl)
+            putExtra(EXTRA_SEED_THUMBNAIL, thumbnailUrl)
+            putExtra(EXTRA_SEED_DURATION, durationSeconds)
         }
     }
 }

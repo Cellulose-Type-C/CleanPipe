@@ -174,7 +174,8 @@ actual object PlaybackEngine {
         startPositionMs: Long,
         playWhenReady: Boolean,
         requestedQuality: String?,
-        refreshingExpiredLinks: Boolean
+        refreshingExpiredLinks: Boolean,
+        requestedAudioTrackId: String?
     ) {
         val session = obtainSession(context)
         val host = VideoPage.host
@@ -198,7 +199,12 @@ actual object PlaybackEngine {
         val captionsOn = _captionsEnabled.value
         loadJob = scope.launch {
             val prepared = withContext(Dispatchers.Default) {
-                val plan = StreamSelector.select(info, preferences, requestedQuality)
+                val plan = StreamSelector.select(
+                    info = info,
+                    preferences = preferences,
+                    requestedQuality = requestedQuality,
+                    requestedAudioTrackId = requestedAudioTrackId
+                )
                 if (!plan.isPlayable) return@withContext null
                 val start = when {
                     startPositionMs >= 0 -> startPositionMs
@@ -344,10 +350,36 @@ actual object PlaybackEngine {
         }
     }
 
+    /** Switches to another entry of the quality menu (null: the default), keeping the position. */
     actual fun changeQuality(context: PlatformContext, label: String?) {
         val current = _nowPlaying.value ?: return
         val session = vlcSession ?: return
-        play(context, current.request, current.plan.info, session.currentPosition, session.playWhenReady, label)
+        val chosenAudio = current.plan.selectedAudioTrackId?.takeIf { current.plan.audioChosenByUser }
+        play(
+            context = context,
+            request = current.request,
+            info = current.plan.info,
+            startPositionMs = session.currentPosition,
+            playWhenReady = session.playWhenReady,
+            requestedQuality = label,
+            requestedAudioTrackId = chosenAudio
+        )
+    }
+
+    /** Switches to another audio track (null: the default), keeping quality and playback position. */
+    actual fun changeAudioTrack(context: PlatformContext, trackId: String?) {
+        val current = _nowPlaying.value ?: return
+        val session = vlcSession ?: return
+        val chosenQuality = current.plan.selectedQuality?.takeIf { current.plan.qualityChosenByUser }
+        play(
+            context = context,
+            request = current.request,
+            info = current.plan.info,
+            startPositionMs = session.currentPosition,
+            playWhenReady = session.playWhenReady,
+            requestedQuality = chosenQuality,
+            requestedAudioTrackId = trackId
+        )
     }
 
     actual fun setPlaybackSpeed(speed: Float) {

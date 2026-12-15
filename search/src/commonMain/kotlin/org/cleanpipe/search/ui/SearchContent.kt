@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +57,7 @@ import org.cleanpipe.ui.CountryFilterMode
 import org.cleanpipe.ui.VideoActions
 import org.cleanpipe.ui.components.CountryPickerSheet
 import org.cleanpipe.ui.components.CountryPillButton
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
 import org.cleanpipe.extractor.stream.StreamInfoItem
 
 /** What the screen asks of the fragment around it (navigation and system features). */
@@ -142,7 +142,12 @@ internal fun SearchContent(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.page).statusBarsPadding()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .colorfulSmokeBackground(colors.page, colors.isDark)
+            .statusBarsPadding()
+    ) {
         SearchTopBar(
             query = viewModel.query,
             editing = editing,
@@ -223,7 +228,7 @@ internal fun SearchContent(
                     Column(
                         Modifier
                             .fillMaxSize()
-                            .background(colors.page)
+                            .colorfulSmokeBackground(colors.page, colors.isDark)
                             .nestedScroll(hideKeyboardOnScroll)
                     ) {
                         if (country.enabled) {

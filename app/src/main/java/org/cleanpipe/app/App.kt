@@ -129,6 +129,21 @@ open class App :
         // Initialize image loader
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         ColorfulMode.setEnabled(prefs.getBoolean(getString(R.string.colorful_mode_key), false))
+        ColorfulMode.setStyleKey(
+            prefs.getString(
+                getString(R.string.colorful_mode_style_key),
+                getString(R.string.colorful_mode_style_default)
+            )
+        )
+        ColorfulMode.setIntensityKey(
+            prefs.getString(
+                getString(R.string.colorful_mode_intensity_key),
+                getString(R.string.colorful_mode_intensity_default)
+            )
+        )
+        ColorfulMode.setVideoGlowEnabled(prefs.getBoolean(getString(R.string.colorful_mode_video_glow_key), true))
+        ColorfulMode.setTabBackgroundEnabled(prefs.getBoolean(getString(R.string.colorful_mode_tab_bg_key), true))
+        ColorfulMode.setSurfaceTintEnabled(prefs.getBoolean(getString(R.string.colorful_mode_surface_tint_key), true))
         ImageStrategy.setPreferredImageQuality(
             PreferredImageQuality.fromPreferenceKey(
                 this,

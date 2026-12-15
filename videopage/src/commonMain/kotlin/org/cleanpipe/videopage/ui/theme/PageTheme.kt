@@ -130,23 +130,27 @@ internal val DEFAULT_ACCENT = Color(0xFFC24D52)
 @Composable
 internal fun VideoPageTheme(theme: PageTheme, accent: Color, content: @Composable () -> Unit) {
     val colorfulOn by ColorfulMode.enabled.collectAsState()
+    val videoGlowOn by ColorfulMode.videoGlowEnabled.collectAsState()
+    val surfaceTintOn by ColorfulMode.surfaceTintEnabled.collectAsState()
+    val intensity by ColorfulMode.intensity.collectAsState()
     val mediaPalette by ColorfulMode.palette.collectAsState()
-    val effectivePalette = if (colorfulOn) (mediaPalette ?: defaultAmbientPalette()) else null
+    val effectivePalette = if (colorfulOn && videoGlowOn) (mediaPalette ?: defaultAmbientPalette()) else null
     val base = when (theme) {
         PageTheme.LIGHT -> lightColors(accent)
         PageTheme.DARK -> darkColors(accent)
         PageTheme.BLACK -> blackColors(accent)
     }
-    val tintActive = colorfulOn && effectivePalette != null
+    val tintActive = colorfulOn && videoGlowOn && surfaceTintOn && effectivePalette != null
+    val scale = intensity.multiplier.coerceIn(0.6f, 1.38f)
     // Only colorize the area right near the video playback (ControlStrip and upper InfoCard);
     // keep the rest of the page, comments, sheets, and Up Next clean.
     val cardTarget = if (!tintActive) base.card else {
-        lerp(base.card, effectivePalette.primary, if (base.isDark) 0.36f else 0.20f)
-            .copy(alpha = if (base.isDark) 0.56f else 0.68f)
+        lerp(base.card, effectivePalette.primary, ((if (base.isDark) 0.28f else 0.16f) * scale).coerceIn(0f, 0.44f))
+            .copy(alpha = if (base.isDark) 0.62f else 0.74f)
     }
     val stripTarget = if (!tintActive) base.strip else {
-        lerp(base.strip, effectivePalette.primary, if (base.isDark) 0.48f else 0.26f)
-            .copy(alpha = if (base.isDark) 0.62f else 0.72f)
+        lerp(base.strip, effectivePalette.primary, ((if (base.isDark) 0.38f else 0.22f) * scale).coerceIn(0f, 0.56f))
+            .copy(alpha = if (base.isDark) 0.66f else 0.76f)
     }
 
     val animSpec = tween<Color>(durationMillis = 650)

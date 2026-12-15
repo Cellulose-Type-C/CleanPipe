@@ -1,18 +1,27 @@
 package org.cleanpipe.search.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import org.cleanpipe.search.SearchTheme
+import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiColors
 import org.cleanpipe.ui.theme.YouTubeShapes
 import org.cleanpipe.ui.theme.cleanPipeTypography
+import org.cleanpipe.ui.theme.defaultAmbientPalette
+import org.cleanpipe.ui.theme.rememberSmoothPalette
+import org.cleanpipe.ui.theme.resolveTabPalette
 
 /**
  * The screen's colors, named after where they are used in the design. The values match the video
@@ -105,11 +114,47 @@ internal val LIVE_RED = Color(0xFFD24B54)
 
 @Composable
 internal fun SearchScreenTheme(theme: SearchTheme, accent: Color, content: @Composable () -> Unit) {
-    val colors = when (theme) {
+    val base = when (theme) {
         SearchTheme.LIGHT -> lightColors(accent)
         SearchTheme.DARK -> darkColors(accent)
         SearchTheme.BLACK -> blackColors(accent)
     }
+    val colorfulOn by ColorfulMode.enabled.collectAsState()
+    val tabBgOn by ColorfulMode.tabBackgroundEnabled.collectAsState()
+    val surfaceTintOn by ColorfulMode.surfaceTintEnabled.collectAsState()
+    val style by ColorfulMode.style.collectAsState()
+    val intensity by ColorfulMode.intensity.collectAsState()
+    val mediaPalette by ColorfulMode.palette.collectAsState()
+
+    val tintActive = colorfulOn && tabBgOn && surfaceTintOn
+    val resolvedPalette = if (tintActive) {
+        resolveTabPalette(style, mediaPalette, accent, base.isDark)
+    } else {
+        defaultAmbientPalette()
+    }
+    val smooth = rememberSmoothPalette(resolvedPalette)
+    val scale = intensity.multiplier.coerceIn(0.55f, 1.38f)
+
+    val fieldTarget = if (!tintActive) base.field else {
+        val blend = (if (base.page == Color.Black) 0.08f else if (base.isDark) 0.11f else 0.07f) * scale
+        lerp(base.field, smooth.primary, blend.coerceIn(0f, 0.22f))
+            .copy(alpha = if (base.isDark) 0.84f else 0.86f)
+    }
+    val chipTarget = if (!tintActive) base.chip else {
+        val blend = (if (base.page == Color.Black) 0.09f else if (base.isDark) 0.12f else 0.08f) * scale
+        lerp(base.chip, smooth.secondary, blend.coerceIn(0f, 0.24f))
+            .copy(alpha = if (base.isDark) 0.80f else 0.84f)
+    }
+    val dividerTarget = if (!tintActive) base.divider else {
+        lerp(base.divider, smooth.primary, (0.12f * scale).coerceIn(0f, 0.22f))
+            .copy(alpha = if (base.isDark) 0.72f else 0.78f)
+    }
+    val animSpec = tween<Color>(durationMillis = 550)
+    val colors = base.copy(
+        field = animateColorAsState(fieldTarget, animSpec, label = "spField").value,
+        chip = animateColorAsState(chipTarget, animSpec, label = "spChip").value,
+        divider = animateColorAsState(dividerTarget, animSpec, label = "spDivider").value
+    )
     val scheme = if (colors.isDark) {
         darkColorScheme(
             primary = colors.accent,

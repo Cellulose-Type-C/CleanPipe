@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +55,9 @@ import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.computeAnimatedPaletteAt
+import org.cleanpipe.ui.theme.defaultAmbientPalette
 import org.cleanpipe.ui.theme.rememberContinuousSeconds
+import org.cleanpipe.ui.theme.rememberSmoothPalette
 import org.cleanpipe.videopage.playback.VideoPlaybackSession
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_age_restricted_message
@@ -118,10 +121,13 @@ internal fun PageBody(
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
     val listState = rememberLazyListState()
     val colorfulOn by ColorfulMode.enabled.collectAsState()
+    val videoGlowOn by ColorfulMode.videoGlowEnabled.collectAsState()
+    val intensity by ColorfulMode.intensity.collectAsState()
     var ambientOverride by remember { mutableStateOf<Boolean?>(null) }
-    val ambientOn = ambientOverride ?: colorfulOn
+    val ambientOn = ambientOverride ?: (colorfulOn && videoGlowOn)
     val mediaPalette by ColorfulMode.palette.collectAsState()
     val seed by ColorfulMode.activeSeed.collectAsState()
+    val smoothPalette = rememberSmoothPalette(mediaPalette ?: defaultAmbientPalette())
     val elapsed = rememberContinuousSeconds(ambientOn)
 
     LaunchedEffect(request?.url) {
@@ -133,42 +139,72 @@ internal fun PageBody(
 
     Box(modifier.background(colors.page)) {
         if (ambientOn) {
+            val intensityScale = intensity.multiplier
+            val isPureBlack = colors.page == Color.Black
             Canvas(Modifier.fillMaxSize()) {
+                // Fade the ambient glow smoothly as the user scrolls past the video header
+                // into comments and recommendations.
+                val fadeDistancePx = 280.dp.toPx().coerceAtLeast(1f)
+                val scrollPx = if (listState.firstVisibleItemIndex > 0) {
+                    fadeDistancePx
+                } else {
+                    listState.firstVisibleItemScrollOffset.toFloat()
+                }
+                val scrollFade = (1f - (scrollPx / fadeDistancePx) * 0.86f).coerceIn(0.14f, 1f)
+                val effectiveScale = intensityScale * scrollFade
+
                 val anim = computeAnimatedPaletteAt(
-                    palette = mediaPalette ?: org.cleanpipe.ui.theme.defaultAmbientPalette(),
+                    palette = smoothPalette,
                     seed = seed ?: request?.url ?: "videopage_ambient",
                     elapsedSeconds = elapsed.value,
                     enabled = true
                 )
-                val bandHeight = minOf(size.height, 320.dp.toPx())
-                val topWashAlpha = if (colors.isDark) 0.68f else 0.36f
+                val bandHeight = minOf(size.height, 340.dp.toPx())
+                val topWashAlpha = (when {
+                    isPureBlack -> 0.44f
+                    colors.isDark -> 0.54f
+                    else -> 0.28f
+                } * effectiveScale).coerceIn(0f, 0.72f)
                 drawRect(
                     brush = Brush.verticalGradient(
                         0f to anim.primary.copy(alpha = topWashAlpha),
-                        0.45f to anim.secondary.copy(alpha = topWashAlpha * 0.46f),
+                        0.42f to anim.secondary.copy(alpha = topWashAlpha * 0.44f),
+                        0.82f to anim.tertiary.copy(alpha = topWashAlpha * 0.14f),
                         1f to Color.Transparent,
                         startY = 0f,
                         endY = bandHeight
                     ),
                     size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
                 )
-                val glowAlpha = if (colors.isDark) 0.72f else 0.40f
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(anim.primary.copy(alpha = glowAlpha), Color.Transparent),
-                        center = Offset(size.width * anim.orb1X, bandHeight * (0.28f + 0.18f * anim.orb1Y)),
-                        radius = size.width * 0.72f
-                    ),
-                    size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
-                )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(anim.secondary.copy(alpha = glowAlpha * 0.85f), Color.Transparent),
-                        center = Offset(size.width * anim.orb2X, bandHeight * (0.34f + 0.20f * anim.orb2Y)),
-                        radius = size.width * 0.68f
-                    ),
-                    size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
-                )
+                val glowAlpha = (when {
+                    isPureBlack -> 0.48f
+                    colors.isDark -> 0.58f
+                    else -> 0.30f
+                } * effectiveScale).coerceIn(0f, 0.74f)
+                val cx1 = size.width * anim.orb1X
+                val cy1 = bandHeight * (0.18f + 0.16f * anim.orb1Y)
+                scale(scaleX = 1.35f, scaleY = 0.75f, pivot = Offset(cx1, cy1)) {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(anim.primary.copy(alpha = glowAlpha), Color.Transparent),
+                            center = Offset(cx1, cy1),
+                            radius = size.width * 0.72f
+                        ),
+                        size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
+                    )
+                }
+                val cx2 = size.width * anim.orb2X
+                val cy2 = bandHeight * (0.24f + 0.18f * anim.orb2Y)
+                scale(scaleX = 1.30f, scaleY = 0.80f, pivot = Offset(cx2, cy2)) {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(anim.secondary.copy(alpha = glowAlpha * 0.82f), Color.Transparent),
+                            center = Offset(cx2, cy2),
+                            radius = size.width * 0.68f
+                        ),
+                        size = androidx.compose.ui.geometry.Size(size.width, bandHeight)
+                    )
+                }
             }
         }
         Column(Modifier.fillMaxSize()) {

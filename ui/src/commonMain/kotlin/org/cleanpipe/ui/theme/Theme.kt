@@ -249,11 +249,54 @@ val LIVE_RED = YouTubeRed
 /** Gives [content] the colors of [theme] with the app's [accent]. */
 @Composable
 fun UiScreenTheme(theme: UiTheme, accent: Color, content: @Composable () -> Unit) {
-    val colors = when (theme) {
+    val base = when (theme) {
         UiTheme.LIGHT -> lightColors(accent)
         UiTheme.DARK -> darkColors(accent)
         UiTheme.BLACK -> blackColors(accent)
     }
+    val colorfulOn by ColorfulMode.enabled.collectAsState()
+    val tabBgOn by ColorfulMode.tabBackgroundEnabled.collectAsState()
+    val surfaceTintOn by ColorfulMode.surfaceTintEnabled.collectAsState()
+    val style by ColorfulMode.style.collectAsState()
+    val intensity by ColorfulMode.intensity.collectAsState()
+    val mediaPalette by ColorfulMode.palette.collectAsState()
+
+    val tintActive = colorfulOn && tabBgOn && surfaceTintOn
+    val resolvedPalette = if (tintActive) {
+        resolveTabPalette(style, mediaPalette, accent, base.isDark)
+    } else {
+        defaultAmbientPalette()
+    }
+    val smooth = rememberSmoothPalette(resolvedPalette)
+    val scale = intensity.multiplier.coerceIn(0.55f, 1.38f)
+
+    val cardTarget = if (!tintActive) base.card else {
+        val blend = (if (base.page == Color.Black) 0.08f else if (base.isDark) 0.11f else 0.07f) * scale
+        lerp(base.card, smooth.primary, blend.coerceIn(0f, 0.22f))
+            .copy(alpha = if (base.isDark) 0.84f else 0.86f)
+    }
+    val chipTarget = if (!tintActive) base.chip else {
+        val blend = (if (base.page == Color.Black) 0.09f else if (base.isDark) 0.12f else 0.08f) * scale
+        lerp(base.chip, smooth.secondary, blend.coerceIn(0f, 0.24f))
+            .copy(alpha = if (base.isDark) 0.80f else 0.84f)
+    }
+    val barTarget = if (!tintActive) base.bar else {
+        val blend = (if (base.page == Color.Black) 0.06f else if (base.isDark) 0.08f else 0.05f) * scale
+        lerp(base.bar, smooth.primary, blend.coerceIn(0f, 0.16f))
+            .copy(alpha = if (base.page == Color.Black) 0.90f else 0.86f)
+    }
+    val dividerTarget = if (!tintActive) base.divider else {
+        lerp(base.divider, smooth.primary, (0.12f * scale).coerceIn(0f, 0.22f))
+            .copy(alpha = if (base.isDark) 0.72f else 0.78f)
+    }
+
+    val animSpec = tween<Color>(durationMillis = 550)
+    val colors = base.copy(
+        card = animateColorAsState(cardTarget, animSpec, label = "uiCard").value,
+        chip = animateColorAsState(chipTarget, animSpec, label = "uiChip").value,
+        bar = animateColorAsState(barTarget, animSpec, label = "uiBar").value,
+        divider = animateColorAsState(dividerTarget, animSpec, label = "uiDivider").value
+    )
     val scheme = if (colors.isDark) {
         darkColorScheme(
             primary = colors.accent,

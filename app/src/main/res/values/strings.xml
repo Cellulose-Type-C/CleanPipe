@@ -108,7 +108,7 @@
     <string name="night_theme_title">Night theme</string>
     <string name="accent_color_title">Accent colour</string>
     <string name="colorful_mode_title">Colorful mode</string>
-    <string name="colorful_mode_summary">Add ambient glow near video playback and moving live smoke in Home, Explore, Subscriptions, and PM</string>
+    <string name="colorful_mode_summary">Ambient video glow, adaptive aurora backgrounds, and frosted surface tinting</string>
     <string name="brand_name" translatable="false">CleanPipe</string>
     <string name="accent_red_title">Red</string>
     <string name="bottom_nav_home">Home</string>
@@ -1027,4 +1027,20 @@
     <string name="settings_about_title">About</string>
     <string name="show_search_as_youtube_title">Show search page as Youtube</string>
     <string name="show_search_as_youtube_summary">Display search results as large full-width video cards</string>
+    <string name="colorful_mode_style_title">Color style</string>
+    <string name="colorful_style_adaptive">Adaptive (from video)</string>
+    <string name="colorful_style_accent">Match accent color</string>
+    <string name="colorful_style_aurora">Aurora</string>
+    <string name="colorful_style_sunset">Sunset</string>
+    <string name="colorful_style_ocean">Ocean</string>
+    <string name="colorful_mode_intensity_title">Glow intensity</string>
+    <string name="colorful_intensity_subtle">Subtle</string>
+    <string name="colorful_intensity_balanced">Balanced</string>
+    <string name="colorful_intensity_vivid">Vivid</string>
+    <string name="colorful_mode_video_glow_title">Video ambient glow</string>
+    <string name="colorful_mode_video_glow_summary">Soft light spilling from the video player that fades as you scroll</string>
+    <string name="colorful_mode_tab_bg_title">Live tab backgrounds</string>
+    <string name="colorful_mode_tab_bg_summary">Gentle aurora motion across Home, Explore, Subscriptions, Library, Search, Channels, and PM</string>
+    <string name="colorful_mode_surface_tint_title">Frosted surface tint</string>
+    <string name="colorful_mode_surface_tint_summary">Subtly tint cards, chips, and bars to blend with the ambient colors</string>
 </resources>

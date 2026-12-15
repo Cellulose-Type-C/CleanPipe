@@ -11,6 +11,8 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.util.Log
@@ -176,15 +178,32 @@ actual suspend fun loadAmbientSamples(coilContext: coil3.PlatformContext, url: S
     if (width <= 0 || height <= 0) return null
     val stepX = (width / 10).coerceAtLeast(1)
     val stepY = (height / 10).coerceAtLeast(1)
-    val samples = ArrayList<Int>(120)
+    val bottomEdgeStart = (height * 0.55f).toInt()
+    val samples = ArrayList<Int>(180)
     var y = 0
     while (y < height) {
+        val nearBottomEdge = y >= bottomEdgeStart
         var x = 0
         while (x < width) {
-            samples.add(bitmap.getPixel(x, y))
+            val pixel = bitmap.getPixel(x, y)
+            samples.add(pixel)
+            // Weight the bottom half of the thumbnail 2x so Video Page ambient light
+            // naturally matches colors bleeding out from the lower edge of the player.
+            if (nearBottomEdge) samples.add(pixel)
             x += stepX
         }
         y += stepY
     }
     return samples.toIntArray()
+}
+
+actual fun isReducedMotionOrPowerSave(context: PlatformContext): Boolean {
+    val powerSave = runCatching {
+        context.applicationContext.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    }.getOrDefault(false)
+    if (powerSave) return true
+    val animatorScale = runCatching {
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }.getOrDefault(1f)
+    return animatorScale == 0f
 }

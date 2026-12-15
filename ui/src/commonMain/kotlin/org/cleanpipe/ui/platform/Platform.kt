@@ -51,3 +51,5 @@ expect fun themeAccent(context: PlatformContext): Color
 expect suspend fun loadAmbientColor(coilContext: coil3.PlatformContext, url: String): Color?
 
 expect suspend fun loadAmbientSamples(coilContext: coil3.PlatformContext, url: String): IntArray?
+
+expect fun isReducedMotionOrPowerSave(context: PlatformContext): Boolean

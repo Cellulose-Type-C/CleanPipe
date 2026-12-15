@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -424,15 +425,79 @@ internal fun AppearanceSettingsScreen(
                 }
             }
         )
+        val colorfulEnabled = store.getBoolean(R.string.colorful_mode_key, false)
         SettingsSwitchRow(
             title = stringResource(R.string.colorful_mode_title),
             summary = stringResource(R.string.colorful_mode_summary),
-            checked = store.getBoolean(R.string.colorful_mode_key, false),
+            checked = colorfulEnabled,
             onCheckedChange = { enabled ->
                 store.putBoolean(R.string.colorful_mode_key, enabled)
                 ColorfulMode.setEnabled(enabled)
             }
         )
+        AnimatedVisibility(visible = colorfulEnabled) {
+            val styleSwatches = remember {
+                listOf(
+                    Color(0xFF7B63B8), // Adaptive
+                    Color(0xFFD24B54), // Accent
+                    Color(0xFF56B49D), // Aurora
+                    Color(0xFFC87466), // Sunset
+                    Color(0xFF4D86B8)  // Ocean
+                )
+            }
+            Column {
+                SettingsSingleChoiceRow(
+                    title = stringResource(R.string.colorful_mode_style_title),
+                    entries = stringArrayResource(R.array.colorful_mode_style_descriptions).toList(),
+                    values = stringArrayResource(R.array.colorful_mode_style_values).toList(),
+                    selectedValue = store.getString(R.string.colorful_mode_style_key, R.string.colorful_mode_style_default),
+                    doodle = InfoboxDoodle.APPEARANCE,
+                    optionColors = styleSwatches,
+                    onValueSelected = { newValue ->
+                        store.putString(R.string.colorful_mode_style_key, newValue)
+                        ColorfulMode.setStyleKey(newValue)
+                    }
+                )
+                SettingsSingleChoiceRow(
+                    title = stringResource(R.string.colorful_mode_intensity_title),
+                    entries = stringArrayResource(R.array.colorful_mode_intensity_descriptions).toList(),
+                    values = stringArrayResource(R.array.colorful_mode_intensity_values).toList(),
+                    selectedValue = store.getString(R.string.colorful_mode_intensity_key, R.string.colorful_mode_intensity_default),
+                    doodle = InfoboxDoodle.APPEARANCE,
+                    onValueSelected = { newValue ->
+                        store.putString(R.string.colorful_mode_intensity_key, newValue)
+                        ColorfulMode.setIntensityKey(newValue)
+                    }
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.colorful_mode_video_glow_title),
+                    summary = stringResource(R.string.colorful_mode_video_glow_summary),
+                    checked = store.getBoolean(R.string.colorful_mode_video_glow_key, true),
+                    onCheckedChange = { enabled ->
+                        store.putBoolean(R.string.colorful_mode_video_glow_key, enabled)
+                        ColorfulMode.setVideoGlowEnabled(enabled)
+                    }
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.colorful_mode_tab_bg_title),
+                    summary = stringResource(R.string.colorful_mode_tab_bg_summary),
+                    checked = store.getBoolean(R.string.colorful_mode_tab_bg_key, true),
+                    onCheckedChange = { enabled ->
+                        store.putBoolean(R.string.colorful_mode_tab_bg_key, enabled)
+                        ColorfulMode.setTabBackgroundEnabled(enabled)
+                    }
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.colorful_mode_surface_tint_title),
+                    summary = stringResource(R.string.colorful_mode_surface_tint_summary),
+                    checked = store.getBoolean(R.string.colorful_mode_surface_tint_key, true),
+                    onCheckedChange = { enabled ->
+                        store.putBoolean(R.string.colorful_mode_surface_tint_key, enabled)
+                        ColorfulMode.setSurfaceTintEnabled(enabled)
+                    }
+                )
+            }
+        }
 
         SettingsCategoryHeader(stringResource(R.string.settings_category_thumbnails_layout_title))
 

@@ -1611,4 +1611,35 @@
     <string name="show_most_replayed_heatmap_key">show_most_replayed_heatmap</string>
     <string name="show_paid_promotion_badge_key">show_paid_promotion_badge</string>
     <string name="show_search_as_youtube_key">show_search_as_youtube</string>
+    <string name="colorful_mode_style_key">colorful_mode_style</string>
+    <string name="colorful_mode_style_default">adaptive</string>
+    <string-array name="colorful_mode_style_values">
+        <item>adaptive</item>
+        <item>accent</item>
+        <item>aurora</item>
+        <item>sunset</item>
+        <item>ocean</item>
+    </string-array>
+    <string-array name="colorful_mode_style_descriptions">
+        <item>@string/colorful_style_adaptive</item>
+        <item>@string/colorful_style_accent</item>
+        <item>@string/colorful_style_aurora</item>
+        <item>@string/colorful_style_sunset</item>
+        <item>@string/colorful_style_ocean</item>
+    </string-array>
+    <string name="colorful_mode_intensity_key">colorful_mode_intensity</string>
+    <string name="colorful_mode_intensity_default">balanced</string>
+    <string-array name="colorful_mode_intensity_values">
+        <item>subtle</item>
+        <item>balanced</item>
+        <item>vivid</item>
+    </string-array>
+    <string-array name="colorful_mode_intensity_descriptions">
+        <item>@string/colorful_intensity_subtle</item>
+        <item>@string/colorful_intensity_balanced</item>
+        <item>@string/colorful_intensity_vivid</item>
+    </string-array>
+    <string name="colorful_mode_video_glow_key">colorful_mode_video_glow</string>
+    <string name="colorful_mode_tab_bg_key">colorful_mode_tab_bg</string>
+    <string name="colorful_mode_surface_tint_key">colorful_mode_surface_tint</string>
 </resources>

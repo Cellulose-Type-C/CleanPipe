@@ -220,15 +220,27 @@ actual suspend fun loadAmbientSamples(coilContext: coil3.PlatformContext, url: S
     if (width <= 0 || height <= 0) return null
     val stepX = (width / 10).coerceAtLeast(1)
     val stepY = (height / 10).coerceAtLeast(1)
-    val samples = ArrayList<Int>(120)
+    val bottomEdgeStart = (height * 0.55f).toInt()
+    val samples = ArrayList<Int>(180)
     var y = 0
     while (y < height) {
+        val nearBottomEdge = y >= bottomEdgeStart
         var x = 0
         while (x < width) {
-            samples.add(bitmap.getColor(x, y))
+            val pixel = bitmap.getColor(x, y)
+            samples.add(pixel)
+            // Weight the bottom of the thumbnail like Android does, so the ambient light matches
+            // the colours bleeding out from the lower edge of the player.
+            if (nearBottomEdge) samples.add(pixel)
             x += stepX
         }
         y += stepY
     }
     return samples.toIntArray()
 }
+
+/**
+ * Desktop has no power-save mode or animator duration scale to read, so ambient motion is never
+ * reduced here.
+ */
+actual fun isReducedMotionOrPowerSave(context: PlatformContext): Boolean = false

@@ -137,7 +137,8 @@ import org.cleanpipe.ui.components.VideoRowSkeleton
 import org.cleanpipe.ui.theme.LibronFontFamily
 import org.cleanpipe.ui.theme.LocalUiColors
 import org.cleanpipe.ui.theme.UiIcons
-import org.cleanpipe.ui.theme.colorfulPageBackground
+import org.cleanpipe.ui.theme.colorfulSmokeBackground
+import org.cleanpipe.ui.theme.rememberVideoPalette
 import org.cleanpipe.ui.isWebUri
 import org.cleanpipe.ui.videoDetailsText
 
@@ -228,7 +229,19 @@ internal fun ChannelContent(state: ChannelState, videos: VideoRowActions, action
             .collect { actions.loadMore(kind) }
     }
 
-    Box(Modifier.fillMaxSize().background(colors.page)) {
+    val channelArtUrl = profile?.bannerUrl ?: profile?.avatarUrl
+    val channelPalette = rememberVideoPalette(channelArtUrl, profile?.url ?: state.name)
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .colorfulSmokeBackground(
+                baseColor = colors.page,
+                isDark = colors.isDark,
+                paletteOverride = channelPalette,
+                intensityScale = 0.88f
+            )
+    ) {
         LazyColumn(
             state = listState,
             // The page's own bar floats over the first item and holds the tabs below it.

@@ -440,15 +440,18 @@ class PlayModeActivity : AppCompatActivity() {
         viewModel = vm
         model = vm.model
         setContentView(PlayModeView.create(this, model, actions))
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (model.radioPageOpen) {
-                    model.radioPageOpen = false
-                } else {
-                    finish()
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    if (model.radioPageOpen) {
+                        model.radioPageOpen = false
+                    } else {
+                        finish()
+                    }
                 }
             }
-        })
+        )
         vm.start()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

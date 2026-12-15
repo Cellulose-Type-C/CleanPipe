@@ -606,9 +606,11 @@ object PlayModeRadioEngine {
                 ?: when {
                     uri.host?.contains("youtu.be", ignoreCase = true) == true ->
                         uri.pathSegments.firstOrNull()?.takeIf { it.isNotBlank() }
+
                     uri.pathSegments.size >= 2 &&
                         (uri.pathSegments[0] == "shorts" || uri.pathSegments[0] == "live" || uri.pathSegments[0] == "embed") ->
                         uri.pathSegments[1].takeIf { it.isNotBlank() }
+
                     else -> null
                 }
         }.getOrNull()

@@ -1,6 +1,7 @@
 package org.cleanpipe.upnext.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -161,10 +162,10 @@ internal fun UpNextContent(
     }
 
     // Re-tapping the PM tab pops back to the top of the current root page
-    var lastTick by remember { mutableStateOf(reselectTicks.value) }
-    LaunchedEffect(reselectTicks.value) {
-        if (reselectTicks.value != lastTick) {
-            lastTick = reselectTicks.value
+    var lastTick by remember { mutableStateOf(reselectTicks) }
+    LaunchedEffect(reselectTicks) {
+        if (reselectTicks != lastTick) {
+            lastTick = reselectTicks
             subPage = PmSubPage.NONE
             activeSearch = false
             actions.closeCollectionDetail()
@@ -326,7 +327,7 @@ internal fun UpNextContent(
                         AnimatedContent(
                             targetState = rootTab,
                             transitionSpec = {
-                                fadeIn(MotionSpecs.quick()) togetherWith fadeOut(MotionSpecs.quick())
+                                fadeIn(tween(180)) togetherWith fadeOut(tween(140))
                             },
                             label = "pmRootTab"
                         ) { tab ->
@@ -501,7 +502,6 @@ internal fun UpNextContent(
                 title = stringResource(Res.string.pm_delete_playlist_title),
                 message = stringResource(Res.string.pm_delete_playlist_message, dlg.playlist.name),
                 confirmLabel = stringResource(Res.string.pm_delete),
-                destructive = true,
                 onConfirm = {
                     actions.deletePlaylist(dlg.playlist)
                     playlistDialog = null
@@ -526,7 +526,7 @@ internal fun UpNextContent(
                 showIntro = false
                 actions.markPlayModeIntroSeen()
             },
-            doodle = InfoboxDoodle.PLAY_MODE
+            doodle = InfoboxDoodle.PLAYBACK
         )
     }
 }

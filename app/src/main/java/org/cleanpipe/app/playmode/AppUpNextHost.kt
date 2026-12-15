@@ -937,9 +937,8 @@ class AppUpNextHost(
         Toast.makeText(activity, R.string.msg_copied, Toast.LENGTH_SHORT).show()
     }
 
-    private fun buildLikedSongsDetail(lovedTracks: List<PlayModeTrackItem>): PlayModeCollectionDetail =
-        PlayModeCollectionDetail(
-            kind = PlayModeCollectionKind.LIKED_SONGS,
+    private fun buildLikedSongsDetail(lovedTracks: List<PlayModeTrackItem>): PlayModeCollectionDetail = PlayModeCollectionDetail(
+        kind = PlayModeCollectionKind.LIKED_SONGS,
             id = "liked_songs",
             title = "Liked Songs",
             subtitle = "Songs you loved across CleanPipe",

@@ -627,7 +627,6 @@ private fun LibraryPlaylistRow(
     onRename: () -> Unit,
     onDelete: () -> Unit
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -660,37 +659,21 @@ private fun LibraryPlaylistRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Box {
-            PmIconButton(
-                icon = UiIcons.More,
-                description = stringResource(Res.string.pm_more_options),
-                tint = palette.inkMuted,
-                size = 38.dp,
-                iconSize = 18.dp,
-                onClick = { menuOpen = true }
-            )
-            val menuItems = buildList {
-                add(MenuItem(stringResource(Res.string.pm_play_in_play_mode), UiIcons.Play, onClick = onPlay))
-                if (!playlist.isRemote) {
-                    add(MenuItem(stringResource(Res.string.pm_rename), UiIcons.Edit, onClick = onRename))
-                }
-                add(
-                    MenuItem(
-                        label = stringResource(
-                            if (playlist.isRemote) Res.string.pm_remove_from_library else Res.string.pm_delete_playlist
-                        ),
-                        icon = UiIcons.Remove,
-                        destructive = true,
-                        onClick = onDelete
-                    )
-                )
+        val menuItems = buildList {
+            add(MenuItem(stringResource(Res.string.pm_play_in_play_mode), onClick = onPlay))
+            if (!playlist.isRemote) {
+                add(MenuItem(stringResource(Res.string.pm_rename), onClick = onRename))
             }
-            OverflowMenu(
-                expanded = menuOpen,
-                onDismiss = { menuOpen = false },
-                items = menuItems
+            add(
+                MenuItem(
+                    label = stringResource(
+                        if (playlist.isRemote) Res.string.pm_remove_from_library else Res.string.pm_delete_playlist
+                    ),
+                    onClick = onDelete
+                )
             )
         }
+        OverflowMenu(items = menuItems)
     }
 }
 

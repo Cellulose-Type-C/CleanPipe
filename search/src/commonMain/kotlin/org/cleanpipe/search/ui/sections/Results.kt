@@ -150,6 +150,7 @@ internal fun ResultList(
     progress: Map<String, Float>,
     listState: LazyListState,
     actions: ResultActions,
+    youtubeStyleCards: Boolean = false,
     onSearchInstead: (String) -> Unit,
     onRelaxCountryFilter: () -> Unit,
     onLoadMore: () -> Unit
@@ -183,11 +184,23 @@ internal fun ResultList(
                 SpellingRow(suggestion, results.corrected, onSearchInstead)
             }
         }
-        items(results.items, key = SearchViewModel::itemKey, contentType = { it.infoType }) { item ->
+        items(
+            results.items,
+            key = SearchViewModel::itemKey,
+            contentType = { "${it.infoType}:$youtubeStyleCards" }
+        ) { item ->
             when (item) {
-                is StreamInfoItem -> VideoRow(item, progress[item.url] ?: 0f, actions)
+                is StreamInfoItem -> if (youtubeStyleCards) {
+                    VideoCard(item, progress[item.url] ?: 0f, actions)
+                } else {
+                    VideoRow(item, progress[item.url] ?: 0f, actions)
+                }
                 is ChannelInfoItem -> ChannelRow(item, actions)
-                is PlaylistInfoItem -> PlaylistRow(item, actions)
+                is PlaylistInfoItem -> if (youtubeStyleCards) {
+                    PlaylistCard(item, actions)
+                } else {
+                    PlaylistRow(item, actions)
+                }
             }
         }
         when {
@@ -248,7 +261,7 @@ private fun LoadMoreFailedFooter(onRetry: () -> Unit) {
 
 /** While the first page loads: a thin progress line and placeholder rows in the shape of results. */
 @Composable
-internal fun LoadingState() {
+internal fun LoadingState(youtubeStyleCards: Boolean = false) {
     val colors = LocalSearchColors.current
     Column(Modifier.fillMaxSize()) {
         LinearProgressIndicator(
@@ -256,8 +269,12 @@ internal fun LoadingState() {
             trackColor = colors.field,
             modifier = Modifier.fillMaxWidth().height(2.dp)
         )
-        Spacer(Modifier.height(6.dp))
-        repeat(6) { VideoRowSkeleton() }
+        if (youtubeStyleCards) {
+            repeat(3) { VideoCardSkeleton() }
+        } else {
+            Spacer(Modifier.height(6.dp))
+            repeat(6) { VideoRowSkeleton() }
+        }
     }
 }
 

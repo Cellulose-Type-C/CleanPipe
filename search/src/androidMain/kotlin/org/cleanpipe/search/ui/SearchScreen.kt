@@ -68,6 +68,7 @@ class SearchScreen : Fragment() {
                 openVideo = { item -> host.openVideo(requireContext(), item) },
                 pressVideo = host::prefetchVideo,
                 openChannel = { item -> host.openChannel(requireActivity(), item.serviceId, item.url, item.name) },
+                openChannelUrl = { serviceId, url, name -> host.openChannel(requireActivity(), serviceId, url, name) },
                 openPlaylist = { item -> host.openPlaylist(requireActivity(), item.serviceId, item.url, item.name) },
                 subscribed = viewModel::subscribed,
                 toggleSubscription = viewModel::toggleSubscription

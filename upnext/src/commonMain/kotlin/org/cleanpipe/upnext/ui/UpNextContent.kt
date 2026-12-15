@@ -498,29 +498,30 @@ private fun PlayModeHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .padding(start = 16.dp, end = 4.dp)
+            .height(50.dp)
+            .padding(start = 16.dp, end = 6.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(28.dp)
+                .size(24.dp)
                 .clip(CircleShape)
                 .background(palette.accent)
         ) {
             Icon(
                 UiIcons.Music,
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(16.dp)
+                tint = Color.White.copy(alpha = 0.92f),
+                modifier = Modifier.size(13.dp)
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
             text = stringResource(Res.string.pm_title),
             color = palette.ink,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Medium,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.3).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -532,24 +533,24 @@ private fun PlayModeHeader(
             description = stringResource(Res.string.pm_help),
             tint = palette.ink2,
             onClick = onHelp,
-            size = 44.dp,
-            iconSize = 20.dp
+            size = 38.dp,
+            iconSize = 18.dp
         )
         IconAction(
             icon = UiIcons.Search,
             description = stringResource(Res.string.pm_search),
             tint = palette.ink,
             onClick = onSearch,
-            size = 44.dp,
-            iconSize = 22.dp
+            size = 38.dp,
+            iconSize = 19.dp
         )
         IconAction(
             icon = UiIcons.Plus,
             description = stringResource(Res.string.pm_new_playlist),
             tint = palette.ink,
             onClick = onCreatePlaylist,
-            size = 44.dp,
-            iconSize = 22.dp
+            size = 38.dp,
+            iconSize = 19.dp
         )
     }
 }
@@ -570,7 +571,7 @@ private fun PlayModeSearchBar(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(50.dp)
             .padding(horizontal = 4.dp)
     ) {
         IconAction(
@@ -578,8 +579,8 @@ private fun PlayModeSearchBar(
             description = stringResource(Res.string.pm_close_search),
             tint = palette.ink,
             onClick = onClose,
-            size = 44.dp,
-            iconSize = 22.dp
+            size = 40.dp,
+            iconSize = 20.dp
         )
         Box(
             contentAlignment = Alignment.CenterStart,
@@ -591,7 +592,7 @@ private fun PlayModeSearchBar(
                 Text(
                     text = placeholder,
                     color = palette.ink2,
-                    fontSize = 16.sp,
+                    fontSize = 14.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -600,7 +601,7 @@ private fun PlayModeSearchBar(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = TextStyle(color = palette.ink, fontSize = 16.sp),
+                textStyle = TextStyle(color = palette.ink, fontSize = 14.5.sp),
                 cursorBrush = SolidColor(palette.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -615,8 +616,8 @@ private fun PlayModeSearchBar(
                 description = stringResource(Res.string.pm_clear_search),
                 tint = palette.ink2,
                 onClick = { onQueryChange("") },
-                size = 44.dp,
-                iconSize = 20.dp
+                size = 40.dp,
+                iconSize = 18.dp
             )
         }
     }
@@ -657,7 +658,7 @@ private fun SectionChip(
     onClick: () -> Unit
 ) {
     val bg by animateColorAsState(
-        if (selected) palette.ink else palette.chip,
+        if (selected) palette.ink.copy(alpha = 0.90f) else palette.chip,
         MotionSpecs.stateFade(180),
         label = "pmChipBg"
     )
@@ -671,8 +672,8 @@ private fun SectionChip(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .pressScale(interactionSource, pressedScale = 0.94f)
-            .height(38.dp)
-            .clip(RoundedCornerShape(19.dp))
+            .height(30.dp)
+            .clip(RoundedCornerShape(15.dp))
             .background(bg)
             .clickable(
                 interactionSource = interactionSource,
@@ -680,13 +681,13 @@ private fun SectionChip(
                 role = Role.Tab,
                 onClick = onClick
             )
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 12.dp)
     ) {
         Text(
             text = label,
             color = fg,
-            fontSize = 14.5.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
             maxLines = 1
         )
     }
@@ -719,53 +720,53 @@ private fun SortBar(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .padding(start = 16.dp, end = 4.dp)
+            .height(40.dp)
+            .padding(start = 16.dp, end = 6.dp)
     ) {
         if (section == PlayModeSection.PLAYLISTS) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(17.dp))
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(palette.chip)
                     .clickable(role = Role.Button, onClick = onCycleSort)
-                    .padding(start = 14.dp, end = 10.dp)
+                    .padding(start = 11.dp, end = 8.dp)
             ) {
                 Text(
                     text = label,
                     color = palette.ink,
-                    fontSize = 14.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
                 )
                 Icon(
                     PmIcons.ChevronDown,
                     contentDescription = null,
-                    tint = palette.ink,
-                    modifier = Modifier.size(16.dp)
+                    tint = palette.ink.copy(alpha = 0.84f),
+                    modifier = Modifier.size(13.dp)
                 )
             }
         } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable(role = Role.Button, onClick = onCycleSort)
-                    .padding(horizontal = 4.dp, vertical = 10.dp)
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
             ) {
                 Icon(
                     PmIcons.Sort,
                     contentDescription = null,
-                    tint = palette.ink,
-                    modifier = Modifier.size(18.dp)
+                    tint = palette.ink.copy(alpha = 0.84f),
+                    modifier = Modifier.size(15.dp)
                 )
                 Text(
                     text = label,
                     color = palette.ink,
-                    fontSize = 14.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
                 )
@@ -778,29 +779,29 @@ private fun SortBar(
                 description = stringResource(Res.string.pm_switch_view),
                 tint = palette.ink,
                 onClick = onToggleGrid,
-                size = 44.dp,
-                iconSize = 20.dp
+                size = 38.dp,
+                iconSize = 18.dp
             )
         } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier
-                    .padding(end = 8.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .padding(end = 6.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable(role = Role.Button, onClick = onSongsHelp)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
             ) {
                 Icon(
                     UiIcons.About,
                     contentDescription = null,
                     tint = palette.ink2,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = stringResource(Res.string.pm_songs_how_it_works),
                     color = palette.ink2,
-                    fontSize = 13.sp,
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1
                 )
@@ -945,7 +946,7 @@ private fun NewPlaylistRow(palette: PlayModePalette, onClick: () -> Unit) {
         Text(
             text = stringResource(Res.string.pm_new_playlist),
             color = palette.ink,
-            fontSize = 16.sp,
+            fontSize = 14.5.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1
         )
@@ -966,11 +967,11 @@ private fun NewPlaylistGridCard(palette: PlayModePalette, onClick: () -> Unit) {
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(Res.string.pm_new_playlist),
             color = palette.ink,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1
         )
@@ -1043,8 +1044,8 @@ private fun PlaylistRow(
             Text(
                 text = playlist.name,
                 color = palette.ink,
-                fontSize = 16.sp,
-                lineHeight = 21.sp,
+                fontSize = 14.5.sp,
+                lineHeight = 19.sp,
                 fontWeight = FontWeight.Normal,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -1054,11 +1055,11 @@ private fun PlaylistRow(
                 Text(
                     text = meta,
                     color = palette.ink2,
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 3.dp)
                 )
             }
         }
@@ -1106,8 +1107,8 @@ private fun PlaylistGridCard(
                 Text(
                     text = playlist.name,
                     color = palette.ink,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -1117,7 +1118,7 @@ private fun PlaylistGridCard(
                     Text(
                         text = meta,
                         color = palette.ink2,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp)
@@ -1177,8 +1178,8 @@ private fun PlaylistThumb(
                     Text(
                         text = playlist.videoCount.toString(),
                         color = palette.ink,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1
                     )
@@ -1187,25 +1188,25 @@ private fun PlaylistThumb(
         } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(22.dp)
-                    .background(Color.Black.copy(alpha = if (hasThumbnail) 0.68f else 0.45f))
+                    .height(20.dp)
+                    .background(Color.Black.copy(alpha = if (hasThumbnail) 0.65f else 0.42f))
             ) {
                 Icon(
                     PmIcons.PlaylistPlay,
                     contentDescription = countDescription,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
+                    tint = Color.White.copy(alpha = 0.90f),
+                    modifier = Modifier.size(13.dp)
                 )
                 if (playlist.videoCount >= 0) {
                     Text(
                         text = playlist.videoCount.toString(),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        lineHeight = 14.sp,
+                        color = Color.White.copy(alpha = 0.90f),
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1
                     )
@@ -1315,7 +1316,7 @@ private fun ListenedSongsSection(
                 Text(
                     text = stringResource(Res.string.pm_no_match, trimmed),
                     color = palette.ink2,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
                 )
             }
@@ -1324,11 +1325,11 @@ private fun ListenedSongsSection(
                     Text(
                         text = dayHeading(date, today),
                         color = palette.ink2,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+                            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
                             .semantics { heading() }
                     )
                 }
@@ -1396,14 +1397,14 @@ private fun ListenedSongRow(
             if (durationText.isNotEmpty()) {
                 Text(
                     text = durationText,
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    color = Color.White.copy(alpha = 0.90f),
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(4.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(Color(0xCC111111))
+                        .background(Color(0xB3111111))
                         .padding(horizontal = 4.dp, vertical = 1.dp)
                 )
             }
@@ -1413,8 +1414,8 @@ private fun ListenedSongRow(
             Text(
                 text = video.title,
                 color = palette.ink,
-                fontSize = 14.sp,
-                lineHeight = 18.sp,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -1424,8 +1425,8 @@ private fun ListenedSongRow(
                 Text(
                     text = meta,
                     color = palette.ink2,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp)

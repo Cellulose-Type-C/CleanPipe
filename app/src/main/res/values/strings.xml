@@ -1025,4 +1025,6 @@
     <string name="settings_section_video_audio">Video and audio preferences</string>
     <string name="settings_section_help_info">Help and info</string>
     <string name="settings_about_title">About</string>
+    <string name="show_search_as_youtube_title">Show search page as Youtube</string>
+    <string name="show_search_as_youtube_summary">Display search results as large full-width video cards</string>
 </resources>

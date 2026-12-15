@@ -88,6 +88,7 @@ fun SearchTab(
                 openVideo = { item -> host.openVideo(context, item) },
                 pressVideo = host::prefetchVideo,
                 openChannel = { item -> host.openChannel(activity, item.serviceId, item.url, item.name) },
+                openChannelUrl = { serviceId, url, name -> host.openChannel(activity, serviceId, url, name) },
                 openPlaylist = { item -> host.openPlaylist(activity, item.serviceId, item.url, item.name) },
                 subscribed = viewModel::subscribed,
                 toggleSubscription = viewModel::toggleSubscription

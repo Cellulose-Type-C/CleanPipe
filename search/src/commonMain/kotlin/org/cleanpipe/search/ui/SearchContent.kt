@@ -92,6 +92,7 @@ internal fun SearchContent(
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val country by viewModel.country.collectAsStateWithLifecycle()
+    val youtubeStyleCards by Search.host.preferences.showSearchAsYoutube.collectAsStateWithLifecycle()
 
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var showCountryPicker by rememberSaveable { mutableStateOf(false) }
@@ -103,6 +104,7 @@ internal fun SearchContent(
             pressVideo = actions.results.pressVideo,
             videoMenu = { menuFor = it },
             openChannel = actions.results.openChannel,
+            openChannelUrl = actions.results.openChannelUrl,
             openPlaylist = actions.results.openPlaylist,
             subscribed = actions.results.subscribed,
             toggleSubscription = actions.results.toggleSubscription
@@ -184,13 +186,14 @@ internal fun SearchContent(
                     ) { state ->
                         when (state) {
                             Results.Idle -> Unit
-                            Results.Loading -> LoadingState()
+                            Results.Loading -> LoadingState(youtubeStyleCards = youtubeStyleCards)
                             is Results.Loaded -> ResultList(
                                 results = state,
                                 countryName = country.displayName,
                                 progress = progress,
                                 listState = listState,
                                 actions = resultActions,
+                                youtubeStyleCards = youtubeStyleCards,
                                 onSearchInstead = actions.submit,
                                 onRelaxCountryFilter = { Search.host.country.setCountryFilterMode(CountryFilterMode.PREFER_LOCAL) },
                                 onLoadMore = viewModel::loadMore

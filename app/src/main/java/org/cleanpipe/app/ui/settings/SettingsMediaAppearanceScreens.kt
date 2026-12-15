@@ -462,6 +462,12 @@ internal fun AppearanceSettingsScreen(
             doodle = InfoboxDoodle.LAYOUT,
             onValueSelected = { store.putString(R.string.list_view_mode_key, it) }
         )
+        SettingsSwitchRow(
+            title = stringResource(R.string.show_search_as_youtube_title),
+            summary = stringResource(R.string.show_search_as_youtube_summary),
+            checked = store.getBoolean(R.string.show_search_as_youtube_key, false),
+            onCheckedChange = { store.putBoolean(R.string.show_search_as_youtube_key, it) }
+        )
 
         Spacer(Modifier.height(24.dp))
     }

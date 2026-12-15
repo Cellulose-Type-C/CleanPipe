@@ -67,6 +67,7 @@ internal fun buildSettingsSearchIndex(context: Context): List<SettingsSearchItem
         add(item(SettingsRoute.APPEARANCE, R.string.colorful_mode_title, R.string.colorful_mode_summary))
         add(item(SettingsRoute.APPEARANCE, R.string.image_quality_title, R.string.image_quality_summary))
         add(item(SettingsRoute.APPEARANCE, R.string.list_view_mode))
+        add(item(SettingsRoute.APPEARANCE, R.string.show_search_as_youtube_title, R.string.show_search_as_youtube_summary))
 
         // Notifications
         add(item(SettingsRoute.NOTIFICATIONS, R.string.enable_streams_notifications_title, R.string.enable_streams_notifications_summary))

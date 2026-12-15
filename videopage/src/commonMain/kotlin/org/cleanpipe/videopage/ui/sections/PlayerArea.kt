@@ -238,16 +238,19 @@ internal fun PlayerArea(
     // Shown when the page opens and when it changes between portrait and fullscreen
     LaunchedEffect(isFullscreen) { overlayVisible = true }
 
-    // Paid promotion disclosure: shown once per video at playback start, then fades out cleanly.
+    // Paid promotion disclosure: shown once per video at playback start.
     LaunchedEffect(videoKey, hasPaidPromotion, showPaidPromotionBadge, state.isPlaying, state.isLive) {
-        if (hasPaidPromotion &&
-            showPaidPromotionBadge &&
-            !state.isLive &&
-            !paidPromoShown &&
-            (state.isPlaying || state.positionMs > 0L)
-        ) {
+        if (!showPaidPromotionBadge || !hasPaidPromotion || state.isLive) {
+            paidPromoVisible = false
+        } else if (!paidPromoShown && (state.isPlaying || state.positionMs > 0L)) {
             paidPromoShown = true
             paidPromoVisible = true
+        }
+    }
+    // Auto-hide timer keyed only on videoKey & paidPromoVisible so buffering or pause/resume
+    // cannot cancel the 3-second dismiss and leave the badge stuck on screen.
+    LaunchedEffect(videoKey, paidPromoVisible) {
+        if (paidPromoVisible) {
             delay(PAID_PROMO_SHOW_MS)
             paidPromoVisible = false
         }
@@ -513,7 +516,7 @@ internal fun PlayerArea(
         ) {
             Text(
                 text = stringResource(Res.string.vp_includes_paid_promotion),
-                color = Color.White,
+                color = Color.White.copy(alpha = 0.90f),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier

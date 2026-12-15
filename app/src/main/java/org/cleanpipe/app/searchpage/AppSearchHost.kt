@@ -3,12 +3,15 @@ package org.cleanpipe.app.searchpage
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceManager
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -176,6 +179,17 @@ class AppSearchHost(context: Context) : SearchHost {
 
     private class Preferences(private val context: Context) : SearchPreferences {
         private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        private val showSearchAsYoutubeKey = context.getString(R.string.show_search_as_youtube_key)
+        private val _showSearchAsYoutube = MutableStateFlow(prefs.getBoolean(showSearchAsYoutubeKey, false))
+        private val listener = SharedPreferences.OnSharedPreferenceChangeListener { sharedPreferences, key ->
+            if (key == showSearchAsYoutubeKey || key == null) {
+                _showSearchAsYoutube.value = sharedPreferences.getBoolean(showSearchAsYoutubeKey, false)
+            }
+        }
+
+        init {
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+        }
 
         override val theme: SearchTheme
             get() = when (ThemeHelper.getThemeForService(context, -1)) {
@@ -189,6 +203,9 @@ class AppSearchHost(context: Context) : SearchHost {
 
         override val showRemoteSuggestions: Boolean
             get() = NewPipeSettings.showRemoteSearchSuggestions(context, prefs)
+
+        override val showSearchAsYoutube: StateFlow<Boolean>
+            get() = _showSearchAsYoutube
     }
 
     private class History(context: Context) : SearchHistoryGateway {

@@ -1,6 +1,8 @@
 package org.cleanpipe.search
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.cleanpipe.ui.CountryFilterResult
 import org.cleanpipe.ui.CountryLocationController
 import org.cleanpipe.ui.VideoActions
@@ -75,7 +77,13 @@ interface SearchPreferences {
 
     /** Suggestions from the service, fetched while typing. */
     val showRemoteSuggestions: Boolean
+
+    /** Display search results as large YouTube-style full-width video cards. */
+    val showSearchAsYoutube: StateFlow<Boolean>
+        get() = DefaultShowSearchAsYoutube
 }
+
+private val DefaultShowSearchAsYoutube = MutableStateFlow(false)
 
 enum class SearchTheme { LIGHT, DARK, BLACK }
 

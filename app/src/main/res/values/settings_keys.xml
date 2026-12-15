@@ -1610,4 +1610,5 @@
     </string-array>
     <string name="show_most_replayed_heatmap_key">show_most_replayed_heatmap</string>
     <string name="show_paid_promotion_badge_key">show_paid_promotion_badge</string>
+    <string name="show_search_as_youtube_key">show_search_as_youtube</string>
 </resources>

@@ -35,7 +35,7 @@ internal object SearchIcons {
     }
     val Error by lazy { stroke("M12 3l9.5 16.5h-19z", "M12 10v4.5", "M12 17.2v.3") }
     val Retry by lazy { stroke("M20 12a8 8 0 1 1-2.4-5.7", "M20 4v5h-5") }
-    val Verified by lazy { stroke("M5 12.5l4.5 4.5L19 7.5", width = 2.4f) }
+    val Verified by lazy { stroke("M5 12.5l4.5 4.5L19 7.5", width = 2.0f) }
     val More by lazy {
         fill(
             "M12 3.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z",
@@ -43,8 +43,15 @@ internal object SearchIcons {
             "M12 17.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z"
         )
     }
+    val MoreHoriz by lazy {
+        fill(
+            "M5 10.3a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 1 1 0-3.4z",
+            "M12 10.3a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 1 1 0-3.4z",
+            "M19 10.3a1.7 1.7 0 1 1 0 3.4a1.7 1.7 0 1 1 0-3.4z"
+        )
+    }
 
-    private fun stroke(vararg paths: String, width: Float = 2f): ImageVector =
+    private fun stroke(vararg paths: String, width: Float = 1.7f): ImageVector =
         build(paths) { data ->
             addPath(
                 pathData = data,

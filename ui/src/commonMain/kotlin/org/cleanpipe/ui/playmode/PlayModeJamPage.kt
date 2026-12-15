@@ -217,7 +217,7 @@ fun PlayModeJamPage(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
-                    .padding(top = 8.dp, bottom = if (model.hasTrack) 96.dp else 28.dp)
+                    .padding(top = 8.dp, bottom = if (model.hasItem) 96.dp else 28.dp)
             ) {
                 if (model.jamActive) {
                     ActiveJamContent(model = model, actions = actions, accent = accent)
@@ -228,7 +228,7 @@ fun PlayModeJamPage(
         }
 
         // Persistent bottom mini-player bar returning to Play Mode
-        if (model.hasTrack) {
+        if (model.hasItem) {
             JamMiniNowPlayingBar(
                 model = model,
                 onOpenPlayer = actions::close,

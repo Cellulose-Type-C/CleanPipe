@@ -603,17 +603,15 @@ fun PlayModeRadioPage(
                     tint = RadioTextPrimary,
                     onClick = actions::closeRadioPage
                 )
-                Box(
-                    contentAlignment = Alignment.CenterStart,
+                AnimatedVisibility(
+                    visible = showCollapsedBar,
+                    enter = fadeIn(tween(180)),
+                    exit = fadeOut(tween(140)),
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 6.dp)
                 ) {
-                    AnimatedVisibility(
-                        visible = showCollapsedBar,
-                        enter = fadeIn(tween(180)),
-                        exit = fadeOut(tween(140))
-                    ) {
+                    Box(contentAlignment = Alignment.CenterStart) {
                         Text(
                             text = stationName,
                             color = RadioTextPrimary,

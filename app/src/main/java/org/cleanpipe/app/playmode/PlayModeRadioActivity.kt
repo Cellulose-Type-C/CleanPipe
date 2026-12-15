@@ -288,9 +288,10 @@ class PlayModeRadioActivity : AppCompatActivity() {
         private const val TAG = "PlayModeRadioActivity"
         const val EXTRA_ARTIST_MODE = "artist_mode"
 
-        fun createIntent(context: Context, artistMode: Boolean = false): Intent =
-            Intent(context, PlayModeRadioActivity::class.java).apply {
+        fun createIntent(context: Context, artistMode: Boolean = false): Intent {
+            return Intent(context, PlayModeRadioActivity::class.java).apply {
                 putExtra(EXTRA_ARTIST_MODE, artistMode)
             }
+        }
     }
 }

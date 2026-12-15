@@ -442,7 +442,7 @@ internal fun AppearanceSettingsScreen(
                     Color(0xFFD24B54), // Accent
                     Color(0xFF56B49D), // Aurora
                     Color(0xFFC87466), // Sunset
-                    Color(0xFF4D86B8)  // Ocean
+                    Color(0xFF4D86B8) // Ocean
                 )
             }
             Column {

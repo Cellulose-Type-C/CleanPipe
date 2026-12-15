@@ -156,7 +156,6 @@ import org.cleanpipe.upnext.resources.pm_sort_history
 import org.cleanpipe.upnext.resources.pm_sort_oldest
 import org.cleanpipe.upnext.resources.pm_sort_recents
 import org.cleanpipe.upnext.resources.pm_sort_tracks
-import org.cleanpipe.upnext.resources.pm_switch_view
 import org.cleanpipe.upnext.resources.pm_tab_listened
 import org.cleanpipe.upnext.resources.pm_tab_playlists
 import org.cleanpipe.upnext.resources.pm_title
@@ -361,7 +360,6 @@ internal fun UpNextContent(
             section = section,
             playlistSort = playlistSort,
             songSort = songSort,
-            gridView = gridView,
             palette = palette,
             onCycleSort = {
                 if (section == PlayModeSection.PLAYLISTS) {
@@ -374,7 +372,6 @@ internal fun UpNextContent(
                     songSort = if (songSort == SongSort.HISTORY) SongSort.OLDEST else SongSort.HISTORY
                 }
             },
-            onToggleGrid = { gridView = !gridView },
             onSongsHelp = { introDialog = IntroDialogKind.SONGS_LISTENED }
         )
 
@@ -701,10 +698,8 @@ private fun SortBar(
     section: PlayModeSection,
     playlistSort: PlaylistSort,
     songSort: SongSort,
-    gridView: Boolean,
     palette: PlayModePalette,
     onCycleSort: () -> Unit,
-    onToggleGrid: () -> Unit,
     onSongsHelp: () -> Unit
 ) {
     val label = if (section == PlayModeSection.PLAYLISTS) {
@@ -776,16 +771,7 @@ private fun SortBar(
             }
         }
         Spacer(Modifier.weight(1f))
-        if (section == PlayModeSection.PLAYLISTS) {
-            IconAction(
-                icon = if (gridView) PmIcons.List else PmIcons.Grid,
-                description = stringResource(Res.string.pm_switch_view),
-                tint = palette.ink,
-                onClick = onToggleGrid,
-                size = 38.dp,
-                iconSize = 18.dp
-            )
-        } else {
+        if (section != PlayModeSection.PLAYLISTS) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -1572,17 +1558,6 @@ private object PmIcons {
     }
     val ChevronDown by lazy {
         stroke("M6 9l6 6 6-6", width = 1.6f)
-    }
-    val Grid by lazy {
-        stroke(
-            "M4 4h6v6H4z",
-            "M14 4h6v6h-6z",
-            "M4 14h6v6H4z",
-            "M14 14h6v6h-6z"
-        )
-    }
-    val List by lazy {
-        stroke("M4 6h16M4 12h16M4 18h16")
     }
     val PlaylistPlay by lazy {
         fill(

@@ -322,10 +322,14 @@ internal fun SettingsSingleChoiceRow(
     val colors = LocalUiColors.current
     var open by remember { mutableStateOf(false) }
     val selectedIndex = values.indexOf(selectedValue)
-    val resolvedSummary = if (useSelectedSummary && selectedIndex in entries.indices) {
-        entries[selectedIndex]
-    } else {
-        summary
+    val hasSelection = selectedIndex in entries.indices
+    // Rows that keep their own descriptive summary often end it with a "%s" placeholder for the
+    // current option; fill it in so the literal placeholder never reaches the screen.
+    val resolvedSummary = when {
+        useSelectedSummary && hasSelection -> entries[selectedIndex]
+        hasSelection && summary != null && summary.contains("%s") ->
+            runCatching { summary.format(entries[selectedIndex]) }.getOrDefault(summary)
+        else -> summary
     }
     val selectedSwatch = optionColors?.getOrNull(selectedIndex)
 

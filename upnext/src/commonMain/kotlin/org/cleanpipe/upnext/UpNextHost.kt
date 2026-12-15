@@ -14,6 +14,13 @@ interface UpNextHost {
     val theme: UiTheme
     val videoActions: VideoActions
 
+    /**
+     * Layout the playlists section starts in. The screen keeps its own list/grid toggle, but it
+     * opens in this layout instead of always listing.
+     */
+    val playlistsGridByDefault: Boolean
+        get() = false
+
     fun state(): StateFlow<UpNextState>
 
     fun start()

@@ -110,6 +110,7 @@ import org.cleanpipe.ui.theme.colorfulSmokeBackground
 import org.cleanpipe.ui.totalDurationText
 import org.cleanpipe.upnext.ListenedSongEntry
 import org.cleanpipe.upnext.PlayModePlaylistItem
+import org.cleanpipe.upnext.UpNext
 import org.cleanpipe.upnext.UpNextState
 import org.cleanpipe.upnext.resources.Res
 import org.cleanpipe.upnext.resources.pm_clear_search
@@ -252,7 +253,9 @@ internal fun UpNextContent(
     var section by rememberSaveable { mutableStateOf(PlayModeSection.PLAYLISTS) }
     var playlistSort by rememberSaveable { mutableStateOf(PlaylistSort.RECENTS) }
     var songSort by rememberSaveable { mutableStateOf(SongSort.HISTORY) }
-    var gridView by rememberSaveable { mutableStateOf(false) }
+    // Keyed on the setting so changing "List view mode" in Settings re-seeds the toggle.
+    val gridByDefault = UpNext.host.playlistsGridByDefault
+    var gridView by rememberSaveable(gridByDefault) { mutableStateOf(gridByDefault) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var dialog by remember { mutableStateOf<PlaylistDialogState?>(null) }

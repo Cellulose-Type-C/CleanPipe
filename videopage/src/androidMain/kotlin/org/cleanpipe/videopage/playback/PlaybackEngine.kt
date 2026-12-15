@@ -386,6 +386,46 @@ actual object PlaybackEngine {
                 PreparedSource(plan, start, source, null)
             }
             if (prepared == null) {
+                if (info.serviceId == ServiceList.YouTube.serviceId &&
+                    !mediaRefusalRetryInFlight &&
+                    mediaRefusalRetries < MAX_YOUTUBE_REFUSAL_RETRIES
+                ) {
+                    val candidateUrls = buildList {
+                        info.videoStreams.firstOrNull { it.isUrl }?.content?.let(::add)
+                        info.videoOnlyStreams.firstOrNull { it.isUrl }?.content?.let(::add)
+                        info.audioStreams.firstOrNull { it.isUrl }?.content?.let(::add)
+                        info.hlsUrl?.takeIf { it.isNotEmpty() }?.let(::add)
+                    }
+                    val reported = YoutubePlaybackRecovery.reportFailure(
+                        info.id,
+                        candidateUrls.firstOrNull().orEmpty(),
+                        candidateUrls
+                    )
+                    if (reported) {
+                        mediaRefusalRetries++
+                        mediaRefusalRetryInFlight = true
+                        runCatching {
+                            StreamRepository.load(info.serviceId, request.url, forceRefresh = true)
+                        }.onSuccess { fresh ->
+                            if (!isActive || exoPlayer !== player) return@onSuccess
+                            play(
+                                context,
+                                request,
+                                fresh,
+                                startPositionMs,
+                                playWhenReady,
+                                requestedQuality = null,
+                                refreshingExpiredLinks = true,
+                                requestedAudioTrackId = requestedAudioTrackId
+                            )
+                        }.onFailure {
+                            if (!isActive || exoPlayer !== player) return@onFailure
+                            mediaRefusalRetryInFlight = false
+                            _failure.value = PlaybackFailure(request, it)
+                        }
+                        return@launch
+                    }
+                }
                 _failure.value = PlaybackFailure(request, SourceBuildException("No playable streams"))
                 return@launch
             }
@@ -781,12 +821,13 @@ actual object PlaybackEngine {
         val httpCode = generateSequence<Throwable>(error) { it.cause }
             .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
             .firstOrNull()?.responseCode
-        val safariRejected = httpCode in setOf(401, 403, 404, 410) || error.errorCode in setOf(
+        val parsingRejected = error.errorCode in setOf(
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
         )
+        val safariRejected = httpCode in setOf(401, 403, 404, 410) || parsingRejected
         val info = current.plan.info
         if (safariRejected && !mediaRefusalRetryInFlight &&
             mediaRefusalRetries < MAX_YOUTUBE_REFUSAL_RETRIES &&
@@ -807,7 +848,10 @@ actual object PlaybackEngine {
                     if (_nowPlaying.value !== current || exoPlayer !== player) return@onSuccess
                     play(
                         context, current.request, fresh, position, playWhenReady,
-                        requestedQuality = null, refreshingExpiredLinks = true
+                        requestedQuality = null, refreshingExpiredLinks = true,
+                        requestedAudioTrackId = current.plan.selectedAudioTrackId.takeIf {
+                            current.plan.audioChosenByUser
+                        }
                     )
                 }.onFailure {
                     if (_nowPlaying.value === current && exoPlayer === player) {
@@ -818,24 +862,30 @@ actual object PlaybackEngine {
             }
             return
         }
-        val maxRefusalRetries = if (info.serviceId == ServiceList.YouTube.serviceId) {
-            MAX_YOUTUBE_REFUSAL_RETRIES
+        val isYoutube = info.serviceId == ServiceList.YouTube.serviceId
+        val maxRefusalRetries = if (isYoutube) MAX_YOUTUBE_REFUSAL_RETRIES else 1
+        val mediaRejected = if (isYoutube) {
+            httpCode in setOf(400, 401, 403, 404, 410) || parsingRejected
         } else {
-            1
+            httpCode == 403 || httpCode == 410
         }
-        if ((httpCode == 403 || httpCode == 410) && !mediaRefusalRetryInFlight &&
+        if (mediaRejected && !mediaRefusalRetryInFlight &&
             mediaRefusalRetries < maxRefusalRetries
         ) {
-            val shouldRetry = if (info.serviceId == ServiceList.YouTube.serviceId) {
+            val shouldRetry = if (isYoutube) {
                 val refusal = generateSequence<Throwable>(error) { it.cause }
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
                     .firstOrNull()
-                if (refusal != null) {
-                    YoutubePlaybackRecovery.reportFailure(info.id, refusal.dataSpec.uri.toString()) ||
-                        mediaRefusalRetries == 0
-                } else {
-                    mediaRefusalRetries == 0
-                }
+                val fallbackUrls = listOfNotNull(
+                    current.plan.video?.content,
+                    current.plan.audio?.content,
+                    current.plan.live?.url
+                )
+                YoutubePlaybackRecovery.reportFailure(
+                    info.id,
+                    refusal?.dataSpec?.uri?.toString().orEmpty(),
+                    fallbackUrls
+                ) || mediaRefusalRetries == 0
             } else {
                 true
             }
@@ -848,7 +898,11 @@ actual object PlaybackEngine {
                 player.stop()
                 scope.launch {
                     runCatching {
-                        StreamRepository.load(current.plan.info.serviceId, current.plan.info.url, forceRefresh = true)
+                        StreamRepository.load(
+                            info.serviceId,
+                            current.request.url,
+                            forceRefresh = true
+                        )
                     }.onSuccess { fresh ->
                         if (_nowPlaying.value !== current || exoPlayer !== player) return@onSuccess
                         play(
@@ -858,10 +912,12 @@ actual object PlaybackEngine {
                             position,
                             playWhenReady = playWhenReady,
                             requestedQuality = current.plan.selectedQuality.takeIf {
-                                current.plan.qualityChosenByUser &&
-                                    info.serviceId != ServiceList.YouTube.serviceId
+                                current.plan.qualityChosenByUser && !isYoutube
                             },
-                            refreshingExpiredLinks = true
+                            refreshingExpiredLinks = true,
+                            requestedAudioTrackId = current.plan.selectedAudioTrackId.takeIf {
+                                current.plan.audioChosenByUser
+                            }
                         )
                     }.onFailure {
                         if (_nowPlaying.value === current && exoPlayer === player) {

@@ -58,6 +58,7 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
     private val youtubeDash = cachedFactory(YoutubeDataSource.Factory(http, userAgent, true, true))
     private val youtubeProgressive = cachedFactory(YoutubeDataSource.Factory(http, userAgent, false, true))
     private val youtubeHls = cachedFactory(YoutubeDataSource.Factory(http, userAgent, false, false))
+    private val youtubeLiveHls: DataSource.Factory = YoutubeDataSource.Factory(http, userAgent, false, false)
     private val safariHls = cachedFactory(
         OkHttpDataSource.Factory(streamHttpClient)
             .setUserAgent(YoutubePlayerClient.WEB_SAFARI.getUserAgent(null))
@@ -118,7 +119,11 @@ internal class MediaSourceBuilder(context: Context, httpClient: OkHttpClient, us
                 .apply { if (info.isYoutube) setManifestParser(YoutubeLiveManifestParser()) }
                 .createMediaSource(item)
             is LiveSource.Hls -> HlsMediaSource.Factory(
-                if (info.videoStreams.any(YoutubeSafariHls::isStream)) safariHls else plain
+                when {
+                    info.videoStreams.any(YoutubeSafariHls::isStream) -> safariHls
+                    info.isYoutube -> youtubeLiveHls
+                    else -> plain
+                }
             )
                 .setAllowChunklessPreparation(true)
                 .createMediaSource(item)

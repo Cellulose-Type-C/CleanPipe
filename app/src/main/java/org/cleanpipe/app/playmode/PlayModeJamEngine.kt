@@ -789,8 +789,7 @@ object PlayModeJamEngine {
         return ServerEndpoints(httpBase = httpBase, wsUrl = wsUrl)
     }
 
-    private fun buildInviteLink(httpBase: String, roomCode: String): String =
-        "${httpBase.removeSuffix("/")}/join/$roomCode"
+    private fun buildInviteLink(httpBase: String, roomCode: String): String = "${httpBase.removeSuffix("/")}/join/$roomCode"
 
     private fun sanitizeHttpUrl(raw: String?): String? {
         val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= 1024 } ?: return null
@@ -799,9 +798,7 @@ object PlayModeJamEngine {
         return if (scheme == "https" || scheme == "http") trimmed else null
     }
 
-    private fun sanitizeDisplayName(raw: String, fallback: String): String =
-        raw.trim().take(32).ifBlank { fallback }
+    private fun sanitizeDisplayName(raw: String, fallback: String): String = raw.trim().take(32).ifBlank { fallback }
 
-    private fun defaultDisplayName(): String =
-        Build.MODEL?.trim()?.take(24)?.takeIf { it.isNotBlank() } ?: "Listener"
+    private fun defaultDisplayName(): String = Build.MODEL?.trim()?.take(24)?.takeIf { it.isNotBlank() } ?: "Listener"
 }

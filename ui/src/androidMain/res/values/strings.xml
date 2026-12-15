@@ -104,6 +104,35 @@
     <string name="ui_radio_play_now">Play now</string>
     <string name="ui_radio_title_col">Title</string>
     <string name="ui_radio_open_page">Open radio page</string>
+    <string name="ui_jam">Jam</string>
+    <string name="ui_live_jam">Live Jam</string>
+    <string name="ui_jam_start_action">Start a Live Jam</string>
+    <string name="ui_jam_start_tab">Start</string>
+    <string name="ui_jam_join_tab">Join</string>
+    <string name="ui_jam_subtitle">Listen together in real time over your Jam server.</string>
+    <string name="ui_jam_your_name">Your name</string>
+    <string name="ui_jam_server_url">Jam server URL</string>
+    <string name="ui_jam_server_hint">https://jam.yourdomain.com</string>
+    <string name="ui_jam_room_code">Room code or invite link</string>
+    <string name="ui_jam_room_code_hint">ABC123</string>
+    <string name="ui_jam_allow_guest_control">Let guests control playback &amp; queue</string>
+    <string name="ui_jam_start_button">Start Live Jam</string>
+    <string name="ui_jam_join_button">Join Live Jam</string>
+    <string name="ui_jam_connecting">Connecting…</string>
+    <string name="ui_jam_reconnecting">Reconnecting…</string>
+    <string name="ui_jam_live_header">Live Jam · %1$d listening</string>
+    <string name="ui_jam_reconnecting_header">Live Jam · Reconnecting…</string>
+    <string name="ui_jam_listening_together">Listening together</string>
+    <string name="ui_jam_host_badge">Host</string>
+    <string name="ui_jam_you_badge">You</string>
+    <string name="ui_jam_share_invite">Share invite</string>
+    <string name="ui_jam_copy_code">Copy code</string>
+    <string name="ui_jam_code_copied">Room code copied</string>
+    <string name="ui_jam_leave">Leave Jam</string>
+    <string name="ui_jam_end">End Jam</string>
+    <string name="ui_jam_share_message">Join my CleanPipe Live Jam (code %1$s): %2$s</string>
+    <string name="ui_jam_guests_view_only">Host controls playback</string>
+    <string name="ui_jam_guests_can_control_label">Everyone can control playback</string>
 
     <!-- The video menu -->
     <string name="ui_play_in_play_mode">Play in Play Mode</string>

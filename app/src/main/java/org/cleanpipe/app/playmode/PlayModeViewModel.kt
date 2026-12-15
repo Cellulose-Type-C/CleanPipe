@@ -21,6 +21,7 @@ import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.ui.playmode.PlayModeChannel
+import org.cleanpipe.ui.playmode.PlayModeJamParticipant
 import org.cleanpipe.ui.playmode.PlayModeQueueItem
 import org.cleanpipe.ui.playmode.PlayModeRadioTrack
 import org.cleanpipe.ui.playmode.PlayModeRepeat
@@ -52,6 +53,29 @@ class PlayModeViewModel(application: Application) : AndroidViewModel(application
         started = true
         Media3Playback.startObserving()
         PlayModeRadioEngine.ensureObserving()
+        PlayModeJamEngine.initialize(getApplication())
+        viewModelScope.launch {
+            PlayModeJamEngine.state.collect { jam ->
+                model.jamActive = jam.active
+                model.jamConnecting = jam.connecting
+                model.jamReconnecting = jam.reconnecting
+                model.jamRoomCode = jam.roomCode
+                model.jamServerUrl = jam.serverUrl
+                model.jamDisplayName = jam.displayName
+                model.jamIsHost = jam.isHost
+                model.jamGuestsCanControl = jam.guestsCanControl
+                model.jamInviteLink = jam.inviteLink
+                model.jamError = jam.errorMessage
+                model.jamParticipants = jam.participants.map { member ->
+                    PlayModeJamParticipant(
+                        id = member.id,
+                        name = member.name,
+                        isHost = member.isHost,
+                        isSelf = member.isSelf
+                    )
+                }
+            }
+        }
         viewModelScope.launch {
             PlayModeRadioEngine.state.collect { radio ->
                 model.radioActive = radio.active

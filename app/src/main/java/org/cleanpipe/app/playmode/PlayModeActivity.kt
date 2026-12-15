@@ -1,5 +1,7 @@
 package org.cleanpipe.app.playmode
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -81,6 +83,7 @@ class PlayModeActivity : AppCompatActivity() {
         }
 
         override fun closeAndStop() {
+            PlayModeJamEngine.leaveJam()
             PlayModeRadioEngine.stop()
             VideoPagePlayback.release()
             Media3Playback.clearSession(this@PlayModeActivity)
@@ -357,6 +360,76 @@ class PlayModeActivity : AppCompatActivity() {
         override fun saveRadioStationAsPlaylist() {
             saveCurrentRadioStation()
         }
+
+        override fun openJamSheet() {
+            PlayModeJamEngine.clearError()
+            model.jamSheetOpen = true
+        }
+
+        override fun closeJamSheet() {
+            model.jamSheetOpen = false
+        }
+
+        override fun startJam(serverUrl: String, displayName: String, guestsCanControl: Boolean) {
+            PlayModeJamEngine.startJam(
+                context = this@PlayModeActivity,
+                serverUrlInput = serverUrl,
+                displayNameInput = displayName,
+                guestsCanControl = guestsCanControl
+            )
+        }
+
+        override fun joinJam(serverUrl: String, roomCodeOrLink: String, displayName: String) {
+            PlayModeJamEngine.joinJam(
+                context = this@PlayModeActivity,
+                serverUrlInput = serverUrl,
+                roomCodeOrLink = roomCodeOrLink,
+                displayNameInput = displayName
+            )
+        }
+
+        override fun leaveJam() {
+            PlayModeJamEngine.leaveJam()
+            model.jamSheetOpen = false
+        }
+
+        override fun endJam() {
+            PlayModeJamEngine.endJam()
+            model.jamSheetOpen = false
+        }
+
+        override fun setJamGuestsCanControl(allowed: Boolean) {
+            PlayModeJamEngine.setGuestsCanControl(allowed)
+        }
+
+        override fun shareJamInvite() {
+            val code = model.jamRoomCode
+            val link = model.jamInviteLink
+            if (code.isBlank()) return
+            val shareBody = if (link.isNotBlank()) {
+                getString(UiR.string.ui_jam_share_message, code, link)
+            } else {
+                code
+            }
+            ShareUtils.shareText(
+                this@PlayModeActivity,
+                getString(UiR.string.ui_live_jam),
+                shareBody,
+                model.thumbnailUrl
+            )
+        }
+
+        override fun copyJamCode() {
+            val code = model.jamRoomCode
+            if (code.isBlank()) return
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText(getString(UiR.string.ui_live_jam), code))
+            Toast.makeText(
+                this@PlayModeActivity,
+                UiR.string.ui_jam_code_copied,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun openRadioPage(mode: PlayModeRadioEngine.Mode) {
@@ -444,15 +517,16 @@ class PlayModeActivity : AppCompatActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (model.radioPageOpen) {
-                        model.radioPageOpen = false
-                    } else {
-                        finish()
+                    when {
+                        model.jamSheetOpen -> model.jamSheetOpen = false
+                        model.radioPageOpen -> model.radioPageOpen = false
+                        else -> finish()
                     }
                 }
             }
         )
         vm.start()
+        handleJamInviteIntent(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 snapshotFlow { model.trackUrl }.distinctUntilChanged().collect { url ->
@@ -465,6 +539,26 @@ class PlayModeActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleJamInviteIntent(intent)
+    }
+
+    private fun handleJamInviteIntent(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (!uri.scheme.equals("cleanpipe", ignoreCase = true) ||
+            !uri.host.equals("jam", ignoreCase = true)
+        ) {
+            return
+        }
+        val parsed = PlayModeJamEngine.parseInviteInput(uri.toString()) ?: return
+        model.jamPrefillCode = parsed.roomCode
+        model.jamPrefillServer = parsed.serverUrl.orEmpty()
+        PlayModeJamEngine.clearError()
+        model.jamSheetOpen = true
     }
 
     /**

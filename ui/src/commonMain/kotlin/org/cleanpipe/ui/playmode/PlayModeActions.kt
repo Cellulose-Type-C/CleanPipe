@@ -43,4 +43,13 @@ interface PlayModeActions {
     fun openTrackRadioPage(track: PlayModeRadioTrack, artistMode: Boolean) {}
     fun shareRadioTrack(track: PlayModeRadioTrack) {}
     fun saveRadioStationAsPlaylist() {}
+    fun openJamSheet() {}
+    fun closeJamSheet() {}
+    fun startJam(serverUrl: String, displayName: String, guestsCanControl: Boolean) {}
+    fun joinJam(serverUrl: String, roomCodeOrLink: String, displayName: String) {}
+    fun leaveJam() {}
+    fun endJam() {}
+    fun setJamGuestsCanControl(allowed: Boolean) {}
+    fun shareJamInvite() {}
+    fun copyJamCode() {}
 }

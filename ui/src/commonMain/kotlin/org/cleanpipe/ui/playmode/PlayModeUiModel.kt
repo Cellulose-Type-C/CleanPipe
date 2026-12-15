@@ -79,6 +79,14 @@ data class PlayModeRadioTrack(
     val durationSeconds: Long
 )
 
+/** One participant connected to an active Live Jam room. */
+data class PlayModeJamParticipant(
+    val id: String,
+    val name: String,
+    val isHost: Boolean,
+    val isSelf: Boolean
+)
+
 /**
  * The Play mode screen's state. The player writes to it from the app module, Compose reads it.
  * Every property is snapshot state, so a change on the main thread recomposes only the affected
@@ -122,6 +130,20 @@ class PlayModeUiModel {
     var radioCoverUrl by mutableStateOf<String?>(null)
     var radioTracks by mutableStateOf<List<PlayModeRadioTrack>>(emptyList())
     var radioSavedPlaylist by mutableStateOf(false)
+    var jamSheetOpen by mutableStateOf(false)
+    var jamActive by mutableStateOf(false)
+    var jamConnecting by mutableStateOf(false)
+    var jamReconnecting by mutableStateOf(false)
+    var jamRoomCode by mutableStateOf("")
+    var jamServerUrl by mutableStateOf("")
+    var jamDisplayName by mutableStateOf("")
+    var jamIsHost by mutableStateOf(false)
+    var jamGuestsCanControl by mutableStateOf(false)
+    var jamParticipants by mutableStateOf<List<PlayModeJamParticipant>>(emptyList())
+    var jamInviteLink by mutableStateOf("")
+    var jamError by mutableStateOf<String?>(null)
+    var jamPrefillCode by mutableStateOf("")
+    var jamPrefillServer by mutableStateOf("")
 
     val nextQueueItem: PlayModeQueueItem?
         get() = queue.getOrNull(queueIndex + 1)

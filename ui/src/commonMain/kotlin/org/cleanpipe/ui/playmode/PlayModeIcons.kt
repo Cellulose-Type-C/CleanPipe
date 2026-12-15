@@ -82,6 +82,22 @@ internal object PlayModeIcons {
             width = 1.75f
         )
     }
+    val Jam by lazy {
+        stroke(
+            "M9 11a3 3 0 1 0 0-6a3 3 0 0 0 0 6z",
+            "M16.5 11.5a2.5 2.5 0 1 0 0-5a2.5 2.5 0 0 0 0 5z",
+            "M3.5 19c0-2.8 2.4-4.5 5.5-4.5s5.5 1.7 5.5 4.5",
+            "M15 14.7c2.4.2 4.5 1.6 4.5 4.3",
+            width = 1.75f
+        )
+    }
+    val Copy by lazy {
+        stroke(
+            "M9 9h10v11H9z",
+            "M5 15H4V5h10v1",
+            width = 1.75f
+        )
+    }
 
     private fun stroke(vararg paths: String, width: Float = 2f): ImageVector =
         build(paths) { data ->

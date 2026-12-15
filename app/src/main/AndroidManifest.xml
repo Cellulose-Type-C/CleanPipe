@@ -66,9 +66,18 @@
 
         <activity
             android:name=".playmode.PlayModeActivity"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleTop"
-            android:label="@string/play_mode" />
+            android:label="@string/play_mode">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="cleanpipe"
+                    android:host="jam" />
+            </intent-filter>
+        </activity>
 
         <!-- Redirect notifications created by older versions to Play Mode. -->
         <activity-alias

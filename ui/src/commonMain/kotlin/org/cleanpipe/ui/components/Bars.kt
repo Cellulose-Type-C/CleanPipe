@@ -180,7 +180,7 @@ fun LinkRow(icon: ImageVector, title: String, onClick: () -> Unit, modifier: Mod
                 .clip(CircleShape)
                 .background(colors.chip)
         ) {
-            Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = colors.textPrimary.copy(alpha = 0.80f), modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(title, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)

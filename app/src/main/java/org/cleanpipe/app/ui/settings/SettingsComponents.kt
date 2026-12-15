@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -125,17 +125,33 @@ internal fun durationEntries(
 }
 
 @Composable
+internal fun SettingsSectionHeader(title: String, modifier: Modifier = Modifier) {
+    val colors = LocalUiColors.current
+    Text(
+        text = title,
+        color = colors.textPrimary,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.25).sp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+            .semantics { heading() }
+    )
+}
+
+@Composable
 internal fun SettingsCategoryHeader(title: String, modifier: Modifier = Modifier) {
     val colors = LocalUiColors.current
     Text(
         text = title,
-        color = colors.accent,
-        fontSize = 13.5.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.25.sp,
+        color = colors.textPrimary.copy(alpha = 0.88f),
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.1).sp,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 8.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
             .semantics { heading() }
     )
 }
@@ -145,42 +161,33 @@ internal fun SettingsNavRow(
     title: String,
     summary: String? = null,
     icon: ImageVector? = null,
+    showChevron: Boolean = false,
     onClick: () -> Unit
 ) {
     val colors = LocalUiColors.current
-    val badgeShape = RoundedCornerShape(11.dp)
-    val badgeBorder = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
         if (icon != null) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(badgeShape)
-                    .background(colors.card)
-                    .border(1.dp, badgeBorder, badgeShape)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(14.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.textPrimary.copy(alpha = 0.84f),
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(20.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 color = colors.textPrimary,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Normal
             )
             if (!summary.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
@@ -192,13 +199,15 @@ internal fun SettingsNavRow(
                 )
             }
         }
-        Spacer(Modifier.width(8.dp))
-        Icon(
-            imageVector = UiIcons.Chevron,
-            contentDescription = null,
-            tint = colors.textTertiary,
-            modifier = Modifier.size(18.dp)
-        )
+        if (showChevron) {
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = UiIcons.Chevron,
+                contentDescription = null,
+                tint = colors.textTertiary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -215,16 +224,17 @@ internal fun SettingsActionRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 color = colors.textPrimary,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Normal
             )
             if (!summary.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
@@ -256,6 +266,7 @@ internal fun SettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -268,8 +279,8 @@ internal fun SettingsSwitchRow(
             Text(
                 text = title,
                 color = colors.textPrimary,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.Medium
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Normal
             )
             if (!summary.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
@@ -287,7 +298,7 @@ internal fun SettingsSwitchRow(
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colors.page,
-                checkedTrackColor = colors.textPrimary,
+                checkedTrackColor = colors.textPrimary.copy(alpha = 0.86f),
                 uncheckedThumbColor = colors.textSecondary,
                 uncheckedTrackColor = colors.chip
             )

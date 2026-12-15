@@ -50,7 +50,7 @@ fun YouTubeChip(
 ) {
     val colors = LocalUiColors.current
     val container by animateColorAsState(
-        targetValue = if (selected) colors.textPrimary else colors.chip,
+        targetValue = if (selected) colors.textPrimary.copy(alpha = 0.88f) else colors.chip,
         animationSpec = MotionSpecs.stateFade(180),
         label = "chipContainer"
     )
@@ -81,7 +81,7 @@ fun YouTubeChip(
                 .padding(horizontal = 12.dp)
         ) {
             leadingIcon?.let {
-                Icon(it, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+                Icon(it, contentDescription = null, tint = content.copy(alpha = 0.86f), modifier = Modifier.size(16.dp))
             }
             Text(label, color = content, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
@@ -98,7 +98,7 @@ fun YouTubeActionPill(
 ) {
     val colors = LocalUiColors.current
     val container by animateColorAsState(
-        targetValue = if (active) colors.textPrimary else colors.chip,
+        targetValue = if (active) colors.textPrimary.copy(alpha = 0.88f) else colors.chip,
         animationSpec = MotionSpecs.stateFade(180),
         label = "actionPillContainer"
     )
@@ -128,7 +128,7 @@ fun YouTubeActionPill(
                 )
                 .padding(horizontal = 16.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = content.copy(alpha = 0.86f), modifier = Modifier.size(18.dp))
             Text(label, color = content, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
@@ -147,12 +147,12 @@ fun YouTubeSegmentedLikeDislikePill(
     val likeDescription = stringResource(Res.string.ui_like)
     val dislikeDescription = stringResource(Res.string.ui_dislike)
     val likeTint by animateColorAsState(
-        if (isLiked) colors.accent else colors.chipText,
+        if (isLiked) colors.accent else colors.chipText.copy(alpha = 0.84f),
         MotionSpecs.stateFade(160),
         label = "likeTint"
     )
     val dislikeTint by animateColorAsState(
-        if (isDisliked) colors.accent else colors.chipText,
+        if (isDisliked) colors.accent else colors.chipText.copy(alpha = 0.84f),
         MotionSpecs.stateFade(160),
         label = "dislikeTint"
     )
@@ -239,7 +239,7 @@ fun YouTubeSubscribeButton(
 ) {
     val colors = LocalUiColors.current
     val container by animateColorAsState(
-        targetValue = if (subscribed) colors.chip else colors.textPrimary,
+        targetValue = if (subscribed) colors.chip else colors.textPrimary.copy(alpha = 0.88f),
         animationSpec = MotionSpecs.stateFade(180),
         label = "subContainer"
     )
@@ -274,7 +274,7 @@ fun YouTubeSubscribeButton(
                 Icon(
                     if (notificationsEnabled) UiIcons.BellFilled else UiIcons.Bell,
                     contentDescription = null,
-                    tint = content,
+                    tint = content.copy(alpha = 0.84f),
                     modifier = Modifier.size(18.dp)
                 )
             }

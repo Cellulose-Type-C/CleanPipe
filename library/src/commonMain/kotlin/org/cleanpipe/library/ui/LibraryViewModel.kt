@@ -77,6 +77,10 @@ internal class LibraryViewModel : ViewModel() {
 
     fun removeFromLoved(video: VideoItem) = act("remove a loved video") { host.loved.remove(video) }
 
+    fun clearWatchLater() = act("clear Watch later") { host.playlists.removeAll(host.playlists.watchLaterId()) }
+
+    fun clearLoved() = act("clear loved videos") { host.loved.clear() }
+
     private fun act(what: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             try {

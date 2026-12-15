@@ -102,7 +102,12 @@ fun IconAction(
                 onClick = onClick
             )
     ) {
-        Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = tint.copy(alpha = tint.alpha * 0.84f),
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 
@@ -166,7 +171,7 @@ fun ActionPill(
                 )
                 .padding(start = 14.dp, end = 18.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(iconSize))
+            Icon(icon, contentDescription = null, tint = content.copy(alpha = 0.88f), modifier = Modifier.size(iconSize))
             Text(
                 label,
                 color = content,

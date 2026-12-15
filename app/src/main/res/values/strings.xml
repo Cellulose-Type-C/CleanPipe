@@ -1021,4 +1021,8 @@
     <string name="show_most_replayed_heatmap_summary">Show YouTube\'s engagement curve above the seek bar and jump to replay peaks on double-tap</string>
     <string name="show_paid_promotion_badge_title">Includes paid promotion badge</string>
     <string name="show_paid_promotion_badge_summary">Show YouTube\'s creator disclosure for the first 3 seconds of sponsored videos</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_section_video_audio">Video and audio preferences</string>
+    <string name="settings_section_help_info">Help and info</string>
+    <string name="settings_about_title">About</string>
 </resources>

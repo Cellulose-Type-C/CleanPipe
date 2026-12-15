@@ -53,13 +53,14 @@ import org.cleanpipe.app.ui.settings.DownloadSettingsScreen
 import org.cleanpipe.app.ui.settings.HistorySettingsScreen
 import org.cleanpipe.app.ui.settings.NotificationChannelsScreen
 import org.cleanpipe.app.ui.settings.NotificationsSettingsScreen
-import org.cleanpipe.app.ui.settings.SettingsCategoryHeader
 import org.cleanpipe.app.ui.settings.SettingsNavRow
 import org.cleanpipe.app.ui.settings.SettingsRoute
+import org.cleanpipe.app.ui.settings.SettingsSectionHeader
 import org.cleanpipe.app.ui.settings.VideoAudioSettingsScreen
 import org.cleanpipe.app.ui.settings.YoutubeAccountSettingsScreen
 import org.cleanpipe.app.ui.settings.buildSettingsSearchIndex
 import org.cleanpipe.app.ui.settings.rememberPreferenceStore
+import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.ui.components.Divider
 import org.cleanpipe.ui.components.IconAction
@@ -212,7 +213,10 @@ private fun SettingsHost(
             }
         } else {
             when (currentRoute) {
-                SettingsRoute.MAIN -> MainSettingsScreen(onNavigate = ::navigateTo)
+                SettingsRoute.MAIN -> MainSettingsScreen(
+                    onNavigate = ::navigateTo,
+                    onOpenAbout = { NavigationHelper.openAbout(activity) }
+                )
 
                 SettingsRoute.YOUTUBE_ACCOUNT -> YoutubeAccountSettingsScreen(store)
 
@@ -305,22 +309,21 @@ private fun SettingsSearchTopBar(
 }
 
 @Composable
-private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
+private fun MainSettingsScreen(
+    onNavigate: (SettingsRoute) -> Unit,
+    onOpenAbout: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        SettingsCategoryHeader(stringResource(R.string.youtube_account_settings_title))
+        SettingsSectionHeader(stringResource(R.string.settings_section_account))
         SettingsNavRow(
             title = stringResource(R.string.youtube_account_settings_title),
             icon = UiIcons.Person,
             onClick = { onNavigate(SettingsRoute.YOUTUBE_ACCOUNT) }
         )
-
-        Spacer(Modifier.height(8.dp))
-        Divider()
-        SettingsCategoryHeader(stringResource(R.string.content))
         SettingsNavRow(
             title = stringResource(R.string.homepage_content),
             icon = UiIcons.Compass,
@@ -328,31 +331,13 @@ private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
         )
         SettingsNavRow(
             title = stringResource(R.string.settings_category_appearance_title),
-            icon = UiIcons.Edit,
+            icon = UiIcons.Sliders,
             onClick = { onNavigate(SettingsRoute.APPEARANCE) }
         )
         SettingsNavRow(
             title = stringResource(R.string.notifications),
             icon = UiIcons.Bell,
             onClick = { onNavigate(SettingsRoute.NOTIFICATIONS) }
-        )
-
-        Spacer(Modifier.height(8.dp))
-        Divider()
-        SettingsCategoryHeader(stringResource(R.string.playback))
-        SettingsNavRow(
-            title = stringResource(R.string.settings_category_video_audio_title),
-            icon = UiIcons.Music,
-            onClick = { onNavigate(SettingsRoute.VIDEO_AUDIO) }
-        )
-
-        Spacer(Modifier.height(8.dp))
-        Divider()
-        SettingsCategoryHeader(stringResource(R.string.settings_category_storage_data_title))
-        SettingsNavRow(
-            title = stringResource(R.string.settings_category_downloads_title),
-            icon = UiIcons.FileDownload,
-            onClick = { onNavigate(SettingsRoute.DOWNLOADS) }
         )
         SettingsNavRow(
             title = stringResource(R.string.settings_category_history_title),
@@ -365,12 +350,25 @@ private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
             onClick = { onNavigate(SettingsRoute.BACKUP_RESTORE) }
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Divider()
-        SettingsCategoryHeader(stringResource(R.string.advanced_settings))
+        SettingsSectionHeader(stringResource(R.string.settings_section_video_audio))
+        SettingsNavRow(
+            title = stringResource(R.string.settings_category_video_audio_title),
+            icon = UiIcons.PlayOutline,
+            onClick = { onNavigate(SettingsRoute.VIDEO_AUDIO) }
+        )
+        SettingsNavRow(
+            title = stringResource(R.string.settings_category_downloads_title),
+            icon = UiIcons.Download,
+            onClick = { onNavigate(SettingsRoute.DOWNLOADS) }
+        )
+
+        Spacer(Modifier.height(10.dp))
+        Divider()
+        SettingsSectionHeader(stringResource(R.string.settings_section_help_info))
         SettingsNavRow(
             title = stringResource(R.string.advanced_settings),
-            summary = stringResource(R.string.settings_advanced_summary_clean),
             icon = UiIcons.Settings,
             onClick = { onNavigate(SettingsRoute.ADVANCED) }
         )
@@ -381,6 +379,11 @@ private fun MainSettingsScreen(onNavigate: (SettingsRoute) -> Unit) {
                 onClick = { onNavigate(SettingsRoute.DEBUG) }
             )
         }
+        SettingsNavRow(
+            title = stringResource(R.string.settings_about_title),
+            icon = UiIcons.About,
+            onClick = onOpenAbout
+        )
 
         Spacer(Modifier.height(24.dp))
     }

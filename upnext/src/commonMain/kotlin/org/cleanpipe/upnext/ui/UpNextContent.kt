@@ -204,34 +204,34 @@ private data class PlayModePalette(
 
 private fun playModePalette(colors: UiColors): PlayModePalette = when {
     !colors.isDark -> PlayModePalette(
-        bg = Color(0xFFF5F1E8),
-        ink = Color(0xFF111111),
-        ink2 = Color(0xFF6B665C),
-        chip = Color(0xFFE8E2D3),
-        track = Color(0x1F111111),
-        ph = Color(0xFFE0DACB),
-        accent = Color(0xFFE8392B),
-        line = Color(0x1F111111)
+        bg = Color(0xFFF2EEE6),
+        ink = Color(0xFF2B2926),
+        ink2 = Color(0xFF746F65),
+        chip = Color(0xFFE6E0D3),
+        track = Color(0x1A2B2926),
+        ph = Color(0xFFDFD9CB),
+        accent = Color(0xFFC9554C),
+        line = Color(0x1A2B2926)
     )
     colors.page == Color.Black -> PlayModePalette(
         bg = Color(0xFF000000),
-        ink = Color(0xFFF5F1E8),
-        ink2 = Color(0xFFA39E92),
-        chip = Color(0xFF1D1B19),
-        track = Color(0x26F5F1E8),
-        ph = Color(0xFF201E1C),
-        accent = Color(0xFFFF5A4A),
-        line = Color(0x26F5F1E8)
+        ink = Color(0xFFD6D2CA),
+        ink2 = Color(0xFF948F84),
+        chip = Color(0xFF1A1816),
+        track = Color(0x22D6D2CA),
+        ph = Color(0xFF1E1C1A),
+        accent = Color(0xFFD46A60),
+        line = Color(0x22D6D2CA)
     )
     else -> PlayModePalette(
-        bg = Color(0xFF121110),
-        ink = Color(0xFFF5F1E8),
-        ink2 = Color(0xFFA39E92),
-        chip = Color(0xFF262421),
-        track = Color(0x26F5F1E8),
-        ph = Color(0xFF2A2825),
-        accent = Color(0xFFFF5A4A),
-        line = Color(0x26F5F1E8)
+        bg = Color(0xFF151413),
+        ink = Color(0xFFDCD8D0),
+        ink2 = Color(0xFF9A958A),
+        chip = Color(0xFF242220),
+        track = Color(0x22DCD8D0),
+        ph = Color(0xFF282623),
+        accent = Color(0xFFD46A60),
+        line = Color(0x22DCD8D0)
     )
 }
 
@@ -1595,7 +1595,7 @@ private object PmIcons {
         )
     }
 
-    private fun stroke(vararg paths: String, width: Float = 1.9f): ImageVector {
+    private fun stroke(vararg paths: String, width: Float = 1.65f): ImageVector {
         val builder = ImageVector.Builder(
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,

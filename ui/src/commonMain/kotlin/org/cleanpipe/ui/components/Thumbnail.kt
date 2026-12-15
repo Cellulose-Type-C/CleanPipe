@@ -66,7 +66,7 @@ fun VideoThumbnail(
         if (badge != null) {
             Text(
                 badge,
-                color = Color.White,
+                color = Color.White.copy(alpha = 0.90f),
                 fontSize = scale.badgeFont.sp,
                 fontWeight = if (video.isLive) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
@@ -74,7 +74,7 @@ fun VideoThumbnail(
                     .align(Alignment.BottomEnd)
                     .padding(end = scale.badgeMargin, bottom = scale.badgeMargin + if (video.progress > 0f) scale.barHeight else 0.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (video.isLive) LIVE_RED else Color.Black.copy(alpha = 0.82f))
+                    .background(if (video.isLive) LIVE_RED.copy(alpha = 0.90f) else Color.Black.copy(alpha = 0.70f))
                     .padding(horizontal = if (scale == ThumbnailScale.LARGE) 6.dp else 5.dp, vertical = 2.dp)
             )
         }
@@ -88,7 +88,7 @@ fun VideoThumbnail(
 @Composable
 private fun WatchedBar(progress: Float, height: Dp, modifier: Modifier) {
     val colors = LocalUiColors.current
-    Box(modifier.fillMaxWidth().height(height).background(Color.White.copy(alpha = 0.3f))) {
-        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(colors.accent))
+    Box(modifier.fillMaxWidth().height(height).background(Color.White.copy(alpha = 0.22f))) {
+        Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(colors.accent.copy(alpha = 0.88f)))
     }
 }

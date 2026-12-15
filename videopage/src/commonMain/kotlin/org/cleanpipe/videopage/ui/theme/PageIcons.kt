@@ -13,9 +13,9 @@ import androidx.compose.ui.unit.dp
  * tinted by `Icon(tint = …)` like any other vector.
  */
 internal object PageIcons {
-    val ChevronDown by lazy { stroke("M6 9l6 6 6-6", width = 2f) }
-    val ChevronUp by lazy { stroke("M6 15l6-6 6 6", width = 2f) }
-    val ChevronRight by lazy { stroke("M9 6l6 6-6 6", width = 2f) }
+    val ChevronDown by lazy { stroke("M6 9l6 6 6-6", width = 1.7f) }
+    val ChevronUp by lazy { stroke("M6 15l6-6 6 6", width = 1.7f) }
+    val ChevronRight by lazy { stroke("M9 6l6 6-6 6", width = 1.7f) }
     val SeekBack by lazy { stroke("M12 5a7 7 0 1 1-6.6 4.7", "M5 4v5h5") }
     val SeekForward by lazy { stroke("M12 5a7 7 0 1 0 6.6 4.7", "M19 4v5h-5") }
     val Play by lazy { fill("M8.5 5.5v13l10.5-6.5z") }
@@ -98,7 +98,7 @@ internal object PageIcons {
         )
     }
     val CommentsChevron by lazy { stroke("M6 9l6 6 6-6", width = 1.5f) }
-    val Close by lazy { stroke("M6 6l12 12M18 6L6 18", width = 2f) }
+    val Close by lazy { stroke("M6 6l12 12M18 6L6 18", width = 1.7f) }
     val Captions by lazy {
         stroke(
             "M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z",
@@ -121,10 +121,10 @@ internal object PageIcons {
             "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6z"
         )
     }
-    val Check by lazy { stroke("M5 12.5l4.5 4.5L19 7.5", width = 2.2f) }
-    val PlusCircle by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 8v8M8 12h8", width = 2f) }
-    val MinusCircle by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M8 12h8", width = 2f) }
-    val Elbow by lazy { stroke("M6 4v8a4 4 0 0 0 4 4h8", "M14 12l4 4-4 4", width = 2f) }
+    val Check by lazy { stroke("M5 12.5l4.5 4.5L19 7.5", width = 1.85f) }
+    val PlusCircle by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M12 8v8M8 12h8", width = 1.7f) }
+    val MinusCircle by lazy { stroke("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z", "M8 12h8", width = 1.7f) }
+    val Elbow by lazy { stroke("M6 4v8a4 4 0 0 0 4 4h8", "M14 12l4 4-4 4", width = 1.7f) }
     val Heart by lazy { fill("M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z") }
     val Pin by lazy { stroke("M9 4h6l-1 6 3 3H7l3-3z", "M12 13v7") }
     val Verified by lazy { fill("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.4 14.2L6.8 12.4l1.4-1.4 2.4 2.4 5.2-5.2 1.4 1.4-6.6 6.6z") }
@@ -142,7 +142,7 @@ internal object PageIcons {
     val Link by lazy { stroke("M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1") }
     val Retry by lazy { stroke("M20 12a8 8 0 1 1-2.4-5.7", "M20 4v5h-5") }
 
-    private fun stroke(vararg paths: String, width: Float = 1.8f): ImageVector =
+    private fun stroke(vararg paths: String, width: Float = 1.6f): ImageVector =
         build(paths) { data ->
             addPath(
                 pathData = data,

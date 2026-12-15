@@ -827,6 +827,7 @@ internal fun NotificationsSettingsScreen(
         SettingsNavRow(
             title = stringResource(R.string.channels),
             summary = channelsSummary,
+            showChevron = true,
             onClick = { if (inAppEnabled) onOpenChannels() }
         )
 

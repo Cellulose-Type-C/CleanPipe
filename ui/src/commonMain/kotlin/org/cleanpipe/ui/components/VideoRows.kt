@@ -208,27 +208,38 @@ fun VideoRow(
     }
 }
 
-/** A small video in a sideways shelf: thumbnail, two lines of title and the channel. */
+/** A small video in a sideways shelf: thumbnail, two lines of title with overflow menu, and the channel. */
 @Composable
 fun VideoTile(video: VideoItem, actions: VideoRowActions, modifier: Modifier = Modifier) {
     val colors = LocalUiColors.current
     Column(modifier.width(SMALL_THUMB_WIDTH).clip(SMALL_THUMB_SHAPE).videoClicks(video, actions, pressedScale = 0.97f)) {
         VideoThumbnail(video, Modifier.size(SMALL_THUMB_WIDTH, SMALL_THUMB_HEIGHT), SMALL_THUMB_SHAPE)
-        Spacer(Modifier.height(7.dp))
-        Text(
-            video.title,
-            color = colors.textPrimary,
-            fontSize = 13.sp,
-            lineHeight = 17.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+        Spacer(Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                video.title,
+                color = colors.textPrimary.copy(alpha = 0.90f),
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconAction(
+                UiIcons.MoreHoriz,
+                stringResource(Res.string.ui_more_options),
+                colors.textSecondary.copy(alpha = 0.85f),
+                onClick = { actions.menu(video) },
+                size = 28.dp,
+                iconSize = 16.dp
+            )
+        }
         Spacer(Modifier.height(2.dp))
         Text(
             video.channelName,
             color = colors.textSecondary,
-            fontSize = 12.sp,
+            fontSize = 12.5.sp,
             lineHeight = 16.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

@@ -350,11 +350,11 @@ internal fun AppearanceSettingsScreen(
         val amberKey = context.getString(R.string.accent_amber_key)
         accentValues.map { key ->
             when (key) {
-                redKey -> Color(0xFFFF0033)
-                blueKey -> Color(0xFF2167D8)
-                tealKey -> Color(0xFF00796B)
-                violetKey -> Color(0xFF5E35B1)
-                amberKey -> Color(0xFFA65E00)
+                redKey -> Color(0xFFD24B54)
+                blueKey -> Color(0xFF4B79C2)
+                tealKey -> Color(0xFF2F8076)
+                violetKey -> Color(0xFF7254AD)
+                amberKey -> Color(0xFFA87432)
                 else -> null
             }
         }

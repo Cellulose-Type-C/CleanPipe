@@ -118,7 +118,7 @@ object ColorfulMode {
 }
 
 fun contrastInkFor(background: Color): Color =
-    if (background.luminance() > 0.36f) Color(0xFF101010) else Color.White
+    if (background.luminance() > 0.36f) Color(0xFF222225) else Color(0xFFEDEDEF)
 
 fun accentForLightSurface(accent: Color): Color {
     if (accent.luminance() <= 0.40f) return accent
@@ -245,10 +245,10 @@ fun rememberAnimatedColorfulPalette(
 }
 
 fun defaultAmbientPalette(): AmbientPalette = AmbientPalette(
-    primary = Color(0xFF7B4DFF),
-    secondary = Color(0xFF00C2A8),
-    tertiary = Color(0xFFFF4D6D),
-    accent = Color(0xFFFF7A59)
+    primary = Color(0xFF7B63B8),
+    secondary = Color(0xFF3E9E91),
+    tertiary = Color(0xFFC46476),
+    accent = Color(0xFFD17A63)
 )
 
 fun Modifier.colorfulSmokeBackground(
@@ -261,10 +261,10 @@ fun Modifier.colorfulSmokeBackground(
     }
     val elapsed = rememberContinuousSeconds(enabled = true)
 
-    val lightGreen = if (isDark) Color(0xFF6EE7B7) else Color(0xFF86EFAC)
-    val lightBlue = if (isDark) Color(0xFF7DD3FC) else Color(0xFF93C5FD)
-    val lightRed = if (isDark) Color(0xFFFDA4AF) else Color(0xFFFCA5A5)
-    val maxAlpha = if (baseColor == Color.Black) 0.31f else if (isDark) 0.36f else 0.33f
+    val lightGreen = if (isDark) Color(0xFF7EC9A8) else Color(0xFF9CD9B4)
+    val lightBlue = if (isDark) Color(0xFF88BBD6) else Color(0xFFA3C2E3)
+    val lightRed = if (isDark) Color(0xFFD99EA6) else Color(0xFFE0A8A8)
+    val maxAlpha = if (baseColor == Color.Black) 0.21f else if (isDark) 0.24f else 0.22f
 
     Modifier
         .background(baseColor)
@@ -370,19 +370,19 @@ fun Modifier.colorfulPageBackground(
     Modifier
         .background(baseColor)
         .drawBehind {
-            val topMix = (if (baseColor == Color.Black) 0.26f else if (isDark) 0.38f else 0.16f) * scale
-            val bottomMix = (if (baseColor == Color.Black) 0.18f else if (isDark) 0.28f else 0.12f) * scale
+            val topMix = (if (baseColor == Color.Black) 0.19f else if (isDark) 0.27f else 0.12f) * scale
+            val bottomMix = (if (baseColor == Color.Black) 0.13f else if (isDark) 0.20f else 0.09f) * scale
             drawRect(
                 brush = Brush.verticalGradient(
-                    0f to lerp(baseColor, anim.primary, topMix.coerceIn(0f, 0.7f)),
-                    0.5f to lerp(baseColor, anim.secondary, (topMix * 0.75f).coerceIn(0f, 0.6f)),
-                    1f to lerp(baseColor, anim.tertiary, bottomMix.coerceIn(0f, 0.5f))
+                    0f to lerp(baseColor, anim.primary, topMix.coerceIn(0f, 0.55f)),
+                    0.5f to lerp(baseColor, anim.secondary, (topMix * 0.75f).coerceIn(0f, 0.45f)),
+                    1f to lerp(baseColor, anim.tertiary, bottomMix.coerceIn(0f, 0.40f))
                 )
             )
             val maxDim = maxOf(size.width, size.height)
-            val orbAlpha1 = (if (baseColor == Color.Black) 0.36f else if (isDark) 0.48f else 0.28f) * scale
-            val orbAlpha2 = (if (baseColor == Color.Black) 0.30f else if (isDark) 0.42f else 0.24f) * scale
-            val orbAlpha3 = (if (baseColor == Color.Black) 0.24f else if (isDark) 0.34f else 0.20f) * scale
+            val orbAlpha1 = (if (baseColor == Color.Black) 0.25f else if (isDark) 0.33f else 0.20f) * scale
+            val orbAlpha2 = (if (baseColor == Color.Black) 0.20f else if (isDark) 0.28f else 0.17f) * scale
+            val orbAlpha3 = (if (baseColor == Color.Black) 0.16f else if (isDark) 0.23f else 0.14f) * scale
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(anim.primary.copy(alpha = orbAlpha1), Color.Transparent),
@@ -410,10 +410,10 @@ fun Modifier.colorfulPageBackground(
 fun fallbackPaletteForSeed(seed: String): AmbientPalette {
     val hue = ((seed.hashCode().toLong() and 0x7FFFFFFFL) % 360L).toFloat()
     return AmbientPalette(
-        primary = hsvToColor(hue, 0.76f, 0.74f),
-        secondary = hsvToColor((hue + 56f) % 360f, 0.74f, 0.68f),
-        tertiary = hsvToColor((hue + 302f) % 360f, 0.68f, 0.54f),
-        accent = hsvToColor((hue + 14f) % 360f, 0.80f, 0.92f)
+        primary = hsvToColor(hue, 0.52f, 0.64f),
+        secondary = hsvToColor((hue + 56f) % 360f, 0.50f, 0.58f),
+        tertiary = hsvToColor((hue + 302f) % 360f, 0.46f, 0.48f),
+        accent = hsvToColor((hue + 14f) % 360f, 0.58f, 0.78f)
     )
 }
 
@@ -488,10 +488,10 @@ fun extractPaletteFromArgbSamples(samples: IntArray): AmbientPalette? {
     val third = picked.getOrNull(2) ?: Triple((lead.first + 302f) % 360f, (lead.second * 0.90f).coerceIn(0.48f, 0.86f), (lead.third * 0.84f).coerceIn(0.42f, 0.66f))
 
     return AmbientPalette(
-        primary = hsvToColor(lead.first, lead.second.coerceIn(0.58f, 0.94f), lead.third.coerceIn(0.56f, 0.84f)),
-        secondary = hsvToColor(second.first, second.second.coerceIn(0.56f, 0.92f), second.third.coerceIn(0.50f, 0.78f)),
-        tertiary = hsvToColor(third.first, third.second.coerceIn(0.50f, 0.88f), third.third.coerceIn(0.42f, 0.66f)),
-        accent = hsvToColor(lead.first, lead.second.coerceIn(0.64f, 0.96f), lead.third.coerceIn(0.84f, 0.96f))
+        primary = hsvToColor(lead.first, lead.second.coerceIn(0.42f, 0.68f), lead.third.coerceIn(0.48f, 0.72f)),
+        secondary = hsvToColor(second.first, second.second.coerceIn(0.40f, 0.64f), second.third.coerceIn(0.44f, 0.66f)),
+        tertiary = hsvToColor(third.first, third.second.coerceIn(0.36f, 0.60f), third.third.coerceIn(0.38f, 0.58f)),
+        accent = hsvToColor(lead.first, lead.second.coerceIn(0.46f, 0.72f), lead.third.coerceIn(0.72f, 0.84f))
     )
 }
 

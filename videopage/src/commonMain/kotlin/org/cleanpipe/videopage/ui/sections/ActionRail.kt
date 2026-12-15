@@ -182,7 +182,7 @@ private fun ActionPill(
                 )
                 .padding(horizontal = 16.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = colors.chipText, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, tint = colors.chipText.copy(alpha = 0.86f), modifier = Modifier.size(18.dp))
             Text(
                 label,
                 color = colors.chipText,
@@ -226,7 +226,7 @@ private fun IconPill(
             Icon(
                 icon,
                 contentDescription = description,
-                tint = colors.chipText,
+                tint = colors.chipText.copy(alpha = 0.86f),
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -247,12 +247,12 @@ private fun LikeDislikePill(
     val likeDescription = stringResource(Res.string.vp_like)
     val dislikeDescription = stringResource(Res.string.vp_dislike)
     val likeTint by animateColorAsState(
-        if (liked) colors.accent else colors.chipText,
+        if (liked) colors.accent else colors.chipText.copy(alpha = 0.86f),
         MotionSpecs.stateFade(160),
         label = "vpLikeTint"
     )
     val dislikeTint by animateColorAsState(
-        if (disliked) colors.accent else colors.chipText,
+        if (disliked) colors.accent else colors.chipText.copy(alpha = 0.86f),
         MotionSpecs.stateFade(160),
         label = "vpDislikeTint"
     )

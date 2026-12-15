@@ -54,17 +54,17 @@ val LibronFontFamily: FontFamily
         Font(Res.font.libron_bold_italic, FontWeight.Bold, FontStyle.Italic)
     )
 
-/** YouTube's brand red, used by the default accent and live badges. */
-val YouTubeRed = Color(0xFFFF0033)
+/** Muted crimson accent, used by the default accent and live badges. */
+val YouTubeRed = Color(0xFFD24B54)
 
-val YouTubeDarkBackground = Color(0xFF0F0F0F)
-val YouTubeLightBackground = Color(0xFFFFFFFF)
-val YouTubeDarkPill = Color(0xFF272727)
-val YouTubeLightPill = Color(0xFFF2F2F2)
-val YouTubeDarkTextPrimary = Color(0xFFF1F1F1)
-val YouTubeDarkTextSecondary = Color(0xFFAAAAAA)
-val YouTubeLightTextPrimary = Color(0xFF0F0F0F)
-val YouTubeLightTextSecondary = Color(0xFF606060)
+val YouTubeDarkBackground = Color(0xFF131314)
+val YouTubeLightBackground = Color(0xFFF6F6F5)
+val YouTubeDarkPill = Color(0xFF242426)
+val YouTubeLightPill = Color(0xFFEAEAE8)
+val YouTubeDarkTextPrimary = Color(0xFFDADADC)
+val YouTubeDarkTextSecondary = Color(0xFF96969B)
+val YouTubeLightTextPrimary = Color(0xFF2A2A2D)
+val YouTubeLightTextSecondary = Color(0xFF68686E)
 
 /** The app themes the new screens follow. */
 enum class UiTheme { LIGHT, DARK, BLACK }
@@ -102,31 +102,34 @@ data class UiColors(
 private fun darkColors(accent: Color) = UiColors(
     isDark = true,
     page = YouTubeDarkBackground,
-    card = Color(0xFF212121),
+    card = Color(0xFF1D1D1F),
     chip = YouTubeDarkPill,
     chipText = YouTubeDarkTextPrimary,
-    sheet = Color(0xFF212121),
-    sheetHandle = Color(0xFF3F3F3F),
+    sheet = Color(0xFF1D1D1F),
+    sheetHandle = Color(0xFF3A3A3D),
     bar = YouTubeDarkBackground,
     textPrimary = YouTubeDarkTextPrimary,
     textSecondary = YouTubeDarkTextSecondary,
-    textTertiary = Color(0xFF717171),
-    divider = Color(0xFF272727),
-    skeleton = Color(0xFF272727),
-    stack = Color(0xFF3F3F3F),
-    link = Color(0xFF3EA6FF),
+    textTertiary = Color(0xFF68686D),
+    divider = Color(0xFF242427),
+    skeleton = Color(0xFF232326),
+    stack = Color(0xFF323235),
+    link = Color(0xFF72ACE4),
     accent = accent,
-    onAccent = Color.White
+    onAccent = Color(0xFFF2F2F2)
 )
 
 private fun blackColors(accent: Color) = darkColors(accent).copy(
     page = Color(0xFF000000),
-    card = Color(0xFF161616),
-    sheet = Color(0xFF161616),
+    card = Color(0xFF141416),
+    sheet = Color(0xFF141416),
     bar = Color(0xFF000000),
-    divider = Color(0xFF272727),
-    skeleton = Color(0xFF1F1F1F),
-    stack = Color(0xFF303030)
+    textPrimary = Color(0xFFD2D2D4),
+    textSecondary = Color(0xFF8E8E93),
+    chipText = Color(0xFFD2D2D4),
+    divider = Color(0xFF202022),
+    skeleton = Color(0xFF1C1C1E),
+    stack = Color(0xFF2A2A2D)
 )
 
 private fun lightColors(accent: Color) = UiColors(
@@ -135,18 +138,18 @@ private fun lightColors(accent: Color) = UiColors(
     card = YouTubeLightPill,
     chip = YouTubeLightPill,
     chipText = YouTubeLightTextPrimary,
-    sheet = Color(0xFFFFFFFF),
-    sheetHandle = Color(0xFFE5E5E5),
-    bar = Color(0xFFFFFFFF),
+    sheet = Color(0xFFFAFAFA),
+    sheetHandle = Color(0xFFDADAD8),
+    bar = YouTubeLightBackground,
     textPrimary = YouTubeLightTextPrimary,
     textSecondary = YouTubeLightTextSecondary,
-    textTertiary = Color(0xFF909090),
-    divider = Color(0xFFE5E5E5),
-    skeleton = Color(0xFFE5E5E5),
-    stack = Color(0xFFD9D9D9),
-    link = Color(0xFF065FD4),
+    textTertiary = Color(0xFF8C8C92),
+    divider = Color(0xFFE2E2DF),
+    skeleton = Color(0xFFE5E5E2),
+    stack = Color(0xFFD4D4D0),
+    link = Color(0xFF3A6EA8),
     accent = accent,
-    onAccent = Color.White
+    onAccent = Color(0xFFF7F7F7)
 )
 
 /** Rounded YouTube surfaces: masonry cards, sheets, dialogs and pills. */

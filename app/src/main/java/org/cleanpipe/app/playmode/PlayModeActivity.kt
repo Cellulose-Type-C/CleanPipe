@@ -541,12 +541,6 @@ class PlayModeActivity : AppCompatActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleJamInviteIntent(intent)
-    }
-
     private fun handleJamInviteIntent(intent: Intent?) {
         val uri = intent?.data ?: return
         if (!uri.scheme.equals("cleanpipe", ignoreCase = true) ||
@@ -904,6 +898,7 @@ class PlayModeActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleJamInviteIntent(intent)
     }
 
     override fun onStop() {

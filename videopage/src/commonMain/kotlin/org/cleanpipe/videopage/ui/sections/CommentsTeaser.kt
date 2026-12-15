@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.pressScale
-import org.cleanpipe.ui.theme.UiIcons
 import org.cleanpipe.videopage.data.Formats
 import org.cleanpipe.videopage.resources.Res
 import org.cleanpipe.videopage.resources.vp_comments
@@ -49,6 +48,7 @@ import org.cleanpipe.videopage.ui.components.Skeleton
 import org.cleanpipe.videopage.ui.components.SkeletonLine
 import org.cleanpipe.videopage.ui.components.htmlToPlainText
 import org.cleanpipe.videopage.ui.theme.LocalPageColors
+import org.cleanpipe.videopage.ui.theme.PageIcons
 import org.jetbrains.compose.resources.stringResource
 
 private val TEASER_SHAPE = RoundedCornerShape(16.dp)
@@ -176,7 +176,7 @@ private fun Heading(title: String, trailing: String?, showChevron: Boolean) {
         Spacer(Modifier.weight(1f))
         if (showChevron) {
             Icon(
-                UiIcons.Chevron,
+                PageIcons.CommentsChevron,
                 contentDescription = null,
                 tint = colors.iconSecondary,
                 modifier = Modifier.size(16.dp)

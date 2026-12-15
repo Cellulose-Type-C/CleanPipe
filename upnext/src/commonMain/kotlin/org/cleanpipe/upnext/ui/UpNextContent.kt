@@ -720,29 +720,56 @@ private fun SortBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .padding(start = 8.dp, end = 4.dp)
+            .padding(start = 16.dp, end = 4.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .clickable(role = Role.Button, onClick = onCycleSort)
-                .padding(horizontal = 8.dp, vertical = 10.dp)
-        ) {
-            Icon(
-                PmIcons.Sort,
-                contentDescription = null,
-                tint = palette.ink,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = label,
-                color = palette.ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1
-            )
+        if (section == PlayModeSection.PLAYLISTS) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .height(34.dp)
+                    .clip(RoundedCornerShape(17.dp))
+                    .background(palette.chip)
+                    .clickable(role = Role.Button, onClick = onCycleSort)
+                    .padding(start = 14.dp, end = 10.dp)
+            ) {
+                Text(
+                    text = label,
+                    color = palette.ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+                Icon(
+                    PmIcons.ChevronDown,
+                    contentDescription = null,
+                    tint = palette.ink,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(role = Role.Button, onClick = onCycleSort)
+                    .padding(horizontal = 4.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    PmIcons.Sort,
+                    contentDescription = null,
+                    tint = palette.ink,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = label,
+                    color = palette.ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
         }
         Spacer(Modifier.weight(1f))
         if (section == PlayModeSection.PLAYLISTS) {
@@ -905,15 +932,16 @@ private fun NewPlaylistRow(palette: PlayModePalette, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp, vertical = 7.dp)
     ) {
         DashedPlusBox(
             palette = palette,
-            modifier = Modifier.size(56.dp)
+            modifier = Modifier
+                .width(152.dp)
+                .height(86.dp)
         )
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(14.dp))
         Text(
             text = stringResource(Res.string.pm_new_playlist),
             color = palette.ink,
@@ -936,7 +964,7 @@ private fun NewPlaylistGridCard(palette: PlayModePalette, onClick: () -> Unit) {
             palette = palette,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
+                .aspectRatio(16f / 9f)
         )
         Spacer(Modifier.height(8.dp))
         Text(
@@ -956,7 +984,7 @@ private fun DashedPlusBox(palette: PlayModePalette, modifier: Modifier = Modifie
         modifier = modifier.drawBehind {
             val strokePx = 1.5.dp.toPx()
             val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
-            val radius = 4.dp.toPx()
+            val radius = 8.dp.toPx()
             drawRoundRect(
                 color = palette.ink2,
                 style = Stroke(width = strokePx, pathEffect = dash),
@@ -986,11 +1014,10 @@ private fun PlaylistRow(
     val menuItems = playlistMenuItems(playlist, onPlay, onOpen, onRename, onDelete)
     val interactionSource = remember { MutableInteractionSource() }
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         modifier = Modifier
             .fillMaxWidth()
             .pressScale(interactionSource, pressedScale = 0.985f)
-            .height(72.dp)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
@@ -998,22 +1025,28 @@ private fun PlaylistRow(
                 onClick = onPlay,
                 onLongClick = onOpen
             )
-            .padding(start = 16.dp, end = 4.dp)
+            .padding(start = 16.dp, end = 4.dp, top = 7.dp, bottom = 7.dp)
     ) {
         PlaylistThumb(
-            thumbnailUrl = playlist.thumbnailUrl,
+            playlist = playlist,
             palette = palette,
-            modifier = Modifier.size(56.dp)
+            modifier = Modifier
+                .width(152.dp)
+                .height(86.dp)
         )
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
+        Spacer(Modifier.width(14.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 2.dp)
+        ) {
             Text(
                 text = playlist.name,
                 color = palette.ink,
                 fontSize = 16.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.Normal,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             val meta = playlistMetaText(playlist)
@@ -1025,7 +1058,7 @@ private fun PlaylistRow(
                     lineHeight = 17.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
         }
@@ -1059,23 +1092,24 @@ private fun PlaylistGridCard(
             )
     ) {
         PlaylistThumb(
-            thumbnailUrl = playlist.thumbnailUrl,
+            playlist = playlist,
             palette = palette,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
+                .aspectRatio(16f / 9f)
         )
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(top = 2.dp)) {
                 Text(
                     text = playlist.name,
                     color = palette.ink,
                     fontSize = 14.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 val meta = playlistMetaText(playlist)
@@ -1097,30 +1131,86 @@ private fun PlaylistGridCard(
 
 @Composable
 private fun PlaylistThumb(
-    thumbnailUrl: String?,
+    playlist: PlayModePlaylistItem,
     palette: PlayModePalette,
     modifier: Modifier = Modifier
 ) {
+    val hasThumbnail = !playlist.thumbnailUrl.isNullOrBlank()
+    val isLovedPlaylist = !hasThumbnail && (
+        playlist.name.contains("loved", ignoreCase = true) ||
+            playlist.name.contains("liked", ignoreCase = true)
+        )
+    val countDescription = if (playlist.videoCount >= 0) {
+        val bounded = playlist.videoCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        pluralStringResource(Res.plurals.pm_playlist_videos, bounded, bounded)
+    } else {
+        null
+    }
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(palette.ph)
     ) {
-        if (!thumbnailUrl.isNullOrBlank()) {
+        if (hasThumbnail) {
             AsyncImage(
-                model = thumbnailUrl,
+                model = playlist.thumbnailUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+
+        if (isLovedPlaylist) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    PmIcons.ThumbUpFilled,
+                    contentDescription = countDescription,
+                    tint = palette.ink,
+                    modifier = Modifier.size(22.dp)
+                )
+                if (playlist.videoCount >= 0) {
+                    Text(
+                        text = playlist.videoCount.toString(),
+                        color = palette.ink,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
         } else {
-            Icon(
-                UiIcons.PlaylistStack,
-                contentDescription = null,
-                tint = palette.ink2,
-                modifier = Modifier.size(24.dp)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(22.dp)
+                    .background(Color.Black.copy(alpha = if (hasThumbnail) 0.68f else 0.45f))
+            ) {
+                Icon(
+                    PmIcons.PlaylistPlay,
+                    contentDescription = countDescription,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp)
+                )
+                if (playlist.videoCount >= 0) {
+                    Text(
+                        text = playlist.videoCount.toString(),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -1146,18 +1236,12 @@ private fun playlistMenuItems(
 @Composable
 private fun playlistMetaText(playlist: PlayModePlaylistItem): String {
     val label = stringResource(Res.string.pm_playlist_label)
-    val count = if (playlist.videoCount >= 0) {
-        val bounded = playlist.videoCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        pluralStringResource(Res.plurals.pm_playlist_videos, bounded, bounded)
-    } else {
-        null
-    }
     val duration = if (playlist.totalDurationSeconds > 0) {
         totalDurationText(playlist.totalDurationSeconds)
     } else {
         null
     }
-    return listOfNotNull(label, count, duration).joinToString(" • ")
+    return listOfNotNull(label, duration).joinToString(" • ")
 }
 
 @Composable
@@ -1404,17 +1488,21 @@ private fun songMetaText(
 @Composable
 private fun PlaylistRowSkeleton() {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp, vertical = 7.dp)
     ) {
-        Skeleton(Modifier.size(56.dp), RoundedCornerShape(4.dp))
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Skeleton(Modifier.fillMaxWidth(0.55f).height(14.dp))
-            Skeleton(Modifier.fillMaxWidth(0.38f).height(11.dp))
+        Skeleton(Modifier.width(152.dp).height(86.dp), RoundedCornerShape(8.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Skeleton(Modifier.fillMaxWidth(0.62f).height(15.dp))
+            Skeleton(Modifier.fillMaxWidth(0.36f).height(12.dp))
         }
     }
 }
@@ -1478,6 +1566,9 @@ private object PmIcons {
             "M21 15l-4 4-4-4M17 19V5"
         )
     }
+    val ChevronDown by lazy {
+        stroke("M6 9l6 6 6-6", width = 1.6f)
+    }
     val Grid by lazy {
         stroke(
             "M4 4h6v6H4z",
@@ -1489,8 +1580,22 @@ private object PmIcons {
     val List by lazy {
         stroke("M4 6h16M4 12h16M4 18h16")
     }
+    val PlaylistPlay by lazy {
+        fill(
+            "M3 6h14v1.8H3z",
+            "M3 10.5h14v1.8H3z",
+            "M3 15h9v1.8H3z",
+            "M14.5 13.5v6.5l5.8-3.25z"
+        )
+    }
+    val ThumbUpFilled by lazy {
+        fill(
+            "M3 10.5h3.5V20H3z",
+            "M8 20h9.2a2 2 0 0 0 2-1.8l1.1-6.1a1.8 1.8 0 0 0-1.8-2.1h-5.9l0.9-4.4a1.5 1.5 0 0 0-2.7-1.2L8 10.5V20z"
+        )
+    }
 
-    private fun stroke(vararg paths: String): ImageVector {
+    private fun stroke(vararg paths: String, width: Float = 1.9f): ImageVector {
         val builder = ImageVector.Builder(
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
@@ -1502,9 +1607,25 @@ private object PmIcons {
                 pathData = PathParser().parsePathString(path).toNodes(),
                 fill = null,
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
+                strokeLineWidth = width,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round
+            )
+        }
+        return builder.build()
+    }
+
+    private fun fill(vararg paths: String): ImageVector {
+        val builder = ImageVector.Builder(
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        )
+        paths.forEach { path ->
+            builder.addPath(
+                pathData = PathParser().parsePathString(path).toNodes(),
+                fill = SolidColor(Color.Black)
             )
         }
         return builder.build()

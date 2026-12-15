@@ -24,10 +24,18 @@ internal object PageIcons {
     val Fullscreen by lazy { stroke("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5") }
     val FullscreenExit by lazy { stroke("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5") }
     val ThumbUp by lazy {
-        stroke("M7 10v10H4V10z", "M7 10l4-7c1.5 0 2.6 1.2 2.2 2.7L12.6 9H19a2 2 0 0 1 2 2.3l-1.2 6.9a2 2 0 0 1-2 1.8H7")
+        stroke(
+            "M3 10.5h3.5V20H3z",
+            "M6.5 10.5L10.8 4.4a1.5 1.5 0 0 1 2.7 1.2L12.6 10h5.9a1.8 1.8 0 0 1 1.8 2.1l-1.1 6.1a2 2 0 0 1-2 1.8H6.5",
+            width = 1.5f
+        )
     }
     val ThumbDown by lazy {
-        stroke("M17 14V4h3v10z", "M17 14l-4 7c-1.5 0-2.6-1.2-2.2-2.7L11.4 15H5a2 2 0 0 1-2-2.3l1.2-6.9a2 2 0 0 1 2-1.8H17")
+        stroke(
+            "M21 13.5h-3.5V4H21z",
+            "M17.5 13.5L13.2 19.6a1.5 1.5 0 0 1-2.7-1.2L11.4 14H5.5a1.8 1.8 0 0 1-1.8-2.1l1.1-6.1a2 2 0 0 1 2-1.8H17.5",
+            width = 1.5f
+        )
     }
     val ThumbUpFilled by lazy {
         fill("M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z")
@@ -35,7 +43,12 @@ internal object PageIcons {
     val ThumbDownFilled by lazy {
         fill("M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z")
     }
-    val Share by lazy { stroke("M14 4l6 6-6 6", "M20 10h-7a8 8 0 0 0-8 8v1") }
+    val Share by lazy {
+        fill(
+            "M15 5.63L20.66 12L15 18.37V14h-1c-3.96 0-7.14 1-9.75 3.09c1.84-4.07 5.11-6.4 9.89-7.1l0.86-0.13V5.63z" +
+                "M14 3v6C6.22 10.13 3.11 15.33 2 21c2.78-3.97 6.44-6 12-6v6l8-9l-8-9z"
+        )
+    }
     val Headphones by lazy {
         stroke(
             "M4 15v-3a8 8 0 0 1 16 0v3",
@@ -45,9 +58,10 @@ internal object PageIcons {
     }
     val Download by lazy {
         stroke(
-            "M12 4.5v10",
-            "M8.25 11l3.75 3.75L15.75 11",
-            "M5 15.5V17a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 17v-1.5"
+            "M12 4v11.5",
+            "M7.5 11.5L12 16l4.5-4.5",
+            "M5 19.5h14",
+            width = 1.5f
         )
     }
     val Music by lazy {
@@ -65,10 +79,25 @@ internal object PageIcons {
             "M18.5 10.2a1.8 1.8 0 1 1 0 3.6a1.8 1.8 0 1 1 0-3.6z"
         )
     }
-    val Bell by lazy { stroke("M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z", "M10 20.5a2 2 0 0 0 4 0") }
-    val BellOff by lazy {
-        stroke("M8.5 5.6A6 6 0 0 1 18 11v4", "M6 9.5V16l-1.5 2H17", "M10 20.5a2 2 0 0 0 4 0", "M3 3l18 18")
+    val Bell by lazy {
+        stroke(
+            "M12 3v1.2",
+            "M6 16v-5a6 6 0 0 1 12 0v5l1.8 2H4.2L6 16z",
+            "M10 20a2 2 0 0 0 4 0",
+            width = 1.5f
+        )
     }
+    val BellOff by lazy {
+        stroke(
+            "M12 3v1.2",
+            "M9.2 4.7A6 6 0 0 1 18 11v4.2",
+            "M6.2 9.4V16l-2 2h12.8",
+            "M10 20a2 2 0 0 0 4 0",
+            "M3.5 3.5l17 17",
+            width = 1.5f
+        )
+    }
+    val CommentsChevron by lazy { stroke("M6 9l6 6 6-6", width = 1.5f) }
     val Close by lazy { stroke("M6 6l12 12M18 6L6 18", width = 2f) }
     val Captions by lazy {
         stroke(

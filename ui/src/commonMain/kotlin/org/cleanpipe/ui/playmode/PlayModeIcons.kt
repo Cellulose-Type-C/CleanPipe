@@ -72,6 +72,16 @@ internal object PlayModeIcons {
             "M17 12H21V20H17Z"
         )
     }
+    val Radio by lazy {
+        stroke(
+            "M12 12m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0",
+            "M8.5 8.5a5 5 0 0 0 0 7",
+            "M15.5 8.5a5 5 0 0 1 0 7",
+            "M5.5 5.5a9.2 9.2 0 0 0 0 13",
+            "M18.5 5.5a9.2 9.2 0 0 1 0 13",
+            width = 1.75f
+        )
+    }
 
     private fun stroke(vararg paths: String, width: Float = 2f): ImageVector =
         build(paths) { data ->

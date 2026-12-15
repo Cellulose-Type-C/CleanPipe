@@ -168,6 +168,9 @@ object Media3Playback {
         }
     }
 
+    fun replaceUpcoming(requests: List<VideoRequest>, queueTitle: String? = null): Boolean =
+        VideoPagePlayback.replaceUpcoming(requests, queueTitle)
+
     fun isAudioActive(): Boolean {
         val snapshot = VideoPagePlayback.snapshot.value
         return snapshot.audioMode && snapshot.items.isNotEmpty()

@@ -39,6 +39,9 @@ internal object SharedPlayback {
     fun enqueue(requests: List<VideoRequest>, next: Boolean = false): Boolean =
         PlaybackEngine.enqueueShared(requests, next)
 
+    fun replaceUpcoming(requests: List<VideoRequest>, queueTitle: String? = null): Boolean =
+        PlaybackEngine.replaceUpcomingShared(requests, queueTitle)
+
     fun playQueue(
         context: Context,
         requests: List<VideoRequest>,

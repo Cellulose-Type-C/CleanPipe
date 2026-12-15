@@ -27,4 +27,20 @@ interface PlayModeActions {
     fun setPlaybackSpeed(speed: Float)
     fun openOutput()
     fun playAsOverlay()
+    fun startSongRadio() {}
+    fun startArtistRadio() {}
+    fun stopRadio() {}
+    fun startSuggestionRadio(suggestion: PlayModeSuggestion) {}
+    fun openSongRadioPage() {}
+    fun openArtistRadioPage() {}
+    fun closeRadioPage() {}
+    fun playRadioStation() {}
+    fun shuffleRadioStation() {}
+    fun playRadioTrack(index: Int) {}
+    fun refreshRadioStation() {}
+    fun loadMoreRadioTracks() {}
+    fun enqueueRadioTrack(track: PlayModeRadioTrack) {}
+    fun openTrackRadioPage(track: PlayModeRadioTrack, artistMode: Boolean) {}
+    fun shareRadioTrack(track: PlayModeRadioTrack) {}
+    fun saveRadioStationAsPlaylist() {}
 }

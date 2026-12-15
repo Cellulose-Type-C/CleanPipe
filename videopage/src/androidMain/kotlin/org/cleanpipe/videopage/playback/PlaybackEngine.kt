@@ -1240,6 +1240,32 @@ actual object PlaybackEngine {
         return true
     }
 
+    /**
+     * Replaces all upcoming tracks after the currently playing item while keeping the current
+     * stream playing uninterrupted, optionally updating the queue title (used by Play Mode Radio).
+     */
+    fun replaceUpcomingShared(requests: List<VideoRequest>, queueTitle: String? = null): Boolean {
+        if (!audioMode || queueSource.isEmpty()) return false
+        val visible = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
+        val currentUrl = _nowPlaying.value?.request?.url
+            ?: visible.getOrNull(pendingIndex)?.url
+            ?: queueSource.getOrNull(pendingIndex)?.url
+        val currentVisibleIndex = visible.indexOfFirst { it.url == currentUrl }.takeIf { it >= 0 } ?: 0
+        val kept = visible.take(currentVisibleIndex + 1)
+        val keptUrls = kept.mapTo(HashSet()) { it.url }
+        val additions = requests.filter { keptUrls.add(it.url) }
+        val updated = kept + additions
+        sharedShuffle = false
+        queueSource = updated
+        queue = updated
+        pendingIndex = currentVisibleIndex
+        if (queueTitle != null) {
+            sharedQueueTitle = queueTitle
+        }
+        publishSnapshot()
+        return true
+    }
+
     actual fun removeAt(index: Int) {
         if (sharedQueueActive) {
             val visible = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource

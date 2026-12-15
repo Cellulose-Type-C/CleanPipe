@@ -77,6 +77,33 @@
     <string name="ui_added_to_loved">Added to Loved videos</string>
     <string name="ui_removed_from_loved">Removed from Loved videos</string>
     <string name="ui_loved_update_failed">Could not update Loved videos</string>
+    <string name="ui_radio">Radio</string>
+    <string name="ui_start_radio">Start Radio</string>
+    <string name="ui_go_to_song_radio">Go to song radio</string>
+    <string name="ui_go_to_artist_radio">Go to artist radio</string>
+    <string name="ui_switch_to_artist_radio">Switch to artist radio</string>
+    <string name="ui_switch_to_song_radio">Switch to song radio</string>
+    <string name="ui_refresh_radio">Refresh station mix</string>
+    <string name="ui_stop_radio">Turn off radio</string>
+    <string name="ui_playing_from_radio">Playing from radio</string>
+    <string name="ui_starting_radio">Starting radio…</string>
+    <string name="ui_radio_started">Started %1$s</string>
+    <string name="ui_radio_failed">Could not start radio for this track</string>
+    <string name="ui_radio_stopped">Radio turned off</string>
+    <string name="ui_radio_endless_hint">Endless Radio · Adds similar tracks automatically</string>
+    <string name="ui_radio_sheet_subtitle">Endless mix tuned to what you\'re listening to.</string>
+    <string name="ui_song_radio">Song Radio</string>
+    <string name="ui_artist_radio">Artist Radio</string>
+    <string name="ui_radio_made_from">Based on %1$s</string>
+    <string name="ui_radio_endless_tag">Endless</string>
+    <string name="ui_radio_save_playlist">Save station as playlist</string>
+    <string name="ui_radio_saved_playlist">Saved station to Playlists</string>
+    <string name="ui_radio_load_more">Load more tracks</string>
+    <string name="ui_radio_loading_station">Tuning your station…</string>
+    <string name="ui_radio_empty">No radio tracks available for this song yet.</string>
+    <string name="ui_radio_play_now">Play now</string>
+    <string name="ui_radio_title_col">Title</string>
+    <string name="ui_radio_open_page">Open radio page</string>
 
     <!-- The video menu -->
     <string name="ui_play_in_play_mode">Play in Play Mode</string>

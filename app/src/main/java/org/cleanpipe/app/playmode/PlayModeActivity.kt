@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.view.WindowCompat
@@ -46,10 +47,12 @@ import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.external_communication.ShareUtils
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.util.play
+import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.ui.R as UiR
 import org.cleanpipe.ui.playmode.PlayModeActions
 import org.cleanpipe.ui.playmode.PlayModeLyricsStatus
 import org.cleanpipe.ui.playmode.PlayModePlaylist
+import org.cleanpipe.ui.playmode.PlayModeRadioTrack
 import org.cleanpipe.ui.playmode.PlayModeSuggestion
 import org.cleanpipe.ui.playmode.PlayModeUiModel
 import org.cleanpipe.ui.playmode.PlayModeView
@@ -78,6 +81,7 @@ class PlayModeActivity : AppCompatActivity() {
         }
 
         override fun closeAndStop() {
+            PlayModeRadioEngine.stop()
             VideoPagePlayback.release()
             Media3Playback.clearSession(this@PlayModeActivity)
             PlayModeSessionStore.clear(this@PlayModeActivity)
@@ -208,6 +212,223 @@ class PlayModeActivity : AppCompatActivity() {
         override fun playAsOverlay() {
             playCurrentAsOverlay()
         }
+
+        override fun startSongRadio() {
+            launchRadio(PlayModeRadioEngine.Mode.SONG)
+        }
+
+        override fun startArtistRadio() {
+            launchRadio(PlayModeRadioEngine.Mode.ARTIST)
+        }
+
+        override fun stopRadio() {
+            PlayModeRadioEngine.stop()
+            Toast.makeText(this@PlayModeActivity, UiR.string.ui_radio_stopped, Toast.LENGTH_SHORT).show()
+        }
+
+        override fun startSuggestionRadio(suggestion: PlayModeSuggestion) {
+            val request = VideoRequest(
+                serviceId = suggestion.serviceId,
+                url = suggestion.url,
+                title = suggestion.title,
+                uploaderName = suggestion.uploader,
+                uploaderUrl = suggestion.uploaderUrl,
+                thumbnailUrl = suggestion.thumbnailUrl,
+                durationSeconds = suggestion.durationSeconds
+            )
+            PlayModeRadioEngine.startFromTrack(
+                context = this@PlayModeActivity,
+                seed = request,
+                mode = PlayModeRadioEngine.Mode.SONG
+            ) { started, stationName ->
+                if (destroyed) return@startFromTrack
+                val message = if (started) {
+                    getString(UiR.string.ui_radio_started, stationName)
+                } else {
+                    getString(UiR.string.ui_radio_failed)
+                }
+                Toast.makeText(this@PlayModeActivity, message, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        override fun openSongRadioPage() {
+            openRadioPage(PlayModeRadioEngine.Mode.SONG)
+        }
+
+        override fun openArtistRadioPage() {
+            openRadioPage(PlayModeRadioEngine.Mode.ARTIST)
+        }
+
+        override fun closeRadioPage() {
+            model.radioPageOpen = false
+        }
+
+        override fun playRadioStation() {
+            val stationPlaying = model.radioActive &&
+                model.radioTracks.any { it.url == model.trackUrl }
+            if (stationPlaying) {
+                Media3Playback.togglePlayPause()
+                return
+            }
+            if (PlayModeRadioEngine.playStation(this@PlayModeActivity, startIndex = 0, shuffle = false)) {
+                val name = model.radioStationName.ifBlank { getString(UiR.string.ui_radio) }
+                Toast.makeText(
+                    this@PlayModeActivity,
+                    getString(UiR.string.ui_radio_started, name),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+        override fun shuffleRadioStation() {
+            PlayModeRadioEngine.playStation(this@PlayModeActivity, startIndex = 0, shuffle = true)
+        }
+
+        override fun playRadioTrack(index: Int) {
+            PlayModeRadioEngine.playStation(this@PlayModeActivity, startIndex = index, shuffle = false)
+        }
+
+        override fun refreshRadioStation() {
+            PlayModeRadioEngine.refreshStation { started, _ ->
+                if (!destroyed && !started) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_radio_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
+        override fun loadMoreRadioTracks() {
+            PlayModeRadioEngine.loadMoreTracks()
+        }
+
+        override fun enqueueRadioTrack(track: PlayModeRadioTrack) {
+            val request = VideoRequest(
+                serviceId = track.serviceId,
+                url = track.url,
+                title = track.title,
+                uploaderName = track.uploader,
+                uploaderUrl = track.uploaderUrl,
+                thumbnailUrl = track.thumbnailUrl,
+                durationSeconds = track.durationSeconds
+            )
+            val added = Media3Playback.enqueue(listOf(request), next = false)
+            Toast.makeText(
+                this@PlayModeActivity,
+                if (added) UiR.string.ui_added_to_queue else UiR.string.ui_queue_add_failed,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        override fun openTrackRadioPage(track: PlayModeRadioTrack, artistMode: Boolean) {
+            model.radioPageOpen = true
+            val seed = VideoRequest(
+                serviceId = track.serviceId,
+                url = track.url,
+                title = track.title,
+                uploaderName = track.uploader,
+                uploaderUrl = track.uploaderUrl,
+                thumbnailUrl = track.thumbnailUrl,
+                durationSeconds = track.durationSeconds
+            )
+            val mode = if (artistMode) PlayModeRadioEngine.Mode.ARTIST else PlayModeRadioEngine.Mode.SONG
+            PlayModeRadioEngine.openStationFromTrack(seed = seed, mode = mode) { started, _ ->
+                if (!destroyed && !started) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_radio_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
+        override fun shareRadioTrack(track: PlayModeRadioTrack) {
+            ShareUtils.shareText(
+                this@PlayModeActivity,
+                track.title,
+                track.url,
+                track.thumbnailUrl
+            )
+        }
+
+        override fun saveRadioStationAsPlaylist() {
+            saveCurrentRadioStation()
+        }
+    }
+
+    private fun openRadioPage(mode: PlayModeRadioEngine.Mode) {
+        model.radioPageOpen = true
+        PlayModeRadioEngine.openStationFromCurrent(
+            mode = mode,
+            applyToPlayback = false,
+            forceRefresh = false
+        ) { started, _ ->
+            if (!destroyed && !started) {
+                Toast.makeText(this, UiR.string.ui_radio_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun saveCurrentRadioStation() {
+        val tracks = PlayModeRadioEngine.state.value.tracks
+        if (tracks.isEmpty()) return
+        val playlistName = PlayModeRadioEngine.state.value.stationName
+            .ifBlank { getString(UiR.string.ui_radio) }
+        val entities = tracks.map { track ->
+            StreamEntity(
+                serviceId = track.serviceId,
+                url = track.url,
+                title = track.title.orEmpty().ifBlank { track.url },
+                streamType = StreamType.VIDEO_STREAM,
+                duration = track.durationSeconds.coerceAtLeast(0L),
+                uploader = track.uploaderName.orEmpty(),
+                uploaderUrl = track.uploaderUrl,
+                thumbnailUrl = track.thumbnailUrl
+            )
+        }
+        val manager = LocalPlaylistManager(NewPipeDatabase.getInstance(this))
+        playlistWriteJob?.cancel()
+        playlistWriteJob = lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    manager.createPlaylist(playlistName, entities)
+                }
+                PlayModeRadioEngine.markSavedPlaylist()
+                if (!destroyed) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_radio_saved_playlist,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.e(TAG, "Could not save Radio station as playlist", error)
+                if (!destroyed) {
+                    Toast.makeText(
+                        this@PlayModeActivity,
+                        UiR.string.ui_playlist_create_failed,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun launchRadio(mode: PlayModeRadioEngine.Mode) {
+        PlayModeRadioEngine.startFromCurrent(mode = mode) { started, stationName ->
+            if (destroyed) return@startFromCurrent
+            val message = if (started) {
+                getString(UiR.string.ui_radio_started, stationName)
+            } else {
+                getString(UiR.string.ui_radio_failed)
+            }
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -219,6 +440,15 @@ class PlayModeActivity : AppCompatActivity() {
         viewModel = vm
         model = vm.model
         setContentView(PlayModeView.create(this, model, actions))
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (model.radioPageOpen) {
+                    model.radioPageOpen = false
+                } else {
+                    finish()
+                }
+            }
+        })
         vm.start()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

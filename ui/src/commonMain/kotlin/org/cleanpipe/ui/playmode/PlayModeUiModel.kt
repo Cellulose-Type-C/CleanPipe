@@ -68,6 +68,17 @@ sealed interface PlayModePlaylist {
     ) : PlayModePlaylist
 }
 
+/** One track shown inside the dedicated mobile Radio Page. */
+data class PlayModeRadioTrack(
+    val serviceId: Int,
+    val url: String,
+    val title: String,
+    val uploader: String,
+    val uploaderUrl: String?,
+    val thumbnailUrl: String?,
+    val durationSeconds: Long
+)
+
 /**
  * The Play mode screen's state. The player writes to it from the app module, Compose reads it.
  * Every property is snapshot state, so a change on the main thread recomposes only the affected
@@ -100,6 +111,17 @@ class PlayModeUiModel {
     var playlistsLoading by mutableStateOf(false)
     var lyricsStatus by mutableStateOf(PlayModeLyricsStatus.IDLE)
     var lyrics by mutableStateOf<List<PlayModeLyricLine>>(emptyList())
+    var radioPageOpen by mutableStateOf(false)
+    var radioActive by mutableStateOf(false)
+    var radioLoading by mutableStateOf(false)
+    var radioLoadingMore by mutableStateOf(false)
+    var radioIsArtist by mutableStateOf(false)
+    var radioStationName by mutableStateOf("")
+    var radioSeedTitle by mutableStateOf("")
+    var radioSeedUploader by mutableStateOf("")
+    var radioCoverUrl by mutableStateOf<String?>(null)
+    var radioTracks by mutableStateOf<List<PlayModeRadioTrack>>(emptyList())
+    var radioSavedPlaylist by mutableStateOf(false)
 
     val nextQueueItem: PlayModeQueueItem?
         get() = queue.getOrNull(queueIndex + 1)

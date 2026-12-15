@@ -22,6 +22,7 @@ import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.ui.playmode.PlayModeChannel
 import org.cleanpipe.ui.playmode.PlayModeQueueItem
+import org.cleanpipe.ui.playmode.PlayModeRadioTrack
 import org.cleanpipe.ui.playmode.PlayModeRepeat
 import org.cleanpipe.ui.playmode.PlayModeSuggestion
 import org.cleanpipe.ui.playmode.PlayModeUiModel
@@ -50,6 +51,31 @@ class PlayModeViewModel(application: Application) : AndroidViewModel(application
         if (started) return
         started = true
         Media3Playback.startObserving()
+        PlayModeRadioEngine.ensureObserving()
+        viewModelScope.launch {
+            PlayModeRadioEngine.state.collect { radio ->
+                model.radioActive = radio.active
+                model.radioLoading = radio.loading
+                model.radioLoadingMore = radio.loadingMore
+                model.radioIsArtist = radio.mode == PlayModeRadioEngine.Mode.ARTIST
+                model.radioStationName = radio.stationName
+                model.radioSeedTitle = radio.seedTitle
+                model.radioSeedUploader = radio.seedUploader
+                model.radioCoverUrl = radio.coverUrl
+                model.radioSavedPlaylist = radio.savedPlaylist
+                model.radioTracks = radio.tracks.map { track ->
+                    PlayModeRadioTrack(
+                        serviceId = track.serviceId,
+                        url = track.url,
+                        title = track.title.orEmpty(),
+                        uploader = track.uploaderName.orEmpty(),
+                        uploaderUrl = track.uploaderUrl,
+                        thumbnailUrl = track.thumbnailUrl,
+                        durationSeconds = track.durationSeconds
+                    )
+                }
+            }
+        }
         viewModelScope.launch {
             VideoPagePlayback.snapshot.collect { snapshot ->
                 if (!restored) {

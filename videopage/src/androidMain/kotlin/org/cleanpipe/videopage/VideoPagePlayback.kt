@@ -61,6 +61,10 @@ object VideoPagePlayback {
     @JvmStatic
     fun enqueueNext(requests: List<VideoRequest>): Boolean = SharedPlayback.enqueue(requests, true)
 
+    @JvmStatic
+    fun replaceUpcoming(requests: List<VideoRequest>, queueTitle: String? = null): Boolean =
+        SharedPlayback.replaceUpcoming(requests, queueTitle)
+
     fun playQueue(
         context: Context,
         requests: List<VideoRequest>,

@@ -134,7 +134,9 @@ import org.cleanpipe.ui.resources.ui_create_playlist
 import org.cleanpipe.ui.resources.ui_empty_play_mode
 import org.cleanpipe.ui.resources.ui_exit_play_mode
 import org.cleanpipe.ui.resources.ui_go_to_artist
+import org.cleanpipe.ui.resources.ui_go_to_artist_radio
 import org.cleanpipe.ui.resources.ui_go_to_queue
+import org.cleanpipe.ui.resources.ui_go_to_song_radio
 import org.cleanpipe.ui.resources.ui_lyrics
 import org.cleanpipe.ui.resources.ui_lyrics_error
 import org.cleanpipe.ui.resources.ui_lyrics_idle
@@ -157,10 +159,15 @@ import org.cleanpipe.ui.resources.ui_playback_position
 import org.cleanpipe.ui.resources.ui_play_as_video
 import org.cleanpipe.ui.resources.ui_playback_speed
 import org.cleanpipe.ui.resources.ui_playing_from_queue
+import org.cleanpipe.ui.resources.ui_playing_from_radio
 import org.cleanpipe.ui.resources.ui_playlist_name
 import org.cleanpipe.ui.resources.ui_previous
 import org.cleanpipe.ui.resources.ui_queue
 import org.cleanpipe.ui.resources.ui_queue_empty
+import org.cleanpipe.ui.resources.ui_radio
+import org.cleanpipe.ui.resources.ui_radio_endless_hint
+import org.cleanpipe.ui.resources.ui_radio_sheet_subtitle
+import org.cleanpipe.ui.resources.ui_refresh_radio
 import org.cleanpipe.ui.resources.ui_related_to_current_track
 import org.cleanpipe.ui.resources.ui_remove_from_loved
 import org.cleanpipe.ui.resources.ui_remove_from_queue
@@ -172,7 +179,12 @@ import org.cleanpipe.ui.resources.ui_save_to_playlist
 import org.cleanpipe.ui.resources.ui_settings
 import org.cleanpipe.ui.resources.ui_share
 import org.cleanpipe.ui.resources.ui_shuffle
+import org.cleanpipe.ui.resources.ui_start_radio
+import org.cleanpipe.ui.resources.ui_starting_radio
+import org.cleanpipe.ui.resources.ui_stop_radio
 import org.cleanpipe.ui.resources.ui_subscribers
+import org.cleanpipe.ui.resources.ui_switch_to_artist_radio
+import org.cleanpipe.ui.resources.ui_switch_to_song_radio
 import org.cleanpipe.ui.resources.ui_tracks
 import org.cleanpipe.ui.resources.ui_up_next
 import org.cleanpipe.ui.resources.ui_video_details
@@ -206,7 +218,7 @@ private val Divider = BorderHairline
 
 private val SpeedOptions = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
 
-private enum class Sheet { NONE, OPTIONS, SPEED, QUEUE, PLAYLISTS, LYRICS }
+private enum class Sheet { NONE, OPTIONS, SPEED, QUEUE, PLAYLISTS, LYRICS, RADIO }
 private enum class PlaylistMode { OPEN, SAVE }
 
 /**
@@ -270,6 +282,7 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
                     onOptions = { sheet = Sheet.OPTIONS },
                     onQueue = { sheet = Sheet.QUEUE },
                     onLyrics = { sheet = Sheet.LYRICS },
+                    onRadio = actions::openSongRadioPage,
                     onOpenPlaylist = { openPlaylists(PlaylistMode.OPEN) },
                     onSave = { openPlaylists(PlaylistMode.SAVE) }
                 )
@@ -281,10 +294,23 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
                     onOptions = { sheet = Sheet.OPTIONS },
                     onQueue = { sheet = Sheet.QUEUE },
                     onLyrics = { sheet = Sheet.LYRICS },
+                    onRadio = actions::openSongRadioPage,
                     onOpenPlaylist = { openPlaylists(PlaylistMode.OPEN) },
                     onSave = { openPlaylists(PlaylistMode.SAVE) }
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = model.radioPageOpen,
+            enter = slideInVertically(animationSpec = tween(260)) { it / 5 } + fadeIn(tween(220)),
+            exit = slideOutVertically(animationSpec = tween(220)) { it / 5 } + fadeOut(tween(180))
+        ) {
+            PlayModeRadioPage(
+                model = model,
+                actions = actions,
+                accent = effectiveAccent
+            )
         }
     }
 
@@ -301,7 +327,11 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
             },
             onSave = { openPlaylists(PlaylistMode.SAVE) },
             onOpenPlaylist = { openPlaylists(PlaylistMode.OPEN) },
-            onQueue = { sheet = Sheet.QUEUE }
+            onQueue = { sheet = Sheet.QUEUE },
+            onRadio = {
+                sheet = Sheet.NONE
+                actions.openSongRadioPage()
+            }
         )
         Sheet.SPEED -> SpeedSheet(
             model = model,
@@ -327,6 +357,12 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
             }
         )
         Sheet.LYRICS -> LyricsSheet(
+            model = model,
+            actions = actions,
+            accent = effectiveAccent,
+            onDismiss = { sheet = Sheet.NONE }
+        )
+        Sheet.RADIO -> RadioSheet(
             model = model,
             actions = actions,
             accent = effectiveAccent,
@@ -383,6 +419,7 @@ private fun Portrait(
     onOptions: () -> Unit,
     onQueue: () -> Unit,
     onLyrics: () -> Unit,
+    onRadio: () -> Unit,
     onOpenPlaylist: () -> Unit,
     onSave: () -> Unit
 ) {
@@ -410,7 +447,7 @@ private fun Portrait(
                     TrackMetadata(model, onSave, horizontalPadding = 20.dp)
                     Seek(model, accent = accent, onSeek = actions::seekTo, horizontalPadding = 20.dp, topPadding = 12.dp)
                     Controls(model, actions, accent, horizontalPadding = 20.dp)
-                    PlayerFooter(actions, onQueue, onLyrics)
+                    PlayerFooter(model, actions, accent, onQueue, onLyrics, onRadio)
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Empty(onOpenPlaylist, Modifier.fillMaxWidth())
@@ -539,6 +576,7 @@ private fun Landscape(
     onOptions: () -> Unit,
     onQueue: () -> Unit,
     onLyrics: () -> Unit,
+    onRadio: () -> Unit,
     onOpenPlaylist: () -> Unit,
     onSave: () -> Unit
 ) {
@@ -584,7 +622,7 @@ private fun Landscape(
                             Controls(model, actions, accent, horizontalPadding = 0.dp)
                         }
                     }
-                    PlayerFooter(actions, onQueue, onLyrics)
+                    PlayerFooter(model, actions, accent, onQueue, onLyrics, onRadio)
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Empty(onOpenPlaylist, Modifier.fillMaxWidth())
@@ -624,23 +662,43 @@ private fun Header(
                 Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    if (model.queueTitle.isBlank()) {
-                        stringResource(Res.string.ui_now_playing)
-                    } else {
-                        stringResource(Res.string.ui_playing_from_queue)
-                    },
-                    color = TextPrimary.copy(alpha = 0.68f),
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
-                    letterSpacing = 0.6.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-                if (model.queueTitle.isNotBlank()) {
+                val headerLabel = when {
+                    model.radioLoading -> stringResource(Res.string.ui_starting_radio)
+                    model.radioActive -> stringResource(Res.string.ui_playing_from_radio)
+                    model.queueTitle.isBlank() -> stringResource(Res.string.ui_now_playing)
+                    else -> stringResource(Res.string.ui_playing_from_queue)
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (model.radioActive || model.radioLoading) {
+                        Icon(
+                            PlayModeIcons.Radio,
+                            contentDescription = null,
+                            tint = TextPrimary.copy(alpha = 0.85f),
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                     Text(
-                        model.queueTitle,
+                        headerLabel,
+                        color = TextPrimary.copy(alpha = if (model.radioActive) 0.82f else 0.68f),
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                val headerTitle = if (model.radioActive && model.radioStationName.isNotBlank()) {
+                    model.radioStationName
+                } else {
+                    model.queueTitle
+                }
+                if (headerTitle.isNotBlank()) {
+                    Text(
+                        headerTitle,
                         color = TextPrimary,
                         fontSize = 13.sp,
                         lineHeight = 16.sp,
@@ -1116,11 +1174,17 @@ private fun IconAction(
 
 @Composable
 private fun PlayerFooter(
+    model: PlayModeUiModel,
     actions: PlayModeActions,
+    accent: Color,
     onQueue: () -> Unit,
-    onLyrics: () -> Unit
+    onLyrics: () -> Unit,
+    onRadio: () -> Unit
 ) {
     val lyricsInteraction = remember { MutableInteractionSource() }
+    val radioInteraction = remember { MutableInteractionSource() }
+    val radioActive = model.radioActive
+    val radioLoading = model.radioLoading
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider(
             color = BorderHairline,
@@ -1155,14 +1219,58 @@ private fun PlayerFooter(
                         onClickLabel = stringResource(Res.string.ui_lyrics),
                         onClick = onLyrics
                     )
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .padding(horizontal = 11.dp, vertical = 5.dp)
             ) {
                 Text(
                     stringResource(Res.string.ui_lyrics).uppercase(),
                     color = TextPrimary.copy(alpha = 0.85f),
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.9.sp
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier
+                    .pressScale(radioInteraction, pressedScale = 0.94f)
+                    .clip(CircleShape)
+                    .background(if (radioActive) accent.copy(alpha = 0.16f) else Color.Transparent)
+                    .border(
+                        0.75.dp,
+                        if (radioActive) accent.copy(alpha = 0.75f) else BorderSubtle,
+                        CircleShape
+                    )
+                    .clickable(
+                        interactionSource = radioInteraction,
+                        indication = LocalIndication.current,
+                        enabled = !radioLoading,
+                        onClickLabel = stringResource(Res.string.ui_radio),
+                        onClick = onRadio
+                    )
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                if (radioLoading) {
+                    CircularProgressIndicator(
+                        color = accent,
+                        strokeWidth = 1.6.dp,
+                        modifier = Modifier.size(12.dp)
+                    )
+                } else {
+                    Icon(
+                        PlayModeIcons.Radio,
+                        contentDescription = null,
+                        tint = if (radioActive) accent else TextPrimary.copy(alpha = 0.85f),
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                Text(
+                    stringResource(Res.string.ui_radio).uppercase(),
+                    color = if (radioActive) accent else TextPrimary.copy(alpha = 0.85f),
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.9.sp
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -1202,21 +1310,59 @@ private fun DetailsContent(model: PlayModeUiModel, actions: PlayModeActions) {
                     thickness = 0.75.dp,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
                 )
-                Text(
-                    stringResource(Res.string.ui_more_like_this),
-                    color = TextPrimary,
-                    fontSize = 15.5.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-                Text(
-                    stringResource(Res.string.ui_related_to_current_track),
-                    color = Muted,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(Res.string.ui_more_like_this),
+                            color = TextPrimary,
+                            fontSize = 15.5.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            stringResource(Res.string.ui_related_to_current_track),
+                            color = Muted,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    val startRadioInteraction = remember { MutableInteractionSource() }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier
+                            .pressScale(startRadioInteraction, pressedScale = 0.94f)
+                            .clip(CircleShape)
+                            .background(CardSurface)
+                            .border(0.75.dp, BorderSubtle, CircleShape)
+                            .clickable(
+                                interactionSource = startRadioInteraction,
+                                indication = LocalIndication.current,
+                                enabled = !model.radioLoading,
+                                onClickLabel = stringResource(Res.string.ui_start_radio)
+                            ) { actions.openSongRadioPage() }
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            PlayModeIcons.Radio,
+                            contentDescription = null,
+                            tint = TextPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            stringResource(Res.string.ui_start_radio),
+                            color = TextPrimary,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 if (model.suggestionsLoading) {
                     Row(
@@ -1578,7 +1724,8 @@ private fun OptionsSheet(
     onDetails: () -> Unit,
     onSave: () -> Unit,
     onOpenPlaylist: () -> Unit,
-    onQueue: () -> Unit
+    onQueue: () -> Unit,
+    onRadio: () -> Unit
 ) {
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -1684,6 +1831,27 @@ private fun OptionsSheet(
                         onClick = {
                             onDismiss()
                             actions.openChannel()
+                        }
+                    )
+                }
+                OptionRow(
+                    icon = PlayModeIcons.Radio,
+                    label = stringResource(
+                        if (model.radioActive) Res.string.ui_radio else Res.string.ui_go_to_song_radio
+                    ),
+                    value = if (model.radioActive) model.radioStationName.takeIf { it.isNotBlank() } else null,
+                    onClick = {
+                        onDismiss()
+                        actions.openSongRadioPage()
+                    }
+                )
+                if (model.uploader.isNotBlank()) {
+                    OptionRow(
+                        icon = PlayModeIcons.Radio,
+                        label = stringResource(Res.string.ui_go_to_artist_radio),
+                        onClick = {
+                            onDismiss()
+                            actions.openArtistRadioPage()
                         }
                     )
                 }
@@ -2111,23 +2279,61 @@ private fun QueueSheet(
     val removeLabel = stringResource(Res.string.ui_remove_from_queue)
 
     PlayModeSheet(onDismiss) {
-        Text(
-            stringResource(Res.string.ui_queue),
-            color = TextPrimary,
-            fontSize = 18.sp,
-            lineHeight = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-0.3).sp
-        )
-        Spacer(Modifier.height(3.dp))
-        Text(
-            subtitle,
-            color = Muted,
-            fontSize = 12.5.sp,
-            lineHeight = 17.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(Res.string.ui_queue),
+                    color = TextPrimary,
+                    fontSize = 18.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.3).sp
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    subtitle,
+                    color = Muted,
+                    fontSize = 12.5.sp,
+                    lineHeight = 17.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (model.radioActive) {
+                val stopInteraction = remember { MutableInteractionSource() }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier
+                        .pressScale(stopInteraction, pressedScale = 0.94f)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = 0.14f))
+                        .border(0.75.dp, accent.copy(alpha = 0.55f), CircleShape)
+                        .clickable(
+                            interactionSource = stopInteraction,
+                            indication = LocalIndication.current,
+                            onClickLabel = stringResource(Res.string.ui_stop_radio)
+                        ) { actions.stopRadio() }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Icon(
+                        PlayModeIcons.Radio,
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        stringResource(Res.string.ui_stop_radio),
+                        color = accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
         HorizontalDivider(color = BorderHairline, thickness = 0.75.dp, modifier = Modifier.padding(vertical = 10.dp))
         if (model.queue.isEmpty()) {
             Text(
@@ -2253,8 +2459,111 @@ private fun QueueSheet(
                         }
                     }
                 }
+                if (model.radioActive) {
+                    item(key = "radio_footer") {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 14.dp, bottom = 6.dp)
+                        ) {
+                            Icon(
+                                PlayModeIcons.Radio,
+                                contentDescription = null,
+                                tint = Muted,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                stringResource(Res.string.ui_radio_endless_hint),
+                                color = Muted,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp
+                            )
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun RadioSheet(
+    model: PlayModeUiModel,
+    actions: PlayModeActions,
+    accent: Color,
+    onDismiss: () -> Unit
+) {
+    PlayModeSheet(onDismiss) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f))
+                    .border(0.75.dp, accent.copy(alpha = 0.45f), CircleShape)
+            ) {
+                Icon(
+                    PlayModeIcons.Radio,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    model.radioStationName.ifBlank { stringResource(Res.string.ui_radio) },
+                    color = TextPrimary,
+                    fontSize = 17.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(Res.string.ui_radio_sheet_subtitle),
+                    color = Muted,
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp
+                )
+            }
+        }
+        HorizontalDivider(color = BorderHairline, thickness = 0.75.dp, modifier = Modifier.padding(vertical = 12.dp))
+        if (model.uploader.isNotBlank()) {
+            OptionRow(
+                icon = PlayModeIcons.Radio,
+                label = stringResource(
+                    if (model.radioIsArtist) Res.string.ui_switch_to_song_radio else Res.string.ui_switch_to_artist_radio
+                ),
+                onClick = {
+                    onDismiss()
+                    if (model.radioIsArtist) actions.startSongRadio() else actions.startArtistRadio()
+                }
+            )
+        }
+        OptionRow(
+            icon = PlayModeIcons.Replay,
+            label = stringResource(Res.string.ui_refresh_radio),
+            onClick = {
+                onDismiss()
+                if (model.radioIsArtist) actions.startArtistRadio() else actions.startSongRadio()
+            }
+        )
+        OptionRow(
+            icon = UiIcons.Close,
+            label = stringResource(Res.string.ui_stop_radio),
+            onClick = {
+                onDismiss()
+                actions.stopRadio()
+            }
+        )
     }
 }
 

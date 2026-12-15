@@ -41,6 +41,7 @@ interface PlayModeActions {
     fun loadMoreRadioTracks() {}
     fun enqueueRadioTrack(track: PlayModeRadioTrack) {}
     fun openTrackRadioPage(track: PlayModeRadioTrack, artistMode: Boolean) {}
+    fun openTrackArtist(track: PlayModeRadioTrack) {}
     fun shareRadioTrack(track: PlayModeRadioTrack) {}
     fun saveRadioStationAsPlaylist() {}
     fun openJamSheet() {}

@@ -1,5 +1,7 @@
 package org.cleanpipe.ui.playmode
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,11 +12,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,16 +27,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,14 +44,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.resources.Res
+import org.cleanpipe.ui.resources.ui_back
 import org.cleanpipe.ui.resources.ui_jam_allow_guest_control
 import org.cleanpipe.ui.resources.ui_jam_connecting
 import org.cleanpipe.ui.resources.ui_jam_copy_code
@@ -74,66 +81,163 @@ import org.cleanpipe.ui.resources.ui_jam_subtitle
 import org.cleanpipe.ui.resources.ui_jam_you_badge
 import org.cleanpipe.ui.resources.ui_jam_your_name
 import org.cleanpipe.ui.resources.ui_live_jam
+import org.cleanpipe.ui.resources.ui_pause
+import org.cleanpipe.ui.resources.ui_play
 import org.cleanpipe.ui.theme.UiIcons
 import org.jetbrains.compose.resources.stringResource
 
-private val JamSheetBg = Color(0xFF141210)
-private val JamSheetHandle = Color(0xFF5D564F)
-private val JamTextPrimary = Color(0xFFF6F3EE)
-private val JamTextMuted = Color(0xFFA39B92)
-private val JamCardBg = Color(0x12FFFFFF)
-private val JamBorderHairline = Color(0x1FFFFFFF)
-private val JamBorderSubtle = Color(0x33FFFFFF)
-private val JamLiveGreen = Color(0xFF22C55E)
+private val JamBg = Color(0xFF121212)
+private val JamHeroIdle = Color(0xFF282019)
+private val JamHeroLive = Color(0xFF0E3B23)
+private val JamHeroReconnecting = Color(0xFF3A280E)
+private val JamTextPrimary = Color(0xFFFFFFFF)
+private val JamTextMuted = Color(0xFFB3B3B3)
+private val JamCardBg = Color(0x14FFFFFF)
+private val JamBorderHairline = Color(0x22FFFFFF)
+private val JamBorderSubtle = Color(0x36FFFFFF)
+private val JamLiveGreen = Color(0xFF1ED760)
+private val JamReconnectAmber = Color(0xFFF59E0B)
 private val JamErrorBg = Color(0x29EF4444)
 private val JamErrorText = Color(0xFFFCA5A5)
+private val JamMiniBarBg = Color(0xF51F1F1F)
 
 /**
- * Spotify-inspired Play Mode Live Jam modal bottom sheet.
+ * Standalone full-screen Live Jam page hosted in its own Activity (`PlayModeJamActivity`).
  *
- * When idle, lets the user start a new Jam room or join via 6-character code / invite link over
- * their configured Jam server. When connected, displays the live room code, Share Invite & Copy
- * Code actions, real-time participant list, host playback-control permission toggle, and
- * Leave / End controls.
+ * Keeps Live Jam completely out of the Now Playing player screen while providing a dedicated,
+ * mobile-friendly view to start or join a synchronized listening room, copy/share the room invite,
+ * manage guest playback controls, and see everyone listening together.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlayModeJamSheet(
+fun PlayModeJamPage(
     model: PlayModeUiModel,
     actions: PlayModeActions,
-    accent: Color,
-    onDismiss: () -> Unit
+    accent: Color = PlayModeAccent
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = JamSheetBg,
-        contentColor = JamTextPrimary,
-        dragHandle = {
-            Box(
-                Modifier
-                    .padding(top = 10.dp, bottom = 6.dp)
-                    .width(36.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(JamSheetHandle)
-            )
-        }
+    val targetHeroTint = when {
+        model.jamActive && model.jamReconnecting -> JamHeroReconnecting
+        model.jamActive -> JamHeroLive
+        else -> JamHeroIdle
+    }
+    val heroTint by animateColorAsState(
+        targetValue = targetHeroTint,
+        animationSpec = tween(durationMillis = 420),
+        label = "jamHeroTint"
+    )
+    val backdrop = remember(heroTint) {
+        Brush.verticalGradient(
+            0.0f to heroTint,
+            0.34f to JamBg,
+            1.0f to JamBg
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backdrop)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 22.dp)
-        ) {
-            if (model.jamActive) {
-                ActiveJamContent(model = model, actions = actions, accent = accent)
-            } else {
-                SetupJamContent(model = model, actions = actions, accent = accent)
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Standalone page top bar
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+            ) {
+                val backInteraction = remember { MutableInteractionSource() }
+                val backDesc = stringResource(Res.string.ui_back)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .pressScale(backInteraction, pressedScale = 0.9f)
+                        .clip(CircleShape)
+                        .semantics { contentDescription = backDesc }
+                        .clickable(
+                            interactionSource = backInteraction,
+                            indication = LocalIndication.current,
+                            onClickLabel = backDesc,
+                            onClick = actions::closeJamSheet
+                        )
+                ) {
+                    Icon(
+                        UiIcons.Back,
+                        contentDescription = null,
+                        tint = JamTextPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(Res.string.ui_live_jam),
+                    color = JamTextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (model.jamActive) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .padding(end = 10.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.28f))
+                            .border(0.75.dp, JamBorderHairline, CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (model.jamReconnecting) JamReconnectAmber else JamLiveGreen
+                                )
+                        )
+                        Text(
+                            text = model.jamRoomCode,
+                            color = JamTextPrimary,
+                            fontSize = 11.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                }
             }
+
+            // Scrollable main content
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 8.dp, bottom = if (model.hasTrack) 96.dp else 28.dp)
+            ) {
+                if (model.jamActive) {
+                    ActiveJamContent(model = model, actions = actions, accent = accent)
+                } else {
+                    SetupJamContent(model = model, actions = actions, accent = accent)
+                }
+            }
+        }
+
+        // Persistent bottom mini-player bar returning to Play Mode
+        if (model.hasTrack) {
+            JamMiniNowPlayingBar(
+                model = model,
+                onOpenPlayer = actions::close,
+                onPlayPause = actions::playPause,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
+            )
         }
     }
 }
@@ -170,46 +274,43 @@ private fun SetupJamContent(
         }
     }
 
-    // Header
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
+    // Hero block
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 18.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(40.dp)
+                .size(52.dp)
                 .clip(CircleShape)
-                .background(accent.copy(alpha = 0.14f))
-                .border(0.75.dp, accent.copy(alpha = 0.45f), CircleShape)
+                .background(JamLiveGreen.copy(alpha = 0.16f))
+                .border(0.75.dp, JamLiveGreen.copy(alpha = 0.45f), CircleShape)
         ) {
             Icon(
                 PlayModeIcons.Jam,
                 contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(20.dp)
+                tint = JamLiveGreen,
+                modifier = Modifier.size(26.dp)
             )
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(Res.string.ui_live_jam),
-                color = JamTextPrimary,
-                fontSize = 18.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(Res.string.ui_jam_subtitle),
-                color = JamTextMuted,
-                fontSize = 12.5.sp,
-                lineHeight = 16.sp
-            )
-        }
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = stringResource(Res.string.ui_live_jam),
+            color = JamTextPrimary,
+            fontSize = 26.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(Res.string.ui_jam_subtitle),
+            color = JamTextMuted,
+            fontSize = 14.sp,
+            lineHeight = 19.sp
+        )
     }
-
-    Spacer(Modifier.height(16.dp))
 
     // Start / Join segmented toggle
     Row(
@@ -237,12 +338,12 @@ private fun SetupJamContent(
         )
     }
 
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(18.dp))
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = JamTextPrimary,
         unfocusedTextColor = JamTextPrimary,
-        focusedBorderColor = accent.copy(alpha = 0.7f),
+        focusedBorderColor = accent.copy(alpha = 0.8f),
         unfocusedBorderColor = JamBorderSubtle,
         focusedLabelColor = accent,
         unfocusedLabelColor = JamTextMuted,
@@ -260,7 +361,7 @@ private fun SetupJamContent(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
     }
 
     OutlinedTextField(
@@ -273,7 +374,7 @@ private fun SetupJamContent(
         modifier = Modifier.fillMaxWidth()
     )
 
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(12.dp))
 
     OutlinedTextField(
         value = serverUrl,
@@ -287,7 +388,7 @@ private fun SetupJamContent(
     )
 
     if (!joinTab) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -295,44 +396,44 @@ private fun SetupJamContent(
                 .clip(RoundedCornerShape(12.dp))
                 .background(JamCardBg)
                 .border(0.75.dp, JamBorderHairline, RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Text(
                 text = stringResource(Res.string.ui_jam_allow_guest_control),
                 color = JamTextPrimary,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 modifier = Modifier.weight(1f)
             )
             Switch(
                 checked = guestsCanControl,
                 onCheckedChange = { guestsCanControl = it },
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = PlayModeInk,
-                    checkedTrackColor = accent
+                    checkedThumbColor = Color.Black,
+                    checkedTrackColor = JamLiveGreen
                 )
             )
         }
     }
 
     if (!model.jamError.isNullOrBlank()) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .background(JamErrorBg)
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 14.dp, vertical = 11.dp)
         ) {
             Text(
                 text = model.jamError.orEmpty(),
                 color = JamErrorText,
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp
+                fontSize = 13.sp,
+                lineHeight = 18.sp
             )
         }
     }
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(20.dp))
 
     Button(
         onClick = {
@@ -345,32 +446,32 @@ private fun SetupJamContent(
         enabled = !model.jamConnecting && (!joinTab || roomCode.isNotBlank()),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = accent,
-            contentColor = PlayModeInk
+            containerColor = JamLiveGreen,
+            contentColor = Color.Black
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(50.dp)
     ) {
         if (model.jamConnecting) {
             CircularProgressIndicator(
-                color = PlayModeInk,
+                color = Color.Black,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(Modifier.width(10.dp))
             Text(
                 text = stringResource(Res.string.ui_jam_connecting),
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
             )
         } else {
             Text(
                 text = stringResource(
                     if (joinTab) Res.string.ui_jam_join_button else Res.string.ui_jam_start_button
                 ),
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
             )
         }
     }
@@ -382,25 +483,27 @@ private fun ActiveJamContent(
     actions: PlayModeActions,
     accent: Color
 ) {
-    // Live room header + room code card
+    // Live room status row
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(10.dp)
                 .clip(CircleShape)
-                .background(if (model.jamReconnecting) Color(0xFFF59E0B) else JamLiveGreen)
+                .background(if (model.jamReconnecting) JamReconnectAmber else JamLiveGreen)
         )
         Text(
             text = stringResource(
                 if (model.jamReconnecting) Res.string.ui_jam_reconnecting else Res.string.ui_live_jam
             ),
             color = JamTextPrimary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
         Text(
@@ -412,11 +515,11 @@ private fun ActiveJamContent(
                 }
             ),
             color = JamTextMuted,
-            fontSize = 11.5.sp
+            fontSize = 12.sp
         )
     }
 
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(16.dp))
 
     // Prominent Room Code & Share Invite card
     Column(
@@ -425,7 +528,7 @@ private fun ActiveJamContent(
             .clip(RoundedCornerShape(16.dp))
             .background(JamCardBg)
             .border(0.75.dp, JamBorderSubtle, RoundedCornerShape(16.dp))
-            .padding(16.dp)
+            .padding(18.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -435,16 +538,17 @@ private fun ActiveJamContent(
                 Text(
                     text = model.jamRoomCode,
                     color = JamTextPrimary,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     fontFamily = FontFamily.Monospace,
-                    letterSpacing = 3.sp
+                    letterSpacing = 4.sp
                 )
                 if (model.jamServerUrl.isNotBlank()) {
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = model.jamServerUrl,
                         color = JamTextMuted,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -457,7 +561,7 @@ private fun ActiveJamContent(
                 modifier = Modifier
                     .pressScale(copyInteraction, pressedScale = 0.94f)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(Color.White.copy(alpha = 0.1f))
                     .border(0.75.dp, JamBorderSubtle, CircleShape)
                     .clickable(
                         interactionSource = copyInteraction,
@@ -465,7 +569,7 @@ private fun ActiveJamContent(
                         onClickLabel = stringResource(Res.string.ui_jam_copy_code),
                         onClick = actions::copyJamCode
                     )
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .padding(horizontal = 13.dp, vertical = 8.dp)
             ) {
                 Icon(
                     PlayModeIcons.Copy,
@@ -476,51 +580,51 @@ private fun ActiveJamContent(
                 Text(
                     text = stringResource(Res.string.ui_jam_copy_code),
                     color = JamTextPrimary,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Button(
             onClick = actions::shareJamInvite,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = accent,
-                contentColor = PlayModeInk
+                containerColor = JamLiveGreen,
+                contentColor = Color.Black
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .height(46.dp)
         ) {
             Icon(
                 UiIcons.Share,
                 contentDescription = null,
-                tint = PlayModeInk,
+                tint = Color.Black,
                 modifier = Modifier.size(17.dp)
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(Res.string.ui_jam_share_invite),
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.5.sp
             )
         }
     }
 
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(22.dp))
 
     // Listening together participant list
     Text(
         text = "${stringResource(Res.string.ui_jam_listening_together).uppercase()} · ${model.jamParticipants.size}",
         color = JamTextMuted,
-        fontSize = 11.sp,
+        fontSize = 11.5.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.8.sp
     )
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(10.dp))
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         model.jamParticipants.forEach { member ->
@@ -530,30 +634,30 @@ private fun ActiveJamContent(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(JamCardBg)
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .padding(horizontal = 14.dp, vertical = 11.dp)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(
-                            if (member.isHost) accent.copy(alpha = 0.22f)
+                            if (member.isHost) JamLiveGreen.copy(alpha = 0.22f)
                             else Color.White.copy(alpha = 0.1f)
                         )
                 ) {
                     Text(
                         text = member.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-                        color = if (member.isHost) accent else JamTextPrimary,
-                        fontSize = 13.sp,
+                        color = if (member.isHost) JamLiveGreen else JamTextPrimary,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = member.name,
                     color = JamTextPrimary,
-                    fontSize = 14.sp,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -569,7 +673,7 @@ private fun ActiveJamContent(
                 if (member.isHost) {
                     JamBadge(
                         text = stringResource(Res.string.ui_jam_host_badge),
-                        color = accent
+                        color = JamLiveGreen
                     )
                 }
             }
@@ -578,7 +682,7 @@ private fun ActiveJamContent(
 
     // Host-only permission switch
     if (model.jamIsHost) {
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -586,20 +690,20 @@ private fun ActiveJamContent(
                 .clip(RoundedCornerShape(12.dp))
                 .background(JamCardBg)
                 .border(0.75.dp, JamBorderHairline, RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Text(
                 text = stringResource(Res.string.ui_jam_allow_guest_control),
                 color = JamTextPrimary,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 modifier = Modifier.weight(1f)
             )
             Switch(
                 checked = model.jamGuestsCanControl,
                 onCheckedChange = actions::setJamGuestsCanControl,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = PlayModeInk,
-                    checkedTrackColor = accent
+                    checkedThumbColor = Color.Black,
+                    checkedTrackColor = JamLiveGreen
                 )
             )
         }
@@ -608,7 +712,7 @@ private fun ActiveJamContent(
     HorizontalDivider(
         color = JamBorderHairline,
         thickness = 0.75.dp,
-        modifier = Modifier.padding(vertical = 16.dp)
+        modifier = Modifier.padding(vertical = 20.dp)
     )
 
     // Leave / End button
@@ -620,7 +724,7 @@ private fun ActiveJamContent(
             .pressScale(leaveInteraction, pressedScale = 0.96f)
             .clip(CircleShape)
             .background(JamErrorBg)
-            .border(0.75.dp, JamErrorText.copy(alpha = 0.35f), CircleShape)
+            .border(0.75.dp, JamErrorText.copy(alpha = 0.38f), CircleShape)
             .clickable(
                 interactionSource = leaveInteraction,
                 indication = LocalIndication.current,
@@ -628,12 +732,12 @@ private fun ActiveJamContent(
                     if (model.jamIsHost) actions.endJam() else actions.leaveJam()
                 }
             )
-            .padding(vertical = 13.dp)
+            .padding(vertical = 14.dp)
     ) {
         Text(
             text = stringResource(if (model.jamIsHost) Res.string.ui_jam_end else Res.string.ui_jam_leave),
             color = JamErrorText,
-            fontSize = 14.sp,
+            fontSize = 14.5.sp,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -659,7 +763,7 @@ private fun JamModeTab(
                 indication = LocalIndication.current,
                 onClick = onClick
             )
-            .padding(vertical = 9.dp)
+            .padding(vertical = 10.dp)
     ) {
         Text(
             text = label,
@@ -685,5 +789,91 @@ private fun JamBadge(text: String, color: Color) {
             fontSize = 10.5.sp,
             fontWeight = FontWeight.SemiBold
         )
+    }
+}
+
+@Composable
+private fun JamMiniNowPlayingBar(
+    model: PlayModeUiModel,
+    onOpenPlayer: () -> Unit,
+    onPlayPause: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val barInteraction = remember { MutableInteractionSource() }
+    val playInteraction = remember { MutableInteractionSource() }
+    val playDesc = stringResource(if (model.playing) Res.string.ui_pause else Res.string.ui_play)
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(JamMiniBarBg)
+            .border(0.75.dp, JamBorderHairline, shape)
+            .clickable(
+                interactionSource = barInteraction,
+                indication = LocalIndication.current,
+                onClick = onOpenPlayer
+            )
+            .padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color(0xFF282828))
+        ) {
+            if (!model.thumbnailUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = model.thumbnailUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = model.title,
+                color = JamTextPrimary,
+                fontSize = 13.5.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (model.uploader.isNotBlank()) {
+                Text(
+                    text = model.uploader,
+                    color = JamTextMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(42.dp)
+                .pressScale(playInteraction, pressedScale = 0.9f)
+                .clip(CircleShape)
+                .semantics { contentDescription = playDesc }
+                .clickable(
+                    interactionSource = playInteraction,
+                    indication = LocalIndication.current,
+                    onClickLabel = playDesc,
+                    onClick = onPlayPause
+                )
+        ) {
+            Icon(
+                if (model.playing) PlayModeIcons.Pause else PlayModeIcons.Play,
+                contentDescription = null,
+                tint = JamTextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
     }
 }

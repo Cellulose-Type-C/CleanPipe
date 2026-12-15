@@ -1,7 +1,5 @@
 package org.cleanpipe.app.playmode
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -9,7 +7,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.view.WindowCompat
@@ -49,12 +46,10 @@ import org.cleanpipe.app.util.ThemeHelper
 import org.cleanpipe.app.util.external_communication.ShareUtils
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.util.play
-import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.ui.R as UiR
 import org.cleanpipe.ui.playmode.PlayModeActions
 import org.cleanpipe.ui.playmode.PlayModeLyricsStatus
 import org.cleanpipe.ui.playmode.PlayModePlaylist
-import org.cleanpipe.ui.playmode.PlayModeRadioTrack
 import org.cleanpipe.ui.playmode.PlayModeSuggestion
 import org.cleanpipe.ui.playmode.PlayModeUiModel
 import org.cleanpipe.ui.playmode.PlayModeView
@@ -255,240 +250,15 @@ class PlayModeActivity : AppCompatActivity() {
         }
 
         override fun openSongRadioPage() {
-            openRadioPage(PlayModeRadioEngine.Mode.SONG)
+            startActivity(PlayModeRadioActivity.createIntent(this@PlayModeActivity, artistMode = false))
         }
 
         override fun openArtistRadioPage() {
-            openRadioPage(PlayModeRadioEngine.Mode.ARTIST)
-        }
-
-        override fun closeRadioPage() {
-            model.radioPageOpen = false
-        }
-
-        override fun playRadioStation() {
-            val stationPlaying = model.radioActive &&
-                model.radioTracks.any { it.url == model.trackUrl }
-            if (stationPlaying) {
-                Media3Playback.togglePlayPause()
-                return
-            }
-            if (PlayModeRadioEngine.playStation(this@PlayModeActivity, startIndex = 0, shuffle = false)) {
-                val name = model.radioStationName.ifBlank { getString(UiR.string.ui_radio) }
-                Toast.makeText(
-                    this@PlayModeActivity,
-                    getString(UiR.string.ui_radio_started, name),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-
-        override fun shuffleRadioStation() {
-            PlayModeRadioEngine.playStation(this@PlayModeActivity, startIndex = 0, shuffle = true)
-        }
-
-        override fun playRadioTrack(index: Int) {
-            PlayModeRadioEngine.playStation(this@PlayModeActivity, startIndex = index, shuffle = false)
-        }
-
-        override fun refreshRadioStation() {
-            PlayModeRadioEngine.refreshStation { started, _ ->
-                if (!destroyed && !started) {
-                    Toast.makeText(
-                        this@PlayModeActivity,
-                        UiR.string.ui_radio_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-
-        override fun loadMoreRadioTracks() {
-            PlayModeRadioEngine.loadMoreTracks()
-        }
-
-        override fun enqueueRadioTrack(track: PlayModeRadioTrack) {
-            val request = VideoRequest(
-                serviceId = track.serviceId,
-                url = track.url,
-                title = track.title,
-                uploaderName = track.uploader,
-                uploaderUrl = track.uploaderUrl,
-                thumbnailUrl = track.thumbnailUrl,
-                durationSeconds = track.durationSeconds
-            )
-            val added = Media3Playback.enqueue(listOf(request), next = false)
-            Toast.makeText(
-                this@PlayModeActivity,
-                if (added) UiR.string.ui_added_to_queue else UiR.string.ui_queue_add_failed,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-
-        override fun openTrackRadioPage(track: PlayModeRadioTrack, artistMode: Boolean) {
-            model.radioPageOpen = true
-            val seed = VideoRequest(
-                serviceId = track.serviceId,
-                url = track.url,
-                title = track.title,
-                uploaderName = track.uploader,
-                uploaderUrl = track.uploaderUrl,
-                thumbnailUrl = track.thumbnailUrl,
-                durationSeconds = track.durationSeconds
-            )
-            val mode = if (artistMode) PlayModeRadioEngine.Mode.ARTIST else PlayModeRadioEngine.Mode.SONG
-            PlayModeRadioEngine.openStationFromTrack(seed = seed, mode = mode) { started, _ ->
-                if (!destroyed && !started) {
-                    Toast.makeText(
-                        this@PlayModeActivity,
-                        UiR.string.ui_radio_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-
-        override fun shareRadioTrack(track: PlayModeRadioTrack) {
-            ShareUtils.shareText(
-                this@PlayModeActivity,
-                track.title,
-                track.url,
-                track.thumbnailUrl
-            )
-        }
-
-        override fun saveRadioStationAsPlaylist() {
-            saveCurrentRadioStation()
+            startActivity(PlayModeRadioActivity.createIntent(this@PlayModeActivity, artistMode = true))
         }
 
         override fun openJamSheet() {
-            PlayModeJamEngine.clearError()
-            model.jamSheetOpen = true
-        }
-
-        override fun closeJamSheet() {
-            model.jamSheetOpen = false
-        }
-
-        override fun startJam(serverUrl: String, displayName: String, guestsCanControl: Boolean) {
-            PlayModeJamEngine.startJam(
-                context = this@PlayModeActivity,
-                serverUrlInput = serverUrl,
-                displayNameInput = displayName,
-                guestsCanControl = guestsCanControl
-            )
-        }
-
-        override fun joinJam(serverUrl: String, roomCodeOrLink: String, displayName: String) {
-            PlayModeJamEngine.joinJam(
-                context = this@PlayModeActivity,
-                serverUrlInput = serverUrl,
-                roomCodeOrLink = roomCodeOrLink,
-                displayNameInput = displayName
-            )
-        }
-
-        override fun leaveJam() {
-            PlayModeJamEngine.leaveJam()
-            model.jamSheetOpen = false
-        }
-
-        override fun endJam() {
-            PlayModeJamEngine.endJam()
-            model.jamSheetOpen = false
-        }
-
-        override fun setJamGuestsCanControl(allowed: Boolean) {
-            PlayModeJamEngine.setGuestsCanControl(allowed)
-        }
-
-        override fun shareJamInvite() {
-            val code = model.jamRoomCode
-            val link = model.jamInviteLink
-            if (code.isBlank()) return
-            val shareBody = if (link.isNotBlank()) {
-                getString(UiR.string.ui_jam_share_message, code, link)
-            } else {
-                code
-            }
-            ShareUtils.shareText(
-                this@PlayModeActivity,
-                getString(UiR.string.ui_live_jam),
-                shareBody,
-                model.thumbnailUrl
-            )
-        }
-
-        override fun copyJamCode() {
-            val code = model.jamRoomCode
-            if (code.isBlank()) return
-            val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
-            clipboard?.setPrimaryClip(ClipData.newPlainText(getString(UiR.string.ui_live_jam), code))
-            Toast.makeText(
-                this@PlayModeActivity,
-                UiR.string.ui_jam_code_copied,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
-    private fun openRadioPage(mode: PlayModeRadioEngine.Mode) {
-        model.radioPageOpen = true
-        PlayModeRadioEngine.openStationFromCurrent(
-            mode = mode,
-            applyToPlayback = false,
-            forceRefresh = false
-        ) { started, _ ->
-            if (!destroyed && !started) {
-                Toast.makeText(this, UiR.string.ui_radio_failed, Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun saveCurrentRadioStation() {
-        val tracks = PlayModeRadioEngine.state.value.tracks
-        if (tracks.isEmpty()) return
-        val playlistName = PlayModeRadioEngine.state.value.stationName
-            .ifBlank { getString(UiR.string.ui_radio) }
-        val entities = tracks.map { track ->
-            StreamEntity(
-                serviceId = track.serviceId,
-                url = track.url,
-                title = track.title.orEmpty().ifBlank { track.url },
-                streamType = StreamType.VIDEO_STREAM,
-                duration = track.durationSeconds.coerceAtLeast(0L),
-                uploader = track.uploaderName.orEmpty(),
-                uploaderUrl = track.uploaderUrl,
-                thumbnailUrl = track.thumbnailUrl
-            )
-        }
-        val manager = LocalPlaylistManager(NewPipeDatabase.getInstance(this))
-        playlistWriteJob?.cancel()
-        playlistWriteJob = lifecycleScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    manager.createPlaylist(playlistName, entities)
-                }
-                PlayModeRadioEngine.markSavedPlaylist()
-                if (!destroyed) {
-                    Toast.makeText(
-                        this@PlayModeActivity,
-                        UiR.string.ui_radio_saved_playlist,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                Log.e(TAG, "Could not save Radio station as playlist", error)
-                if (!destroyed) {
-                    Toast.makeText(
-                        this@PlayModeActivity,
-                        UiR.string.ui_playlist_create_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
+            startActivity(PlayModeJamActivity.createIntent(this@PlayModeActivity))
         }
     }
 
@@ -513,20 +283,7 @@ class PlayModeActivity : AppCompatActivity() {
         viewModel = vm
         model = vm.model
         setContentView(PlayModeView.create(this, model, actions))
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    when {
-                        model.jamSheetOpen -> model.jamSheetOpen = false
-                        model.radioPageOpen -> model.radioPageOpen = false
-                        else -> finish()
-                    }
-                }
-            }
-        )
         vm.start()
-        handleJamInviteIntent(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 snapshotFlow { model.trackUrl }.distinctUntilChanged().collect { url ->
@@ -539,20 +296,6 @@ class PlayModeActivity : AppCompatActivity() {
                 }
             }
         }
-    }
-
-    private fun handleJamInviteIntent(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (!uri.scheme.equals("cleanpipe", ignoreCase = true) ||
-            !uri.host.equals("jam", ignoreCase = true)
-        ) {
-            return
-        }
-        val parsed = PlayModeJamEngine.parseInviteInput(uri.toString()) ?: return
-        model.jamPrefillCode = parsed.roomCode
-        model.jamPrefillServer = parsed.serverUrl.orEmpty()
-        PlayModeJamEngine.clearError()
-        model.jamSheetOpen = true
     }
 
     /**
@@ -898,7 +641,6 @@ class PlayModeActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleJamInviteIntent(intent)
     }
 
     override fun onStop() {

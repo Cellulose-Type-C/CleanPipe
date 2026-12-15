@@ -21,7 +21,7 @@ The server runs on `http://0.0.0.0:8787` (WebSocket at `/ws`, health check at `/
 Deploy this `jam-server/` folder to **Render**, **Fly.io**, **Railway**, **Google Cloud Run**, or any Docker host using the included `Dockerfile`.
 
 Then either:
-1. Paste your server URL (for example `https://jam.yourdomain.com`) into Play Mode → **JAM**, **or**
+1. Paste your server URL (for example `https://jam.yourdomain.com`) into Play Mode → **•••** → **Live Jam**, **or**
 2. Bake a default server URL into your Android build via `local.properties`:
    ```properties
    jam.server.url=https://jam.yourdomain.com

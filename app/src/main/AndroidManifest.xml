@@ -66,6 +66,18 @@
 
         <activity
             android:name=".playmode.PlayModeActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:label="@string/play_mode" />
+
+        <activity
+            android:name=".playmode.PlayModeRadioActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:label="@string/play_mode" />
+
+        <activity
+            android:name=".playmode.PlayModeJamActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:label="@string/play_mode">

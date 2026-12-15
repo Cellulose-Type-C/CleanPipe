@@ -327,8 +327,10 @@ internal fun SettingsSingleChoiceRow(
     // current option; fill it in so the literal placeholder never reaches the screen.
     val resolvedSummary = when {
         useSelectedSummary && hasSelection -> entries[selectedIndex]
+
         hasSelection && summary != null && summary.contains("%s") ->
             runCatching { summary.format(entries[selectedIndex]) }.getOrDefault(summary)
+
         else -> summary
     }
     val selectedSwatch = optionColors?.getOrNull(selectedIndex)

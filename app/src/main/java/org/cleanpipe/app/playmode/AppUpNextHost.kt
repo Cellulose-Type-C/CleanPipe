@@ -71,13 +71,14 @@ class AppUpNextHost(
 
     /** Grid and Card both mean the grid layout; Auto and List keep the list. */
     override val playlistsGridByDefault: Boolean
-        get() = when (prefs.getString(
-            app.getString(R.string.list_view_mode_key),
-            app.getString(R.string.list_view_mode_value)
-        )) {
-            app.getString(R.string.list_view_mode_grid_key),
-            app.getString(R.string.list_view_mode_card_key) -> true
-            else -> false
+        get() {
+            val mode = prefs.getString(
+                app.getString(R.string.list_view_mode_key),
+                app.getString(R.string.list_view_mode_value)
+            )
+            val grid = app.getString(R.string.list_view_mode_grid_key)
+            val card = app.getString(R.string.list_view_mode_card_key)
+            return mode == grid || mode == card
         }
 
     override fun state(): StateFlow<UpNextState> = stateFlow

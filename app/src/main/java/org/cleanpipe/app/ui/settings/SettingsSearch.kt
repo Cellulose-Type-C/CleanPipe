@@ -34,8 +34,7 @@ internal fun buildSettingsSearchIndex(context: Context): List<SettingsSearchItem
      * Some settings summaries end with a "— %s" placeholder for the option currently selected.
      * The index has no selection to fill it with, so drop the placeholder rather than the text.
      */
-    fun plainSummary(@StringRes id: Int): String =
-        s(id).replace(Regex("""\s*[-–—]*\s*%\d?\$?[sdf].*$"""), "").trim()
+    fun plainSummary(@StringRes id: Int): String = s(id).replace(Regex("""\s*[-–—]*\s*%\d?\$?[sdf].*$"""), "").trim()
 
     fun item(route: SettingsRoute, @StringRes title: Int, @StringRes summary: Int? = null) = SettingsSearchItem(route, s(title), summary?.let { plainSummary(it) }, s(route.titleRes))
 

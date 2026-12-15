@@ -939,12 +939,12 @@ class AppUpNextHost(
 
     private fun buildLikedSongsDetail(lovedTracks: List<PlayModeTrackItem>): PlayModeCollectionDetail = PlayModeCollectionDetail(
         kind = PlayModeCollectionKind.LIKED_SONGS,
-            id = "liked_songs",
-            title = "Liked Songs",
-            subtitle = "Songs you loved across CleanPipe",
-            tracks = lovedTracks,
-            loading = false
-        )
+        id = "liked_songs",
+        title = "Liked Songs",
+        subtitle = "Songs you loved across CleanPipe",
+        tracks = lovedTracks,
+        loading = false
+    )
 
     private fun buildTopSongsDetail(songs: List<ListenedSongEntry>): PlayModeCollectionDetail {
         val ranked = songs

@@ -2,20 +2,19 @@ services:
   - type: web
     name: cleanpipe-jam-server
     runtime: docker
+    plan: free
+    region: singapore
+    rootDir: jam-server
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
-    autoDeploy: true
+    autoDeployTrigger: commit
+    domains:
+      - jam.cleanpipe.site
     envVars:
-      - key: PORT
-        value: "8787"
       - key: NODE_ENV
         value: production
-      # Optional: set to your canonical public URL so invite links don't rely on Host headers
+      # Canonical public URL so invite links don't depend on Host headers.
       - key: PUBLIC_URL
-        sync: false
-      # Optional: mount behind a reverse-proxy path prefix such as /jam
-      - key: PUBLIC_PATH
-        value: ""
-      # Optional: app download page linked on /join/:code for guests without CleanPipe
+        value: https://jam.cleanpipe.site
       - key: DOWNLOAD_URL
-        value: https://github.com/CleanPipe/CleanPipe/releases
+        value: https://github.com/Cellulose-Type-C/CleanPipe/releases

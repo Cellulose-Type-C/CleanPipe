@@ -41,12 +41,13 @@ val youtubeRemoteConfigUrl: String = Properties().apply {
     ?: ""
 
 // Optional default Live Jam WebSocket server URL (for example https://jam.yourdomain.com).
-// Set via `jam.server.url` in local.properties or as a Gradle property; users can also enter
-// or override their server URL directly inside Play Mode → JAM.
+// Set via `jam.server.url` in local.properties, `-Pjam.server.url=...`, or the `JAM_SERVER_URL`
+// CI secret env var. Users can also enter or override their server URL inside Play Mode → JAM.
 val jamServerUrl: String = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
-}.getProperty("jam.server.url")
-    ?: providers.gradleProperty("jam.server.url").orNull
+}.getProperty("jam.server.url")?.takeIf { it.isNotBlank() }
+    ?: providers.gradleProperty("jam.server.url").orNull?.takeIf { it.isNotBlank() }
+    ?: System.getenv("JAM_SERVER_URL")?.takeIf { it.isNotBlank() }
     ?: ""
 
 // Release signing is opt-in via the environment (CI secrets) or Gradle properties

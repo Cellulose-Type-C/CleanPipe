@@ -139,6 +139,28 @@ internal object PlayModeIcons {
             width = 2.15f
         )
     }
+    val QrCode by lazy {
+        stroke(
+            "M4 4h6v6H4z",
+            "M14 4h6v6h-6z",
+            "M4 14h6v6H4z",
+            "M14 14h2v2h-2z",
+            "M18 14h2v2h-2z",
+            "M14 18h2v2h-2z",
+            "M18 18h2v2h-2z",
+            width = 2.0f
+        )
+    }
+    val ArrowUp by lazy { stroke("M12 19V5M6 11l6-6 6 6", width = 2.2f) }
+    val ArrowDown by lazy { stroke("M12 5v14M6 13l6 6 6-6", width = 2.2f) }
+    val Lock by lazy {
+        stroke(
+            "M6 11h12v9H6z",
+            "M8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+            width = 2.1f
+        )
+    }
+    val Close by lazy { stroke("M6 6l12 12M18 6L6 18", width = 2.2f) }
 
     private fun stroke(vararg paths: String, width: Float = 2.2f): ImageVector =
         build(paths) { data ->

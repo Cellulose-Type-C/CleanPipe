@@ -99,6 +99,10 @@ object VideoPagePlayback {
         SharedPlayback.removeAt(index)
     }
 
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        SharedPlayback.moveQueueItem(fromIndex, toIndex)
+    }
+
     fun setPlaybackSpeed(speed: Float) {
         SharedPlayback.setPlaybackSpeed(speed)
     }

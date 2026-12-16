@@ -133,6 +133,33 @@
     <string name="ui_jam_share_message">Join my CleanPipe Live Jam (code %1$s): %2$s</string>
     <string name="ui_jam_guests_view_only">Host controls playback</string>
     <string name="ui_jam_guests_can_control_label">Everyone can control playback</string>
+    <string name="ui_jam_test_server">Test</string>
+    <string name="ui_jam_testing_server">Testing…</string>
+    <string name="ui_jam_cancel">Cancel</string>
+    <string name="ui_jam_retry">Retry</string>
+    <string name="ui_jam_rejoin">Rejoin %1$s</string>
+    <string name="ui_jam_rejoin_subtitle">Jump back into your last Live Jam room</string>
+    <string name="ui_jam_join_helper">You need the room code or invite link from the host — hosting? Switch to Start.</string>
+    <string name="ui_jam_switch_to_start">Switch to Start</string>
+    <string name="ui_jam_using_default_server">Using default server</string>
+    <string name="ui_jam_change_server">Change</string>
+    <string name="ui_jam_use_default_server">Use default</string>
+    <string name="ui_jam_password_optional">Room password (optional)</string>
+    <string name="ui_jam_password_hint">Friends-only passphrase</string>
+    <string name="ui_jam_password_protected">Password protected</string>
+    <string name="ui_jam_show_qr">Show QR</string>
+    <string name="ui_jam_hide_qr">Hide QR</string>
+    <string name="ui_jam_qr_caption">Scan with a camera to join instantly</string>
+    <string name="ui_jam_synced_badge">synced ±%1$d ms</string>
+    <string name="ui_jam_sync_details_title">Sync details</string>
+    <string name="ui_jam_reconnecting_in">Reconnecting in %1$ds…</string>
+    <string name="ui_jam_live_on">Live · %1$s</string>
+    <string name="ui_jam_listening_count">%1$d listening</string>
+    <string name="ui_jam_kick">Remove</string>
+    <string name="ui_jam_added_by">Added by %1$s</string>
+    <string name="ui_jam_queue_section">Shared queue</string>
+    <string name="ui_jam_move_up">Move up</string>
+    <string name="ui_jam_move_down">Move down</string>
 
     <!-- The video menu -->
     <string name="ui_play_in_play_mode">Play in Play Mode</string>

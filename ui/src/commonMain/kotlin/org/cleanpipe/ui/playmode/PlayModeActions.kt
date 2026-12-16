@@ -46,8 +46,24 @@ interface PlayModeActions {
     fun saveRadioStationAsPlaylist() {}
     fun openJamSheet() {}
     fun closeJamSheet() {}
-    fun startJam(serverUrl: String, displayName: String, guestsCanControl: Boolean) {}
-    fun joinJam(serverUrl: String, roomCodeOrLink: String, displayName: String) {}
+    fun startJam(
+        serverUrl: String,
+        displayName: String,
+        guestsCanControl: Boolean,
+        password: String = ""
+    ) {}
+    fun joinJam(
+        serverUrl: String,
+        roomCodeOrLink: String,
+        displayName: String,
+        password: String = ""
+    ) {}
+    fun cancelJamConnect() {}
+    fun retryJamReconnect() {}
+    fun testJamServer(serverUrl: String) {}
+    fun clearJamHealthCheck() {}
+    fun kickJamParticipant(participantId: String) {}
+    fun reorderQueueItem(fromIndex: Int, toIndex: Int) {}
     fun leaveJam() {}
     fun endJam() {}
     fun setJamGuestsCanControl(allowed: Boolean) {}

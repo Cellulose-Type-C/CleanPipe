@@ -1,0 +1,22 @@
+services:
+  jam-server:
+    build: .
+    container_name: cleanpipe-jam-server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      PORT: "8787"
+      HOST: "0.0.0.0"
+      PUBLIC_URL: "${PUBLIC_URL:-}"
+      PUBLIC_PATH: "${PUBLIC_PATH:-}"
+      DOWNLOAD_URL: "${DOWNLOAD_URL:-https://github.com/CleanPipe/CleanPipe/releases}"
+      MAX_ROOMS: "${MAX_ROOMS:-500}"
+      MAX_PARTICIPANTS_PER_ROOM: "${MAX_PARTICIPANTS_PER_ROOM:-24}"
+      ROOM_CREATE_MAX_PER_IP: "${ROOM_CREATE_MAX_PER_IP:-10}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/healthz').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

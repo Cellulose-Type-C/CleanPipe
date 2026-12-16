@@ -25,7 +25,8 @@ data class PlayModeQueueItem(
     val title: String,
     val uploader: String,
     val thumbnailUrl: String?,
-    val durationSeconds: Long
+    val durationSeconds: Long,
+    val addedBy: String? = null
 )
 
 /** The channel behind the current track, shown below the main player. */
@@ -87,6 +88,9 @@ data class PlayModeJamParticipant(
     val isSelf: Boolean
 )
 
+/** Status of the `/healthz` server reachability test on the Live Jam setup screen. */
+enum class PlayModeJamHealthStatus { IDLE, CHECKING, REACHABLE, FAILED }
+
 /**
  * The Play mode screen's state. The player writes to it from the app module, Compose reads it.
  * Every property is snapshot state, so a change on the main thread recomposes only the affected
@@ -136,12 +140,29 @@ class PlayModeUiModel {
     var jamReconnecting by mutableStateOf(false)
     var jamRoomCode by mutableStateOf("")
     var jamServerUrl by mutableStateOf("")
+    var jamServerHost by mutableStateOf("")
+    var jamDefaultServerUrl by mutableStateOf("")
     var jamDisplayName by mutableStateOf("")
+    var jamLastRoomCode by mutableStateOf("")
     var jamIsHost by mutableStateOf(false)
     var jamGuestsCanControl by mutableStateOf(false)
+    var jamPasswordProtected by mutableStateOf(false)
     var jamParticipants by mutableStateOf<List<PlayModeJamParticipant>>(emptyList())
     var jamInviteLink by mutableStateOf("")
     var jamError by mutableStateOf<String?>(null)
+    var jamErrorCode by mutableStateOf<String?>(null)
+    var jamReconnectCountdownSec by mutableIntStateOf(0)
+    var jamReconnectAttempt by mutableIntStateOf(0)
+    var jamMaxReconnectAttempts by mutableIntStateOf(5)
+    var jamSyncRttMs by mutableLongStateOf(-1L)
+    var jamSyncOffsetMs by mutableLongStateOf(0L)
+    var jamLastSyncAtMs by mutableLongStateOf(0L)
+    var jamServerVersion by mutableStateOf("")
+    var jamProtocolVersion by mutableIntStateOf(2)
+    var jamHealthStatus by mutableStateOf(PlayModeJamHealthStatus.IDLE)
+    var jamHealthMessage by mutableStateOf<String?>(null)
+    var jamHealthExtractedCode by mutableStateOf<String?>(null)
+    var jamHealthNormalizedUrl by mutableStateOf<String?>(null)
     var jamPrefillCode by mutableStateOf("")
     var jamPrefillServer by mutableStateOf("")
 

@@ -32,6 +32,8 @@ jobs:
       # build is unsigned without signing secrets and cannot be installed.
       - name: Build continuous APK
         working-directory: CleanPipe
+        env:
+          JAM_SERVER_URL: ${{ secrets.JAM_SERVER_URL }}
         run: ./gradlew :app:assembleContinuous --stacktrace
 
       - name: Rename continuous APK

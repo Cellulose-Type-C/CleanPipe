@@ -226,6 +226,10 @@ object Media3Playback {
         VideoPagePlayback.removeAt(index)
     }
 
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        VideoPagePlayback.moveQueueItem(fromIndex, toIndex)
+    }
+
     fun toggleShuffle() {
         VideoPagePlayback.toggleShuffle()
         updateFromEngine()

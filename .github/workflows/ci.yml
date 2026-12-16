@@ -63,6 +63,8 @@ jobs:
 
       - name: Build and run tests
         working-directory: CleanPipe
+        env:
+          JAM_SERVER_URL: ${{ secrets.JAM_SERVER_URL }}
         run: ./gradlew :shared:jvmTest :desktopApp:classes :desktopApp:test :videopage:jvmTest checkDependenciesOrder :app:runKtlint :app:runCheckstyle :app:testDebugUnitTest :app:compileDebugKotlin --console=plain --stacktrace
 
       - name: Package Linux .deb

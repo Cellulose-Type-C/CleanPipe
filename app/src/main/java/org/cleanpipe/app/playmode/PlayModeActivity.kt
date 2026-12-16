@@ -72,6 +72,7 @@ class PlayModeActivity : AppCompatActivity() {
     private var lyricsUrl: String? = null
     private var activeLyricsLookup: LyricsRepository.Lookup? = null
     private var lyricsGeneration = 0
+    private var lastJamToastSeq = 0L
     private val actions = object : PlayModeActions {
         override fun close() {
             finish()
@@ -195,6 +196,14 @@ class PlayModeActivity : AppCompatActivity() {
             Media3Playback.remove(index)
         }
 
+        override fun reorderQueueItem(fromIndex: Int, toIndex: Int) {
+            if (PlayModeJamEngine.state.value.active) {
+                PlayModeJamEngine.reorderQueueItem(fromIndex, toIndex)
+            } else {
+                Media3Playback.moveQueueItem(fromIndex, toIndex)
+            }
+        }
+
         override fun setPlaybackSpeed(speed: Float) {
             model.playbackSpeed = speed
             Media3Playback.setSpeed(speed)
@@ -284,14 +293,26 @@ class PlayModeActivity : AppCompatActivity() {
         model = vm.model
         setContentView(PlayModeView.create(this, model, actions))
         vm.start()
+        lastJamToastSeq = PlayModeJamEngine.state.value.eventToast?.first ?: 0L
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                snapshotFlow { model.trackUrl }.distinctUntilChanged().collect { url ->
-                    if (url != vm.lastObservedTrackUrl) {
-                        vm.lastObservedTrackUrl = url
-                        onTrackChanged(url)
-                    } else {
-                        observeLoved(url)
+                launch {
+                    snapshotFlow { model.trackUrl }.distinctUntilChanged().collect { url ->
+                        if (url != vm.lastObservedTrackUrl) {
+                            vm.lastObservedTrackUrl = url
+                            onTrackChanged(url)
+                        } else {
+                            observeLoved(url)
+                        }
+                    }
+                }
+                launch {
+                    PlayModeJamEngine.state.collect { jam ->
+                        val toast = jam.eventToast ?: return@collect
+                        if (toast.first > lastJamToastSeq) {
+                            lastJamToastSeq = toast.first
+                            Toast.makeText(this@PlayModeActivity, toast.second, Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             }

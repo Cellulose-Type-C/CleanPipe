@@ -10,7 +10,11 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import org.cleanpipe.app.core.playback.Media3Playback
 import org.cleanpipe.app.util.NavigationHelper
 import org.cleanpipe.app.util.ServiceHelper
@@ -31,6 +35,7 @@ import org.cleanpipe.ui.playmode.PlayModeUiModel
  */
 class PlayModeJamActivity : AppCompatActivity() {
     private lateinit var model: PlayModeUiModel
+    private var lastToastSeq = 0L
 
     private val actions = object : PlayModeActions {
         override fun close() {
@@ -69,22 +74,62 @@ class PlayModeJamActivity : AppCompatActivity() {
             finish()
         }
 
-        override fun startJam(serverUrl: String, displayName: String, guestsCanControl: Boolean) {
+        override fun startJam(
+            serverUrl: String,
+            displayName: String,
+            guestsCanControl: Boolean,
+            password: String
+        ) {
             PlayModeJamEngine.startJam(
                 context = this@PlayModeJamActivity,
                 serverUrlInput = serverUrl,
                 displayNameInput = displayName,
-                guestsCanControl = guestsCanControl
+                guestsCanControl = guestsCanControl,
+                password = password
             )
         }
 
-        override fun joinJam(serverUrl: String, roomCodeOrLink: String, displayName: String) {
+        override fun joinJam(
+            serverUrl: String,
+            roomCodeOrLink: String,
+            displayName: String,
+            password: String
+        ) {
             PlayModeJamEngine.joinJam(
                 context = this@PlayModeJamActivity,
                 serverUrlInput = serverUrl,
                 roomCodeOrLink = roomCodeOrLink,
-                displayNameInput = displayName
+                displayNameInput = displayName,
+                password = password
             )
+        }
+
+        override fun cancelJamConnect() {
+            PlayModeJamEngine.cancelConnect()
+        }
+
+        override fun retryJamReconnect() {
+            PlayModeJamEngine.retryReconnectNow()
+        }
+
+        override fun testJamServer(serverUrl: String) {
+            PlayModeJamEngine.testServerConnection(serverUrl)
+        }
+
+        override fun clearJamHealthCheck() {
+            PlayModeJamEngine.clearHealthCheck()
+        }
+
+        override fun kickJamParticipant(participantId: String) {
+            PlayModeJamEngine.kickParticipant(participantId)
+        }
+
+        override fun reorderQueueItem(fromIndex: Int, toIndex: Int) {
+            if (PlayModeJamEngine.state.value.active) {
+                PlayModeJamEngine.reorderQueueItem(fromIndex, toIndex)
+            } else {
+                Media3Playback.moveQueueItem(fromIndex, toIndex)
+            }
         }
 
         override fun leaveJam() {
@@ -140,7 +185,23 @@ class PlayModeJamActivity : AppCompatActivity() {
         setContentView(PlayModeJamView.create(this, model, actions))
         vm.start()
         PlayModeJamEngine.clearError()
+        lastToastSeq = PlayModeJamEngine.state.value.eventToast?.first ?: 0L
+        observeJamToasts()
         handleJamInviteIntent(intent)
+    }
+
+    private fun observeJamToasts() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                PlayModeJamEngine.state.collect { jam ->
+                    val toast = jam.eventToast ?: return@collect
+                    if (toast.first > lastToastSeq) {
+                        lastToastSeq = toast.first
+                        Toast.makeText(this@PlayModeJamActivity, toast.second, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

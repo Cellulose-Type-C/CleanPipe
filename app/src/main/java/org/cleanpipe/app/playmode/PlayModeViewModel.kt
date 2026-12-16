@@ -21,6 +21,7 @@ import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.extractor.stream.StreamType
 import org.cleanpipe.ui.playmode.PlayModeChannel
+import org.cleanpipe.ui.playmode.PlayModeJamHealthStatus
 import org.cleanpipe.ui.playmode.PlayModeJamParticipant
 import org.cleanpipe.ui.playmode.PlayModeQueueItem
 import org.cleanpipe.ui.playmode.PlayModeRadioTrack
@@ -61,11 +62,33 @@ class PlayModeViewModel(application: Application) : AndroidViewModel(application
                 model.jamReconnecting = jam.reconnecting
                 model.jamRoomCode = jam.roomCode
                 model.jamServerUrl = jam.serverUrl
+                model.jamServerHost = jam.serverHost
+                model.jamDefaultServerUrl = jam.defaultServerUrl
                 model.jamDisplayName = jam.displayName
+                model.jamLastRoomCode = jam.lastRoomCode
                 model.jamIsHost = jam.isHost
                 model.jamGuestsCanControl = jam.guestsCanControl
+                model.jamPasswordProtected = jam.passwordProtected
                 model.jamInviteLink = jam.inviteLink
                 model.jamError = jam.errorMessage
+                model.jamErrorCode = jam.errorCode
+                model.jamReconnectCountdownSec = jam.reconnectCountdownSec
+                model.jamReconnectAttempt = jam.reconnectAttempt
+                model.jamMaxReconnectAttempts = jam.maxReconnectAttempts
+                model.jamSyncRttMs = jam.syncRttMs
+                model.jamSyncOffsetMs = jam.syncOffsetMs
+                model.jamLastSyncAtMs = jam.lastSyncAtMs
+                model.jamServerVersion = jam.serverVersion
+                model.jamProtocolVersion = jam.protocolVersion
+                model.jamHealthStatus = when (jam.healthCheck.status) {
+                    PlayModeJamEngine.HealthStatus.IDLE -> PlayModeJamHealthStatus.IDLE
+                    PlayModeJamEngine.HealthStatus.CHECKING -> PlayModeJamHealthStatus.CHECKING
+                    PlayModeJamEngine.HealthStatus.REACHABLE -> PlayModeJamHealthStatus.REACHABLE
+                    PlayModeJamEngine.HealthStatus.FAILED -> PlayModeJamHealthStatus.FAILED
+                }
+                model.jamHealthMessage = jam.healthCheck.message
+                model.jamHealthExtractedCode = jam.healthCheck.extractedRoomCode
+                model.jamHealthNormalizedUrl = jam.healthCheck.normalizedUrl
                 model.jamParticipants = jam.participants.map { member ->
                     PlayModeJamParticipant(
                         id = member.id,
@@ -73,6 +96,16 @@ class PlayModeViewModel(application: Application) : AndroidViewModel(application
                         isHost = member.isHost,
                         isSelf = member.isSelf
                     )
+                }
+                if (model.queue.isNotEmpty()) {
+                    val provenance = jam.trackAddedBy
+                    val updated = model.queue.map { row ->
+                        val owner = if (jam.active) provenance[row.url] else null
+                        if (row.addedBy == owner) row else row.copy(addedBy = owner)
+                    }
+                    if (updated != model.queue) {
+                        model.queue = updated
+                    }
                 }
             }
         }
@@ -110,8 +143,16 @@ class PlayModeViewModel(application: Application) : AndroidViewModel(application
                     // When nothing could be restored, ignore only this initial empty snapshot.
                     if (snapshot.items.isEmpty()) return@collect
                 }
+                val jamState = PlayModeJamEngine.state.value
                 model.queue = snapshot.items.map {
-                    PlayModeQueueItem(it.url, it.title, it.uploader, it.thumbnailUrl, it.durationSeconds)
+                    PlayModeQueueItem(
+                        url = it.url,
+                        title = it.title,
+                        uploader = it.uploader,
+                        thumbnailUrl = it.thumbnailUrl,
+                        durationSeconds = it.durationSeconds,
+                        addedBy = if (jamState.active) jamState.trackAddedBy[it.url] else null
+                    )
                 }
                 model.queueIndex = snapshot.index
                 model.queueTitle = snapshot.queueTitle?.takeIf { it.isNotBlank() }

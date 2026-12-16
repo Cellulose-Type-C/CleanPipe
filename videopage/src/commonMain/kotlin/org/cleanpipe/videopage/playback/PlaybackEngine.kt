@@ -79,4 +79,5 @@ expect object PlaybackEngine {
     fun enqueue(request: VideoRequest): Boolean
     fun playIndex(index: Int)
     fun removeAt(index: Int)
+    fun moveQueueItem(fromIndex: Int, toIndex: Int)
 }

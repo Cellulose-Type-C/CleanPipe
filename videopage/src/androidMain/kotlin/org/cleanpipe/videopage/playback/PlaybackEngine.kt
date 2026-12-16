@@ -1315,6 +1315,39 @@ actual object PlaybackEngine {
         }
     }
 
+    actual fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        if (sharedQueueActive) {
+            val visible = if (sharedShuffle && queue.isNotEmpty()) queue else queueSource
+            if (fromIndex !in visible.indices || toIndex !in visible.indices || fromIndex == toIndex) {
+                return
+            }
+            val reordered = visible.toMutableList().apply {
+                val moved = removeAt(fromIndex)
+                add(toIndex, moved)
+            }
+            val currentUrl = _nowPlaying.value?.request?.url
+                ?: queueSource.getOrNull(pendingIndex)?.url
+            if (sharedShuffle) {
+                queue = reordered
+            } else {
+                queueSource = reordered
+                queue = reordered
+            }
+            if (currentUrl != null) {
+                val newSourceIdx = queueSource.indexOfFirst { it.url == currentUrl }
+                if (newSourceIdx >= 0) pendingIndex = newSourceIdx
+            }
+            publishSnapshot()
+            return
+        }
+        if (fromIndex !in queue.indices || toIndex !in queue.indices || fromIndex == toIndex) return
+        queue = queue.toMutableList().apply {
+            val moved = removeAt(fromIndex)
+            add(toIndex, moved)
+        }
+        publishSnapshot()
+    }
+
     private fun publishSnapshot() {
         val currentUrl = _nowPlaying.value?.request?.url
         val visibleQueue = if (sharedQueueActive) {

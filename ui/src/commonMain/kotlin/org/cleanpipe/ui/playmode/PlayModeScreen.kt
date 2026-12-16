@@ -128,8 +128,12 @@ import org.cleanpipe.ui.resources.ui_go_to_artist
 import org.cleanpipe.ui.resources.ui_go_to_artist_radio
 import org.cleanpipe.ui.resources.ui_go_to_queue
 import org.cleanpipe.ui.resources.ui_go_to_song_radio
+import org.cleanpipe.ui.resources.ui_jam_added_by
 import org.cleanpipe.ui.resources.ui_jam_live_header
+import org.cleanpipe.ui.resources.ui_jam_move_down
+import org.cleanpipe.ui.resources.ui_jam_move_up
 import org.cleanpipe.ui.resources.ui_jam_reconnecting_header
+import org.cleanpipe.ui.resources.ui_jam_reconnecting_in
 import org.cleanpipe.ui.resources.ui_jam_start_action
 import org.cleanpipe.ui.resources.ui_live_jam
 import org.cleanpipe.ui.resources.ui_lyrics
@@ -616,7 +620,10 @@ private fun Header(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val headerLabel = when {
-                model.jamActive && model.jamReconnecting -> stringResource(Res.string.ui_jam_reconnecting_header)
+                model.jamActive && model.jamReconnecting && model.jamReconnectCountdownSec > 0 ->
+                    stringResource(Res.string.ui_jam_reconnecting_in, model.jamReconnectCountdownSec)
+                model.jamActive && model.jamReconnecting ->
+                    stringResource(Res.string.ui_jam_reconnecting_header)
                 model.jamActive -> stringResource(
                     Res.string.ui_jam_live_header,
                     model.jamParticipants.size.coerceAtLeast(1)
@@ -2302,6 +2309,9 @@ private fun QueueSheet(
     )
     val subtitle = model.queueTitle.ifBlank { trackCount }
     val removeLabel = stringResource(Res.string.ui_remove_from_queue)
+    val moveUpLabel = stringResource(Res.string.ui_jam_move_up)
+    val moveDownLabel = stringResource(Res.string.ui_jam_move_down)
+    val canReorder = !model.jamActive || model.jamIsHost || model.jamGuestsCanControl
 
     PlayModeSheet(onDismiss) {
         Row(
@@ -2442,6 +2452,17 @@ private fun QueueSheet(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                if (model.jamActive && !currentItem.addedBy.isNullOrBlank()) {
+                                    Text(
+                                        stringResource(Res.string.ui_jam_added_by, currentItem.addedBy),
+                                        color = SpotifyGreen.copy(alpha = 0.85f),
+                                        fontSize = 11.sp,
+                                        lineHeight = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                         Spacer(Modifier.height(14.dp))
@@ -2521,8 +2542,19 @@ private fun QueueSheet(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            if (model.jamActive && !item.addedBy.isNullOrBlank()) {
+                                Text(
+                                    stringResource(Res.string.ui_jam_added_by, item.addedBy),
+                                    color = SpotifyGreen.copy(alpha = 0.85f),
+                                    fontSize = 11.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                        if (item.durationSeconds > 0) {
+                        if (item.durationSeconds > 0 && !model.jamActive) {
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 Formats.duration(item.durationSeconds),
@@ -2531,12 +2563,34 @@ private fun QueueSheet(
                                 lineHeight = 14.sp
                             )
                         }
+                        if (canReorder && model.queue.size > 1) {
+                            if (index > 0) {
+                                IconAction(
+                                    icon = PlayModeIcons.ArrowUp,
+                                    description = moveUpLabel,
+                                    tint = Muted,
+                                    onClick = { actions.reorderQueueItem(index, index - 1) },
+                                    size = 30.dp,
+                                    iconSize = 16.dp
+                                )
+                            }
+                            if (index < model.queue.lastIndex) {
+                                IconAction(
+                                    icon = PlayModeIcons.ArrowDown,
+                                    description = moveDownLabel,
+                                    tint = Muted,
+                                    onClick = { actions.reorderQueueItem(index, index + 1) },
+                                    size = 30.dp,
+                                    iconSize = 16.dp
+                                )
+                            }
+                        }
                         IconAction(
                             icon = UiIcons.Remove,
                             description = removeLabel,
                             tint = Muted,
                             onClick = { actions.removeQueueItem(index) },
-                            size = 34.dp,
+                            size = 32.dp,
                             iconSize = 17.dp
                         )
                     }

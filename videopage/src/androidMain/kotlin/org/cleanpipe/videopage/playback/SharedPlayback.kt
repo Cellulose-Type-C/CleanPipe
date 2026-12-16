@@ -77,6 +77,10 @@ internal object SharedPlayback {
         PlaybackEngine.removeAt(index)
     }
 
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        PlaybackEngine.moveQueueItem(fromIndex, toIndex)
+    }
+
     fun setPlaybackSpeed(speed: Float) {
         PlaybackEngine.setPlaybackSpeed(speed)
     }

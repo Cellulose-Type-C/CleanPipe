@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.ArrayRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -319,7 +319,6 @@ internal fun SettingsSingleChoiceRow(
     optionColors: List<Color?>? = null,
     onValueSelected: (String) -> Unit
 ) {
-    val colors = LocalUiColors.current
     var open by remember { mutableStateOf(false) }
     val selectedIndex = values.indexOf(selectedValue)
     val hasSelection = selectedIndex in entries.indices
@@ -344,13 +343,9 @@ internal fun SettingsSingleChoiceRow(
                 Box(
                     modifier = Modifier
                         .size(20.dp)
+                        .shadow(3.dp, CircleShape, clip = false)
                         .clip(CircleShape)
                         .background(swatch)
-                        .border(
-                            1.5.dp,
-                            if (colors.isDark) Color.White.copy(alpha = 0.25f) else Color.Black.copy(alpha = 0.14f),
-                            CircleShape
-                        )
                 )
             }
         },

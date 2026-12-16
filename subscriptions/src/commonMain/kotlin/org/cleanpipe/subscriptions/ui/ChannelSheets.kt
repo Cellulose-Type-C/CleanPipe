@@ -13,7 +13,6 @@ import org.cleanpipe.subscriptions.resources.sb_subscribers
 import org.cleanpipe.subscriptions.resources.sb_unsubscribe
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -287,13 +286,7 @@ internal fun CheckBox(checked: Boolean) {
             modifier = Modifier
                 .size(22.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .then(
-                    if (checked) {
-                        Modifier.background(colors.accent)
-                    } else {
-                        Modifier.border(2.dp, colors.textTertiary, RoundedCornerShape(6.dp))
-                    }
-                )
+                .background(if (checked) colors.accent else colors.chip)
         ) {
             if (checked) Icon(UiIcons.Check, contentDescription = null, tint = colors.onAccent, modifier = Modifier.size(14.dp))
         }

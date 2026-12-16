@@ -2,7 +2,6 @@ package org.cleanpipe.upnext.ui
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -258,12 +257,7 @@ internal fun PmLibraryPage(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(if (selected) palette.accent else Color.Transparent)
-                        .border(
-                            width = if (selected) 0.dp else 1.dp,
-                            color = if (selected) Color.Transparent else palette.border,
-                            shape = CircleShape
-                        )
+                        .background(if (selected) palette.accent else palette.chip)
                         .clickable {
                             filter = if (selected) LibraryFilter.ALL else chipFilter
                         }

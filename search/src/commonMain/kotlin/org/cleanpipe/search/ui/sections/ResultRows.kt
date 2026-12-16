@@ -19,7 +19,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -132,7 +131,6 @@ internal fun VideoRow(item: StreamInfoItem, progress: Float, actions: ResultActi
                 .size(THUMB_WIDTH, THUMB_HEIGHT)
                 .clip(THUMB_SHAPE)
                 .background(colors.skeleton)
-                .border(1.dp, colors.divider.copy(alpha = 0.55f), THUMB_SHAPE)
         ) {
             AsyncImage(
                 model = Images.thumbnail(item.thumbnails),
@@ -446,7 +444,6 @@ internal fun PlaylistRow(item: PlaylistInfoItem, actions: ResultActions) {
                 .size(THUMB_WIDTH, THUMB_HEIGHT)
                 .clip(THUMB_SHAPE)
                 .background(colors.skeleton)
-                .border(1.dp, colors.divider.copy(alpha = 0.55f), THUMB_SHAPE)
         ) {
             AsyncImage(
                 model = Images.thumbnail(item.thumbnails),
@@ -593,14 +590,12 @@ private fun NameWithBadge(name: String, verified: Boolean, fontSize: Int, color:
 /** A round avatar showing the name's initials on a stable color until (or instead of) the image. */
 @Composable
 private fun Avatar(url: String?, name: String, size: Dp) {
-    val colors = LocalSearchColors.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size)
             .clip(CircleShape)
             .background(avatarColor(name))
-            .border(1.dp, colors.divider.copy(alpha = 0.6f), CircleShape)
     ) {
         Text(
             initialsOf(name),

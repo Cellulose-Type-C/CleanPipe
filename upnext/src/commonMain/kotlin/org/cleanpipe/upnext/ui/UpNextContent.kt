@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -600,11 +598,6 @@ private fun PmNavPill(
             .pressScale(interaction, pressedScale = 0.96f)
             .clip(CircleShape)
             .background(if (selected) palette.accent else palette.chip)
-            .border(
-                width = if (selected) 0.dp else 0.75.dp,
-                color = if (selected) Color.Transparent else palette.border,
-                shape = CircleShape
-            )
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,

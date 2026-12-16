@@ -1,7 +1,6 @@
 package org.cleanpipe.subscriptions.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -427,9 +427,9 @@ private fun NameField(name: String, onName: (String) -> Unit) {
                 .padding(top = 6.dp)
                 .fillMaxWidth()
                 .height(48.dp)
+                .shadow(if (focused) 6.dp else 2.dp, RoundedCornerShape(14.dp), clip = false)
                 .clip(RoundedCornerShape(14.dp))
-                .background(colors.card)
-                .then(if (focused) Modifier.border(1.5.dp, colors.accent, RoundedCornerShape(14.dp)) else Modifier)
+                .background(if (focused) colors.sheet else colors.card)
                 .onFocusChanged { focused = it.isFocused }
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         )

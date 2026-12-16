@@ -2,7 +2,6 @@ package org.cleanpipe.upnext.ui
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -614,12 +613,7 @@ internal fun PmArtistPage(
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (artist.subscribed) palette.accent.copy(alpha = 0.16f) else Color.Transparent)
-                            .border(
-                                width = 1.dp,
-                                color = if (artist.subscribed) palette.accent else palette.border,
-                                shape = CircleShape
-                            )
+                            .background(if (artist.subscribed) palette.accent.copy(alpha = 0.22f) else palette.chip)
                             .clickable(onClick = onToggleFollow)
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
@@ -636,7 +630,7 @@ internal fun PmArtistPage(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .border(1.dp, palette.border, CircleShape)
+                                .background(palette.chip)
                                 .clickable { onStartArtistRadio(artist.tracks.first()) }
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {

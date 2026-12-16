@@ -22,18 +22,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +43,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -324,11 +328,22 @@ private fun ErrorReportScreen(
                 color = MaterialTheme.colorScheme.error
             )
 
-            OutlinedTextField(
+            val commentShape = RoundedCornerShape(14.dp)
+            TextField(
                 value = comment,
                 onValueChange = onCommentChange,
                 label = { Text(stringResource(R.string.what_happened_headline)) },
-                modifier = Modifier.fillMaxWidth(),
+                shape = commentShape,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(3.dp, commentShape, clip = false),
                 minLines = 3
             )
 
@@ -336,10 +351,10 @@ private fun ErrorReportScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(onClick = onCopy, modifier = Modifier.weight(1f)) {
+                FilledTonalButton(onClick = onCopy, modifier = Modifier.weight(1f)) {
                     Text(stringResource(android.R.string.copy))
                 }
-                OutlinedButton(onClick = onEmail, modifier = Modifier.weight(1f)) {
+                FilledTonalButton(onClick = onEmail, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.error_report_button_text))
                 }
                 Button(onClick = onGitHub, modifier = Modifier.weight(1f)) {
@@ -356,6 +371,7 @@ private fun ErrorReportScreen(
 
             Surface(
                 tonalElevation = 2.dp,
+                shadowElevation = 4.dp,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -379,6 +395,7 @@ private fun ErrorReportScreen(
 
             Surface(
                 tonalElevation = 1.dp,
+                shadowElevation = 4.dp,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             ) {

@@ -26,15 +26,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +49,7 @@ import org.cleanpipe.ui.components.InfoboxDoodle
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -206,6 +209,11 @@ fun DownloadSetupSheet(
                             kind = candidate
                             selected = state.choices.first { it.kind == kind }.id
                         },
+                        border = null,
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = colors.chip,
+                            selectedContainerColor = colors.accent.copy(alpha = 0.2f)
+                        ),
                         label = { Text(kindName(candidate)) }
                     )
                 }
@@ -234,12 +242,24 @@ fun DownloadSetupSheet(
                     }
                 }
             }
-            OutlinedTextField(
+            TextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
                 enabled = !state.busy,
+                shape = RoundedCornerShape(16.dp),
                 label = { Text(stringResource(Res.string.dl_file_name)) },
+                colors = TextFieldDefaults.colors(
+                    focusedTextColor = colors.textPrimary,
+                    unfocusedTextColor = colors.textPrimary,
+                    focusedContainerColor = colors.card,
+                    unfocusedContainerColor = colors.card,
+                    disabledContainerColor = colors.card.copy(alpha = 0.6f),
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    disabledIndicatorColor = Color.Transparent,
+                    cursorColor = colors.accent
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
             Body(stringResource(Res.string.dl_choose_location_hint))
@@ -271,19 +291,45 @@ fun DownloadsPage(
             Text(stringResource(Res.string.dl_downloads), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
         }
         Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !completed, onClick = { completed = false }, label = {
-                Text(stringResource(Res.string.dl_active_count, state.rows.count { it.status != DownloadStatus.COMPLETED }))
-            })
-            FilterChip(selected = completed, onClick = { completed = true }, label = {
-                Text(stringResource(Res.string.dl_completed_count, state.rows.count { it.status == DownloadStatus.COMPLETED }))
-            })
+            val chipColors = FilterChipDefaults.filterChipColors(
+                containerColor = colors.chip,
+                selectedContainerColor = colors.accent.copy(alpha = 0.2f)
+            )
+            FilterChip(
+                selected = !completed,
+                onClick = { completed = false },
+                border = null,
+                colors = chipColors,
+                label = {
+                    Text(stringResource(Res.string.dl_active_count, state.rows.count { it.status != DownloadStatus.COMPLETED }))
+                }
+            )
+            FilterChip(
+                selected = completed,
+                onClick = { completed = true },
+                border = null,
+                colors = chipColors,
+                label = {
+                    Text(stringResource(Res.string.dl_completed_count, state.rows.count { it.status == DownloadStatus.COMPLETED }))
+                }
+            )
         }
-        OutlinedTextField(
+        TextField(
             value = query,
             onValueChange = { query = it },
             singleLine = true,
             placeholder = { Text(stringResource(Res.string.dl_search)) },
             shape = RoundedCornerShape(18.dp),
+            colors = TextFieldDefaults.colors(
+                focusedTextColor = colors.textPrimary,
+                unfocusedTextColor = colors.textPrimary,
+                focusedContainerColor = colors.card,
+                unfocusedContainerColor = colors.card,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                cursorColor = colors.accent
+            ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
         )
         if (state.loading) {

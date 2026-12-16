@@ -58,9 +58,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +70,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -520,7 +522,8 @@ private fun PrimaryButton(label: String, enabled: Boolean, onClick: () -> Unit) 
 @Composable
 private fun SurveySearchField(value: String, onValue: (String) -> Unit) {
     val colors = LocalUiColors.current
-    OutlinedTextField(
+    val shape = RoundedCornerShape(14.dp)
+    TextField(
         value = value,
         onValueChange = onValue,
         singleLine = true,
@@ -530,31 +533,41 @@ private fun SurveySearchField(value: String, onValue: (String) -> Unit) {
         leadingIcon = {
             Icon(UiIcons.Search, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
         },
+        shape = shape,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
         colors = surveyFieldColors(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(3.dp, shape, clip = false)
     )
 }
 
 @Composable
 private fun PhraseField(value: String, label: String, onValue: (String) -> Unit) {
-    OutlinedTextField(
+    val shape = RoundedCornerShape(14.dp)
+    TextField(
         value = value,
         onValueChange = onValue,
         singleLine = true,
         label = { Text(label) },
+        shape = shape,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         colors = surveyFieldColors(),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(3.dp, shape, clip = false)
     )
 }
 
 @Composable
-private fun surveyFieldColors() = OutlinedTextFieldDefaults.colors(
+private fun surveyFieldColors() = TextFieldDefaults.colors(
     focusedTextColor = LocalUiColors.current.textPrimary,
     unfocusedTextColor = LocalUiColors.current.textPrimary,
-    focusedBorderColor = LocalUiColors.current.accent,
-    unfocusedBorderColor = LocalUiColors.current.divider,
+    focusedContainerColor = LocalUiColors.current.card,
+    unfocusedContainerColor = LocalUiColors.current.card,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
     cursorColor = LocalUiColors.current.accent,
     focusedLabelColor = LocalUiColors.current.accent,
     unfocusedLabelColor = LocalUiColors.current.textSecondary

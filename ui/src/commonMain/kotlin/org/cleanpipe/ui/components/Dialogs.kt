@@ -1,8 +1,6 @@
 package org.cleanpipe.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,10 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +39,7 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -84,12 +83,7 @@ fun InfoBoxPillButton(
         !enabled -> colors.chip.copy(alpha = 0.5f)
         emphasized && monochrome -> colors.textPrimary
         emphasized -> colors.accent
-        else -> if (colors.isDark) Color(0xFF2B2B30) else Color(0xFFECEEF2)
-    }
-    val borderColor = when {
-        !enabled || emphasized -> Color.Transparent
-        colors.isDark -> Color.White.copy(alpha = 0.12f)
-        else -> Color.Black.copy(alpha = 0.08f)
+        else -> if (colors.isDark) Color(0xFF2F2F37) else Color(0xFFE8EAF0)
     }
     val textColor = when {
         !enabled -> colors.textTertiary
@@ -103,13 +97,6 @@ fun InfoBoxPillButton(
             .height(48.dp)
             .clip(shape)
             .background(background)
-            .then(
-                if (borderColor != Color.Transparent) {
-                    Modifier.border(1.dp, borderColor, shape)
-                } else {
-                    Modifier
-                }
-            )
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp)
     ) {
@@ -148,13 +135,11 @@ fun InfoBoxCard(
 ) {
     val colors = LocalUiColors.current
     val centered = doodle != null
-    val surfaceColor = if (colors.isDark) Color(0xFF1E1E22) else Color(0xFFFFFFFF)
-    val borderColor = if (colors.isDark) Color.White.copy(alpha = 0.11f) else Color.Black.copy(alpha = 0.08f)
+    val surfaceColor = if (colors.isDark) Color(0xFF212127) else Color(0xFFFFFFFF)
     Surface(
         color = surfaceColor,
         shape = RoundedCornerShape(26.dp),
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 24.dp,
+        shadowElevation = 28.dp,
         modifier = modifier
             .widthIn(max = 420.dp)
             .fillMaxWidth()
@@ -414,7 +399,7 @@ fun TextPromptCard(
         secondaryLabel = cancelLabel,
         onSecondary = onCancel
     ) {
-        OutlinedTextField(
+        TextField(
             value = value,
             onValueChange = { value = it },
             singleLine = true,
@@ -422,11 +407,14 @@ fun TextPromptCard(
             placeholder = placeholder?.let { { Text(it, color = colors.textSecondary) } },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { confirm() }),
-            colors = OutlinedTextFieldDefaults.colors(
+            colors = TextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
-                focusedBorderColor = colors.accent,
-                unfocusedBorderColor = colors.divider,
+                focusedContainerColor = if (colors.isDark) Color(0xFF2D2D35) else Color(0xFFEBEDF3),
+                unfocusedContainerColor = if (colors.isDark) Color(0xFF16161B) else Color(0xFFF2F3F7),
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
                 cursorColor = colors.accent
             ),
             modifier = Modifier
@@ -486,9 +474,8 @@ fun SingleChoiceBoxCard(
     optionColors: List<Color?>? = null
 ) {
     val colors = LocalUiColors.current
-    val groupBg = if (colors.isDark) Color(0xFF141417) else Color(0xFFF3F4F7)
-    val groupBorder = if (colors.isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
-    val selectedRowBg = if (colors.isDark) Color(0xFF28282E) else Color(0xFFFFFFFF)
+    val groupBg = if (colors.isDark) Color(0xFF141418) else Color(0xFFF0F2F6)
+    val selectedRowBg = if (colors.isDark) Color(0xFF2C2C35) else Color(0xFFFFFFFF)
     InfoBoxCard(
         title = title,
         message = message?.let(::AnnotatedString),
@@ -505,7 +492,6 @@ fun SingleChoiceBoxCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(groupBg)
-                .border(1.dp, groupBorder, RoundedCornerShape(18.dp))
                 .padding(6.dp)
         ) {
             options.forEachIndexed { index, label ->
@@ -519,13 +505,12 @@ fun SingleChoiceBoxCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (selected) Modifier.shadow(6.dp, shape, clip = false) else Modifier)
                         .clip(shape)
                         .background(rowBg)
                         .then(
                             if (selected) {
-                                Modifier
-                                    .background(activeAccent.copy(alpha = if (colors.isDark) 0.14f else 0.08f))
-                                    .border(1.5.dp, activeAccent.copy(alpha = if (colors.isDark) 0.72f else 0.85f), shape)
+                                Modifier.background(activeAccent.copy(alpha = if (colors.isDark) 0.16f else 0.10f))
                             } else {
                                 Modifier
                             }
@@ -538,17 +523,9 @@ fun SingleChoiceBoxCard(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(24.dp)
+                                .shadow(if (selected) 4.dp else 1.dp, CircleShape, clip = false)
                                 .clip(CircleShape)
                                 .background(swatch)
-                                .border(
-                                    width = if (selected) 2.dp else 1.5.dp,
-                                    color = if (selected) {
-                                        if (colors.isDark) Color.White.copy(alpha = 0.90f) else Color.Black.copy(alpha = 0.25f)
-                                    } else {
-                                        if (colors.isDark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.14f)
-                                    },
-                                    shape = CircleShape
-                                )
                         ) {
                             if (selected) {
                                 val checkTint = if (swatch == Color(0xFFF5F5F7)) Color(0xFF141417) else Color.White
@@ -567,12 +544,7 @@ fun SingleChoiceBoxCard(
                                 .size(22.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (selected) colors.accent else colors.textTertiary.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
-                                )
-                                .border(
-                                    width = if (selected) 0.dp else 1.5.dp,
-                                    color = if (selected) Color.Transparent else colors.textTertiary.copy(alpha = 0.45f),
-                                    shape = CircleShape
+                                    if (selected) colors.accent else colors.textTertiary.copy(alpha = if (colors.isDark) 0.24f else 0.18f)
                                 )
                         ) {
                             if (selected) {
@@ -654,9 +626,8 @@ fun MultiChoiceBoxCard(
     doodle: InfoboxDoodle? = null
 ) {
     val colors = LocalUiColors.current
-    val groupBg = if (colors.isDark) Color(0xFF141417) else Color(0xFFF3F4F7)
-    val groupBorder = if (colors.isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.06f)
-    val selectedRowBg = if (colors.isDark) Color(0xFF28282E) else Color(0xFFFFFFFF)
+    val groupBg = if (colors.isDark) Color(0xFF141418) else Color(0xFFF0F2F6)
+    val selectedRowBg = if (colors.isDark) Color(0xFF2C2C35) else Color(0xFFFFFFFF)
     val checkedState = remember(options.size, initialSelectedIndices) {
         List(options.size) { idx -> idx in initialSelectedIndices }.toMutableStateList()
     }
@@ -682,7 +653,6 @@ fun MultiChoiceBoxCard(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(groupBg)
-                .border(1.dp, groupBorder, RoundedCornerShape(18.dp))
                 .padding(6.dp)
         ) {
             options.forEachIndexed { index, label ->
@@ -694,13 +664,12 @@ fun MultiChoiceBoxCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (checked) Modifier.shadow(6.dp, shape, clip = false) else Modifier)
                         .clip(shape)
                         .background(rowBg)
                         .then(
                             if (checked) {
-                                Modifier
-                                    .background(colors.accent.copy(alpha = if (colors.isDark) 0.14f else 0.08f))
-                                    .border(1.5.dp, colors.accent.copy(alpha = if (colors.isDark) 0.72f else 0.85f), shape)
+                                Modifier.background(colors.accent.copy(alpha = if (colors.isDark) 0.16f else 0.10f))
                             } else {
                                 Modifier
                             }
@@ -715,12 +684,7 @@ fun MultiChoiceBoxCard(
                             .size(22.dp)
                             .clip(boxShape)
                             .background(
-                                if (checked) colors.accent else colors.textTertiary.copy(alpha = if (colors.isDark) 0.16f else 0.12f)
-                            )
-                            .border(
-                                width = if (checked) 0.dp else 1.5.dp,
-                                color = if (checked) Color.Transparent else colors.textTertiary.copy(alpha = 0.45f),
-                                shape = boxShape
+                                if (checked) colors.accent else colors.textTertiary.copy(alpha = if (colors.isDark) 0.24f else 0.18f)
                             )
                     ) {
                         if (checked) {
@@ -795,19 +759,19 @@ fun CleanDropdownMenu(
     offset: DpOffset = DpOffset(0.dp, 4.dp),
     title: String? = null,
     doodle: InfoboxDoodle? = null,
-    containerColor: Color = if (LocalUiColors.current.isDark) Color(0xFF1E1E22) else LocalUiColors.current.sheet,
-    borderColor: Color = if (LocalUiColors.current.isDark) Color.White.copy(alpha = 0.11f) else Color.Black.copy(alpha = 0.08f),
+    containerColor: Color = if (LocalUiColors.current.isDark) Color(0xFF222228) else LocalUiColors.current.sheet,
+    borderColor: Color = Color.Transparent,
     titleColor: Color = LocalUiColors.current.textPrimary,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val dividerColor = if (borderColor != Color.Transparent) borderColor else LocalUiColors.current.divider
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         offset = offset,
         shape = RoundedCornerShape(18.dp),
         containerColor = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 18.dp,
+        shadowElevation = 22.dp,
         modifier = modifier.widthIn(min = 216.dp)
     ) {
         if (title != null) {
@@ -828,7 +792,7 @@ fun CleanDropdownMenu(
                     fontWeight = FontWeight.Bold
                 )
             }
-            HorizontalDivider(color = borderColor, modifier = Modifier.padding(bottom = 4.dp))
+            HorizontalDivider(color = dividerColor, modifier = Modifier.padding(bottom = 4.dp))
         }
         content()
     }

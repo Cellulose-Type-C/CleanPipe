@@ -2,7 +2,6 @@ package org.cleanpipe.upnext.ui
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -613,7 +612,6 @@ private fun FeatureQuickCard(
             .pressScale(interaction, pressedScale = 0.96f)
             .clip(shape)
             .background(Brush.linearGradient(gradient))
-            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,

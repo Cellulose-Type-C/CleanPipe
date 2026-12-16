@@ -1,9 +1,7 @@
 package org.cleanpipe.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -62,9 +61,9 @@ fun EmptyState(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(84.dp)
+                .shadow(8.dp, CircleShape, clip = false)
                 .clip(CircleShape)
                 .background(colors.card)
-                .border(1.dp, colors.divider.copy(alpha = 0.7f), CircleShape)
         ) {
             Icon(icon, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(36.dp))
         }

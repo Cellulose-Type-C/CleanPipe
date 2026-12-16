@@ -21,7 +21,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -137,7 +136,6 @@ internal fun Pill(
                 .height(34.dp)
                 .clip(CircleShape)
                 .background(animatedBg)
-                .then(if (borderColor != null) Modifier.border(1.dp, borderColor, CircleShape) else Modifier)
                 .padding(horizontal = horizontalPadding),
             content = content
         )
@@ -158,7 +156,6 @@ internal fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit, m
         background = if (selected) colors.chipSelected else colors.chip,
         selected = selected,
         role = Role.RadioButton,
-        borderColor = if (selected) null else colors.divider,
         modifier = modifier
     ) {
         Text(

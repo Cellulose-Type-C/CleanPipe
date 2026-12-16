@@ -16,7 +16,6 @@ import org.cleanpipe.ui.resources.ui_video_actions
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -160,7 +159,6 @@ internal fun SearchVideoMenuSheet(
                         .size(107.dp, 60.dp)
                         .clip(thumbShape)
                         .background(colors.skeleton)
-                        .border(1.dp, colors.divider.copy(alpha = 0.55f), thumbShape)
                 ) {
                     if (video.thumbnailUrl != null) {
                         AsyncImage(

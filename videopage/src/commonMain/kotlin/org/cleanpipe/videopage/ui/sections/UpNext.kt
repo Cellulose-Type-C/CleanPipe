@@ -2,7 +2,6 @@ package org.cleanpipe.videopage.ui.sections
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +63,6 @@ internal fun UpNextRow(item: StreamInfoItem, onClick: () -> Unit) {
                 .size(width = 156.dp, height = 88.dp)
                 .clip(UP_NEXT_THUMB_SHAPE)
                 .background(colors.skeleton)
-                .border(1.dp, colors.tileBorder.copy(alpha = 0.5f), UP_NEXT_THUMB_SHAPE)
         ) {
             AsyncImage(
                 model = Images.best(item.thumbnails, maxHeight = 360),

@@ -21,7 +21,6 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -50,6 +49,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -94,20 +94,15 @@ internal fun SearchTopBar(
     onVoiceSearch: () -> Unit
 ) {
     val colors = LocalSearchColors.current
-    val borderColor by animateColorAsState(
-        targetValue = if (editing) colors.accent else colors.divider,
-        animationSpec = MotionSpecs.stateFade(180),
-        label = "searchBorderColor"
-    )
     val iconColor by animateColorAsState(
         targetValue = if (editing) colors.accent else colors.textSecondary,
         animationSpec = MotionSpecs.stateFade(180),
         label = "searchIconColor"
     )
-    val borderWidth by animateDpAsState(
-        targetValue = if (editing) 1.5.dp else 1.dp,
+    val fieldElevation by animateDpAsState(
+        targetValue = if (editing) 6.dp else 2.dp,
         animationSpec = MotionSpecs.snappySpring(),
-        label = "searchBorderWidth"
+        label = "searchFieldElevation"
     )
     val fieldInteraction = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxWidth()) {
@@ -125,9 +120,9 @@ internal fun SearchTopBar(
                     .weight(1f)
                     .height(44.dp)
                     .pressScale(fieldInteraction, pressedScale = 0.985f, enabled = !editing)
+                    .shadow(fieldElevation, FIELD_SHAPE, clip = false)
                     .clip(FIELD_SHAPE)
                     .background(colors.field)
-                    .border(borderWidth, borderColor, FIELD_SHAPE)
                     .padding(start = 14.dp, end = 2.dp)
             ) {
                 Icon(

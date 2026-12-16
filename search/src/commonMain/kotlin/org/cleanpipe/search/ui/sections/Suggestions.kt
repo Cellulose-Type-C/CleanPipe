@@ -15,7 +15,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -156,7 +156,6 @@ internal fun SuggestionList(
                                 .fillMaxWidth()
                                 .clip(hintShape)
                                 .background(colors.hint)
-                                .border(1.dp, colors.divider.copy(alpha = 0.7f), hintShape)
                                 .padding(horizontal = 14.dp, vertical = 12.dp)
                         )
                     }
@@ -180,9 +179,9 @@ private fun EmptySearchPrompt() {
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(68.dp)
+                .shadow(6.dp, CircleShape, clip = false)
                 .clip(CircleShape)
                 .background(colors.field)
-                .border(1.dp, colors.divider, CircleShape)
         ) {
             Icon(
                 SearchIcons.Search,
@@ -223,8 +222,7 @@ private fun OpenLinkCard(url: String, onClick: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .pressScale(interaction, pressedScale = 0.985f)
             .clip(shape)
-            .background(colors.accent.copy(alpha = 0.10f))
-            .border(1.dp, colors.accent.copy(alpha = 0.28f), shape)
+            .background(colors.accent.copy(alpha = 0.14f))
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,

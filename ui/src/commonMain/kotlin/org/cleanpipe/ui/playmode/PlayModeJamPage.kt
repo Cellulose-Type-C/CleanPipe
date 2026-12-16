@@ -28,11 +28,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -336,50 +336,53 @@ private fun SetupJamContent(
 
     Spacer(Modifier.height(18.dp))
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
+    val fieldColors = TextFieldDefaults.colors(
         focusedTextColor = JamTextPrimary,
         unfocusedTextColor = JamTextPrimary,
-        focusedBorderColor = accent.copy(alpha = 0.8f),
-        unfocusedBorderColor = JamBorderSubtle,
+        focusedContainerColor = Color(0xFF28282F),
+        unfocusedContainerColor = JamCardBg,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
         focusedLabelColor = accent,
         unfocusedLabelColor = JamTextMuted,
         cursorColor = accent
     )
 
     if (joinTab) {
-        OutlinedTextField(
+        TextField(
             value = roomCode,
             onValueChange = { roomCode = it },
             label = { Text(stringResource(Res.string.ui_jam_room_code)) },
             placeholder = { Text(stringResource(Res.string.ui_jam_room_code_hint), color = JamTextMuted) },
             singleLine = true,
             colors = fieldColors,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
     }
 
-    OutlinedTextField(
+    TextField(
         value = displayName,
         onValueChange = { displayName = it.take(32) },
         label = { Text(stringResource(Res.string.ui_jam_your_name)) },
         singleLine = true,
         colors = fieldColors,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     )
 
     Spacer(Modifier.height(12.dp))
 
-    OutlinedTextField(
+    TextField(
         value = serverUrl,
         onValueChange = { serverUrl = it },
         label = { Text(stringResource(Res.string.ui_jam_server_url)) },
         placeholder = { Text(stringResource(Res.string.ui_jam_server_hint), color = JamTextMuted) },
         singleLine = true,
         colors = fieldColors,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
     )
 

@@ -36,7 +36,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -387,7 +386,7 @@ internal fun PageLayer(
                             val frac = i.toFloat() / layers
                             val spread = shadowRadius * shadow * frac
                             val yOffset = shadowRadius * 0.25f * shadow * frac
-                            val alpha = 0.12f * fade * shadow * (1f - frac * 0.65f)
+                            val alpha = 0.16f * fade * shadow * (1f - frac * 0.65f)
                             drawRoundRect(
                                 color = Color.Black.copy(alpha = alpha),
                                 topLeft = Offset(surface.left - spread * 0.35f, surface.top - spread * 0.15f + yOffset),
@@ -402,15 +401,6 @@ internal fun PageLayer(
                         size = Size(surface.width, surface.height),
                         cornerRadius = CornerRadius(radius, radius)
                     )
-                    if (shadow > 0f) {
-                        drawRoundRect(
-                            color = colors.tileBorder.copy(alpha = fade * shadow * 0.9f),
-                            topLeft = Offset(surface.left, surface.top),
-                            size = Size(surface.width, surface.height),
-                            cornerRadius = CornerRadius(radius, radius),
-                            style = Stroke(width = 1.dp.toPx())
-                        )
-                    }
                     // Above the full player, the status bar area belongs to the video.
                     if (!isFullscreen && statusTop > 0f && f > 0f) {
                         val video = videoRect()

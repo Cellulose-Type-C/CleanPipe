@@ -27,9 +27,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,8 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -409,17 +411,23 @@ private fun CreatePlaylistSection(
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(14.dp))
-        OutlinedTextField(
+        val fieldShape = RoundedCornerShape(14.dp)
+        TextField(
             value = name,
             onValueChange = { name = it },
             placeholder = { Text(stringResource(R.string.name), color = colors.textTertiary) },
             singleLine = true,
             enabled = !busy,
-            colors = OutlinedTextFieldDefaults.colors(
+            shape = fieldShape,
+            colors = TextFieldDefaults.colors(
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
-                focusedBorderColor = colors.accent,
-                unfocusedBorderColor = colors.divider,
+                focusedContainerColor = colors.card,
+                unfocusedContainerColor = colors.card,
+                disabledContainerColor = colors.card,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
                 cursorColor = colors.accent
             ),
             keyboardOptions = KeyboardOptions(
@@ -434,6 +442,7 @@ private fun CreatePlaylistSection(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                .shadow(3.dp, fieldShape, clip = false)
                 .focusRequester(focusRequester)
         )
         Spacer(Modifier.height(16.dp))

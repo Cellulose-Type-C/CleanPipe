@@ -111,7 +111,6 @@ internal fun TypeChips(
             Pill(
                 onClick = onOpenFilters,
                 background = if (hasActiveFilter) colors.chipSelected else colors.chip,
-                borderColor = if (hasActiveFilter) null else colors.divider,
                 description = stringResource(Res.string.sp_filters),
                 horizontalPadding = 10.dp
             ) {

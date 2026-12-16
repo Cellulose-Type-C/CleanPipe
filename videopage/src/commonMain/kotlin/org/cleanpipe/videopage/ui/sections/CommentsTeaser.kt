@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +67,6 @@ internal fun CommentsTeaser(state: CommentsUi, onOpen: () -> Unit, onRetry: () -
             .pressScale(interactionSource, pressedScale = 0.985f, enabled = interactive)
             .clip(TEASER_SHAPE)
             .background(colors.miniCard)
-            .border(1.dp, colors.tileBorder, TEASER_SHAPE)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,

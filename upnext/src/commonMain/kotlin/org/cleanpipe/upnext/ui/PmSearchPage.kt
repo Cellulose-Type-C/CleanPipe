@@ -3,7 +3,6 @@ package org.cleanpipe.upnext.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -502,11 +501,6 @@ private fun PmActiveSearchView(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(if (selected) palette.accent else palette.chip)
-                            .border(
-                                width = if (selected) 0.dp else 0.75.dp,
-                                color = if (selected) Color.Transparent else palette.border,
-                                shape = CircleShape
-                            )
                             .clickable { onSubmit(state.search.query, filter) }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {

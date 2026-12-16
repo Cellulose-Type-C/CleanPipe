@@ -45,7 +45,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -86,6 +85,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -365,9 +365,9 @@ private fun HomeLanding(state: HomeUiState.Off, actions: HomeActions, modifier: 
                 .widthIn(max = 420.dp)
                 .pressScale(searchInteraction, pressedScale = 0.98f)
                 .height(52.dp)
+                .shadow(6.dp, CircleShape, clip = false)
                 .clip(CircleShape)
                 .background(colors.card)
-                .border(1.dp, colors.divider.copy(alpha = 0.8f), CircleShape)
                 .clickable(
                     interactionSource = searchInteraction,
                     indication = LocalIndication.current,

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -28,6 +29,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +77,9 @@ import org.cleanpipe.upnext.resources.pm_jump_back_in
 import org.cleanpipe.upnext.resources.pm_listened_empty_message
 import org.cleanpipe.upnext.resources.pm_listened_empty_title
 import org.cleanpipe.upnext.resources.pm_listener_name
+import org.cleanpipe.upnext.resources.pm_load_more
 import org.cleanpipe.upnext.resources.pm_loading
+import org.cleanpipe.upnext.resources.pm_loading_more
 import org.cleanpipe.upnext.resources.pm_no_match
 import org.cleanpipe.upnext.resources.pm_play
 import org.cleanpipe.upnext.resources.pm_playlist_videos
@@ -100,7 +105,6 @@ import org.cleanpipe.upnext.resources.pm_shuffle
 import org.cleanpipe.upnext.resources.pm_sort
 import org.cleanpipe.upnext.resources.pm_sort_artist
 import org.cleanpipe.upnext.resources.pm_sort_az
-import org.cleanpipe.upnext.resources.pm_sort_default
 import org.cleanpipe.upnext.resources.pm_sort_duration
 import org.cleanpipe.upnext.resources.pm_sort_history
 import org.cleanpipe.upnext.resources.pm_sort_oldest
@@ -129,7 +133,8 @@ internal fun PmCollectionDetailPage(
     onPlayAll: (List<PlayModeTrackItem>, Int, Boolean) -> Unit,
     onTrackMore: (PlayModeTrackItem) -> Unit,
     onStartRadio: (PlayModeTrackItem) -> Unit,
-    onShareCollection: () -> Unit
+    onShareCollection: () -> Unit,
+    onLoadMore: () -> Unit = {}
 ) {
     var filterQuery by rememberSaveable(detail.id) { mutableStateOf("") }
     var sort by rememberSaveable(detail.id) { mutableStateOf(CollectionSort.DEFAULT) }
@@ -177,12 +182,26 @@ internal fun PmCollectionDetailPage(
         CollectionSort.DURATION -> stringResource(Res.string.pm_sort_duration)
     }
 
+    val listState = rememberLazyListState()
+    val shouldLoadMore by remember(listState, detail.hasMore, detail.loading, detail.loadingMore, filterQuery) {
+        derivedStateOf {
+            if (!detail.hasMore || detail.loading || detail.loadingMore || filterQuery.isNotBlank()) return@derivedStateOf false
+            val total = listState.layoutInfo.totalItemsCount
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            total > 0 && lastVisible >= total - 5
+        }
+    }
+    LaunchedEffect(shouldLoadMore) {
+        if (shouldLoadMore) onLoadMore()
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(palette.bg)
     ) {
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(bottom = 112.dp),
             modifier = Modifier.fillMaxSize()
         ) {
@@ -474,6 +493,15 @@ internal fun PmCollectionDetailPage(
                             onMore = { onTrackMore(track) }
                         )
                     }
+                    if (detail.loadingMore || detail.hasMore) {
+                        item(key = "collection_load_more") {
+                            PmLoadMoreFooter(
+                                loadingMore = detail.loadingMore,
+                                palette = palette,
+                                onLoadMore = onLoadMore
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -492,7 +520,8 @@ internal fun PmArtistPage(
     onToggleFollow: () -> Unit,
     onPlayTracks: (List<PlayModeTrackItem>, Int, Boolean) -> Unit,
     onTrackMore: (PlayModeTrackItem) -> Unit,
-    onStartArtistRadio: (PlayModeTrackItem) -> Unit
+    onStartArtistRadio: (PlayModeTrackItem) -> Unit,
+    onLoadMore: () -> Unit = {}
 ) {
     val heroTint = rememberPmArtworkTint(artist.avatarUrl ?: artist.bannerUrl, fallback = Color(0xFF224252))
     val backdrop = remember(heroTint, palette.bg) {
@@ -502,8 +531,21 @@ internal fun PmArtistPage(
             1.0f to palette.bg
         )
     }
+    val listState = rememberLazyListState()
+    val shouldLoadMore by remember(listState, artist.hasMore, artist.loading, artist.loadingMore) {
+        derivedStateOf {
+            if (!artist.hasMore || artist.loading || artist.loadingMore) return@derivedStateOf false
+            val total = listState.layoutInfo.totalItemsCount
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            total > 0 && lastVisible >= total - 5
+        }
+    }
+    LaunchedEffect(shouldLoadMore) {
+        if (shouldLoadMore) onLoadMore()
+    }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 112.dp),
         modifier = Modifier
             .fillMaxSize()
@@ -677,6 +719,70 @@ internal fun PmArtistPage(
                         onMore = { onTrackMore(track) }
                     )
                 }
+                if (artist.loadingMore || artist.hasMore) {
+                    item(key = "artist_load_more") {
+                        PmLoadMoreFooter(
+                            loadingMore = artist.loadingMore,
+                            palette = palette,
+                            onLoadMore = onLoadMore
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PmLoadMoreFooter(
+    loadingMore: Boolean,
+    palette: PmPalette,
+    onLoadMore: () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 18.dp)
+    ) {
+        if (loadingMore) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CircularProgressIndicator(
+                    color = palette.accent,
+                    strokeWidth = 2.2.dp,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = stringResource(Res.string.pm_loading_more),
+                    color = palette.inkMuted,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        } else {
+            val interaction = remember { MutableInteractionSource() }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .pressScale(interaction, pressedScale = 0.95f)
+                    .clip(CircleShape)
+                    .background(palette.chip)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        onClick = onLoadMore
+                    )
+                    .padding(horizontal = 20.dp, vertical = 9.dp)
+            ) {
+                Text(
+                    text = stringResource(Res.string.pm_load_more),
+                    color = palette.ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }

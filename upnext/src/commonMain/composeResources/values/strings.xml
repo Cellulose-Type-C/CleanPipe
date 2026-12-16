@@ -137,5 +137,7 @@
     <string name="pm_settings_all_desc">Appearance, language, privacy, and player preferences</string>
     <string name="pm_empty_collection">No tracks here yet</string>
     <string name="pm_loading">Loading…</string>
+    <string name="pm_load_more">Load more</string>
+    <string name="pm_loading_more">Loading more…</string>
     <string name="pm_choose_playlist">Add to playlist</string>
 </resources>

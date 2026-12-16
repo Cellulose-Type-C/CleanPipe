@@ -44,7 +44,6 @@ import org.cleanpipe.ui.components.ConfirmDialog
 import org.cleanpipe.ui.components.InfoBoxDialog
 import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.LocalTabReselectTicks
-import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.TextPromptDialog
 import org.cleanpipe.ui.components.pressScale
 import org.cleanpipe.ui.platform.PlatformBackHandler
@@ -89,14 +88,17 @@ internal class UpNextActions(
     val markSongsIntroSeen: () -> Unit = {},
     val videoActions: VideoActions,
     val search: (String, PlayModeSearchFilter) -> Unit = { _, _ -> },
+    val loadMoreSearch: () -> Unit = {},
     val clearSearch: () -> Unit = {},
     val deleteSearchHistory: (String) -> Unit = {},
     val openLocalPlaylistDetail: (PlayModePlaylistItem) -> Unit = {},
     val openRemotePlaylistDetail: (PlayModePlaylistItem) -> Unit = {},
+    val loadMoreCollectionTracks: () -> Unit = {},
     val openLikedSongsDetail: () -> Unit = {},
     val openTopSongsDetail: () -> Unit = {},
     val closeCollectionDetail: () -> Unit = {},
     val openArtistDetail: (PlayModeArtistItem) -> Unit = {},
+    val loadMoreArtistTracks: () -> Unit = {},
     val closeArtistDetail: () -> Unit = {},
     val toggleFollowArtist: (PlayModeArtistDetail) -> Unit = {},
     val playTracks: (List<PlayModeTrackItem>, Int, Boolean, String) -> Unit = { _, _, _, _ -> },
@@ -257,7 +259,8 @@ internal fun UpNextContent(
                                         url = url,
                                         thumbnailUrl = detail.coverUrl
                                     )
-                                }
+                                },
+                                onLoadMore = actions.loadMoreCollectionTracks
                             )
                         } else {
                             subPage = PmSubPage.NONE
@@ -277,7 +280,8 @@ internal fun UpNextContent(
                                     actions.playTracks(tracks, index, shuffle, artistDetail.name)
                                 },
                                 onTrackMore = { contextTrack = it },
-                                onStartArtistRadio = { track -> actions.openTrackRadio(track, true) }
+                                onStartArtistRadio = { track -> actions.openTrackRadio(track, true) },
+                                onLoadMore = actions.loadMoreArtistTracks
                             )
                         } else {
                             subPage = PmSubPage.NONE
@@ -376,6 +380,7 @@ internal fun UpNextContent(
                                         actions.clearSearch()
                                     },
                                     onSubmitSearch = { q, filter -> actions.search(q, filter) },
+                                    onLoadMore = actions.loadMoreSearch,
                                     onDeleteRecentSearch = actions.deleteSearchHistory,
                                     onPlayTrack = { track, all ->
                                         val idx = all.indexOfFirst { it.url == track.url }.coerceAtLeast(0)

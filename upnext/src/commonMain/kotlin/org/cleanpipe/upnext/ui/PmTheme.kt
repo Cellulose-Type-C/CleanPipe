@@ -156,26 +156,26 @@ internal fun pmPalette(colors: UiColors): PmPalette = when {
 
 internal object PmIcons {
     val Home by lazy {
-        stroke("M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z")
+        stroke("M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z", width = 2.2f)
     }
     val HomeFilled by lazy {
         fill("M12 3L3 10.5V20a1 1 0 0 0 1 1h5.5v-6.5h5V21H20a1 1 0 0 0 1-1v-9.5L12 3z")
     }
     val Library by lazy {
-        stroke("M5 4v16", "M10 4v16", "M15 4.5l4.5 15.5", width = 1.85f)
+        stroke("M5 4v16", "M10.5 4v16", "M15.2 4.5l4.3 15.5", width = 2.25f)
     }
     val LibraryFilled by lazy {
         fill(
-            "M4 4h2.4v16H4z",
-            "M9.2 4h2.4v16H9.2z",
-            "M14.3 4.8l2.2-.7 4.4 15.1-2.2.7z"
+            "M4 4h2.6v16H4z",
+            "M9.4 4h2.6v16H9.4z",
+            "M14.4 4.8l2.4-.7 4.4 15.1-2.4.7z"
         )
     }
     val Heart by lazy {
         stroke(
             "M20.8 5.6C18.5 3.3 14.8 3.7 12 6.5C9.2 3.7 5.5 3.3 3.2 5.6" +
                 "C0.8 8 2 12 4 14L12 21L20 14C22 12 23.2 8 20.8 5.6Z",
-            width = 1.75f
+            width = 2.2f
         )
     }
     val HeartFilled by lazy {
@@ -186,12 +186,12 @@ internal object PmIcons {
     }
     val Radio by lazy {
         stroke(
-            "M12 12m-1.5 0a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0",
+            "M12 12m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0",
             "M8.5 8.5a5 5 0 0 0 0 7",
             "M15.5 8.5a5 5 0 0 1 0 7",
             "M5.5 5.5a9.2 9.2 0 0 0 0 13",
             "M18.5 5.5a9.2 9.2 0 0 1 0 13",
-            width = 1.75f
+            width = 2.2f
         )
     }
     val Jam by lazy {
@@ -200,7 +200,7 @@ internal object PmIcons {
             "M16.5 11.5a2.5 2.5 0 1 0 0-5a2.5 2.5 0 0 0 0 5z",
             "M3.5 19c0-2.8 2.4-4.5 5.5-4.5s5.5 1.7 5.5 4.5",
             "M15 14.7c2.4.2 4.5 1.6 4.5 4.3",
-            width = 1.75f
+            width = 2.2f
         )
     }
     val Pin by lazy {
@@ -210,7 +210,7 @@ internal object PmIcons {
         stroke(
             "M7 4v15M4 16l3 3 3-3",
             "M17 20V5M14 8l3-3 3 3",
-            width = 1.75f
+            width = 2.2f
         )
     }
     val Grid by lazy {
@@ -219,35 +219,136 @@ internal object PmIcons {
             "M13.5 4H20v6.5h-6.5z",
             "M4 13.5h6.5V20H4z",
             "M13.5 13.5H20V20h-6.5z",
-            width = 1.7f
+            width = 2.15f
         )
     }
     val ListRows by lazy {
         stroke(
             "M4 6.5h16M4 12h16M4 17.5h16",
-            width = 1.8f
+            width = 2.25f
         )
     }
     val Equalizer by lazy {
         fill(
-            "M5 12h2.6v8H5z",
-            "M10.7 5h2.6v15h-2.6z",
-            "M16.4 9h2.6v11h-2.6z"
+            "M4.5 12h3v8h-3z",
+            "M10.5 5h3v15h-3z",
+            "M16.5 9h3v11h-3z"
         )
     }
     val Copy by lazy {
-        stroke("M9 9h10v11H9z", "M5 15H4V5h10v1", width = 1.75f)
+        stroke("M9 9h10v11H9z", "M5 15H4V5h10v1", width = 2.15f)
     }
     val Speaker by lazy {
         stroke(
             "M5 9v6h4l5 4V5L9 9H5z",
             "M17 9.5a3.5 3.5 0 0 1 0 5",
             "M19.5 7a7 7 0 0 1 0 10",
-            width = 1.7f
+            width = 2.15f
         )
     }
 
-    private fun stroke(vararg paths: String, width: Float = 1.75f): ImageVector =
+    // --- Distinct bold genre glyphs for Search & Browse cards ---
+    val GenrePop by lazy {
+        fill("M12 2l2.6 6.2L21 9.5l-4.8 4.4 1.3 6.6L12 17.2 6.5 20.5l1.3-6.6L3 9.5l6.4-1.3z")
+    }
+    val GenreIndie by lazy {
+        stroke(
+            "M12 12m-8.5 0a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0",
+            "M12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0",
+            "M7.5 12a4.5 4.5 0 0 1 4.5-4.5",
+            "M16.5 12a4.5 4.5 0 0 1-4.5 4.5",
+            width = 2.15f
+        )
+    }
+    val GenreHipHop by lazy {
+        stroke(
+            "M3 9h18v10H3z",
+            "M7 9V6h10v3",
+            "M8 14m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0",
+            "M16 14m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0",
+            width = 2.15f
+        )
+    }
+    val GenreRock by lazy {
+        fill("M13.5 2L4.5 13.5h6.2L9.5 22l10-12.5h-6.2L13.5 2z")
+    }
+    val GenrePodcasts by lazy {
+        stroke(
+            "M12 4a2.8 2.8 0 0 1 2.8 2.8v4.6a2.8 2.8 0 1 1-5.6 0V6.8A2.8 2.8 0 0 1 12 4z",
+            "M6.5 11.4a5.5 5.5 0 0 0 11 0",
+            "M12 17v3.5M8.5 20.5h7",
+            width = 2.2f
+        )
+    }
+    val GenreComedy by lazy {
+        stroke(
+            "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0",
+            "M8 13.5c1 2.4 2.6 3.5 4 3.5s3-1.1 4-3.5",
+            "M8.5 9.5h.01M15.5 9.5h.01",
+            width = 2.25f
+        )
+    }
+    val GenreNews by lazy {
+        stroke(
+            "M12 12m-8.5 0a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0",
+            "M3.8 9h16.4M3.8 15h16.4",
+            "M12 3.5c2.6 2.3 3.8 5.2 3.8 8.5s-1.2 6.2-3.8 8.5c-2.6-2.3-3.8-5.2-3.8-8.5s1.2-6.2 3.8-8.5z",
+            width = 2.0f
+        )
+    }
+    val GenreCrime by lazy {
+        stroke(
+            "M10.5 10.5m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0",
+            "M15.2 15.2L20.5 20.5",
+            "M10.5 7.5v3.2M10.5 13.4h.01",
+            width = 2.25f
+        )
+    }
+    val GenreLofi by lazy {
+        stroke(
+            "M4.5 10h11v6.5a3.5 3.5 0 0 1-3.5 3.5H8a3.5 3.5 0 0 1-3.5-3.5V10z",
+            "M15.5 11.5h2.2a2.3 2.3 0 0 1 0 4.6h-2.2",
+            "M7.5 6.5c0-1 .8-1.5.8-2.5",
+            "M11.5 6.5c0-1 .8-1.5.8-2.5",
+            width = 2.15f
+        )
+    }
+    val GenreCharts by lazy {
+        fill(
+            "M4 13h4v7H4z",
+            "M10 4h4v16h-4z",
+            "M16 9h4v11h-4z"
+        )
+    }
+    val GenreFocus by lazy {
+        stroke(
+            "M12 12m-8.5 0a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0",
+            "M12 12m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0",
+            "M12 12m-1.2 0a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0",
+            width = 2.15f
+        )
+    }
+    val GenreWorkout by lazy {
+        stroke(
+            "M6.5 8v8M17.5 8v8M4 9.8v4.4M20 9.8v4.4M6.5 12h11",
+            width = 2.45f
+        )
+    }
+    val GenreElectronic by lazy {
+        stroke(
+            "M3 13l2.5-5 3 9 3.5-12 3 11 2.5-6 3.5 3",
+            width = 2.3f
+        )
+    }
+    val GenreAcoustic by lazy {
+        stroke(
+            "M14.5 4.5l5 5-3.2 3.2a4.5 4.5 0 0 1-1.3 5.2 4.5 4.5 0 0 1-6.4 0 4.5 4.5 0 0 1 0-6.4 4.5 4.5 0 0 1 5.2-1.3L14.5 4.5z",
+            "M10.5 13.5m-1.2 0a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0",
+            width = 2.15f
+        )
+    }
+
+    private fun stroke(vararg paths: String, width: Float = 2.2f): ImageVector =
         build(paths) { data ->
             addPath(
                 pathData = data,

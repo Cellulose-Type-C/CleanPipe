@@ -52,7 +52,10 @@ import org.cleanpipe.app.util.ServiceHelper
 import org.cleanpipe.app.util.external_communication.ShareUtils
 import org.cleanpipe.app.util.image.ImageStrategy
 import org.cleanpipe.app.util.play
+import org.cleanpipe.extractor.InfoItem
+import org.cleanpipe.extractor.Page
 import org.cleanpipe.extractor.channel.ChannelInfoItem
+import org.cleanpipe.extractor.linkhandler.ListLinkHandler
 import org.cleanpipe.extractor.playlist.PlaylistInfoItem
 import org.cleanpipe.extractor.stream.StreamInfoItem
 import org.cleanpipe.extractor.stream.StreamType
@@ -102,9 +105,29 @@ class AppUpNextHost(
 
     private var playlistLoadJob: Job? = null
     private var searchJob: Job? = null
+    private var searchMoreJob: Job? = null
     private var collectionJob: Job? = null
+    private var collectionMoreJob: Job? = null
     private var artistJob: Job? = null
+    private var artistMoreJob: Job? = null
     private var scope: CoroutineScope? = null
+
+    // Pagination cursors so search, artist pages, and remote playlists load beyond page 1 (~29-30 items)
+    private var searchNextPage: Page? = null
+    private var searchServiceId: Int = 0
+    private var searchActiveQuery: String = ""
+    private var searchActiveFilters: List<String> = emptyList()
+    private var searchUsedGeneralFallback: Boolean = false
+
+    private var collectionNextPage: Page? = null
+    private var collectionServiceId: Int = 0
+    private var collectionRemoteUrl: String? = null
+
+    private var artistNextPage: Page? = null
+    private var artistServiceId: Int = 0
+    private var artistTabHandler: ListLinkHandler? = null
+    private var artistFallbackName: String = ""
+    private var artistFallbackUrl: String = ""
 
     override val theme: UiTheme
         get() = uiTheme(app)
@@ -312,10 +335,16 @@ class AppUpNextHost(
         playlistLoadJob = null
         searchJob?.cancel()
         searchJob = null
+        searchMoreJob?.cancel()
+        searchMoreJob = null
         collectionJob?.cancel()
         collectionJob = null
+        collectionMoreJob?.cancel()
+        collectionMoreJob = null
         artistJob?.cancel()
         artistJob = null
+        artistMoreJob?.cancel()
+        artistMoreJob = null
     }
 
     override fun playPlaylist(activity: Activity, playlist: PlayModePlaylistItem) {
@@ -422,12 +451,17 @@ class AppUpNextHost(
         }
         val targetScope = scope ?: return
         searchJob?.cancel()
+        searchMoreJob?.cancel()
+        searchNextPage = null
+        searchUsedGeneralFallback = false
         stateFlow.update {
             it.copy(
                 search = PlayModeSearchState(
                     query = trimmed,
                     filter = filter,
-                    loading = true
+                    loading = true,
+                    loadingMore = false,
+                    hasMore = false
                 )
             )
         }
@@ -435,66 +469,39 @@ class AppUpNextHost(
             try {
                 val serviceId = ServiceHelper.getSelectedServiceId(app)
                 runCatching { historyManager.onSearched(serviceId, trimmed) }
-                val contentFilters = when {
+                val primaryFilters = when {
                     serviceId == 0 && filter == PlayModeSearchFilter.SONGS -> listOf("music_songs")
                     serviceId == 0 && filter == PlayModeSearchFilter.ARTISTS -> listOf("music_artists")
                     serviceId == 0 && filter == PlayModeSearchFilter.PLAYLISTS -> listOf("music_playlists")
                     else -> emptyList()
                 }
+                var usedFilters = primaryFilters
                 val info = withContext(Dispatchers.IO) {
                     runCatching {
-                        ExtractorHelper.searchFor(serviceId, trimmed, contentFilters, "")
+                        ExtractorHelper.searchFor(serviceId, trimmed, primaryFilters, "")
                     }.getOrElse {
                         // Fall back to unfiltered search if the selected service does not support music_* filters
+                        usedFilters = emptyList()
                         ExtractorHelper.searchFor(serviceId, trimmed, emptyList(), "")
                     }
                 }
-                val items = info.relatedItems.orEmpty()
-                val songs = items.filterIsInstance<StreamInfoItem>()
-                    .distinctBy { it.url }
-                    .map { s ->
-                        PlayModeTrackItem(
-                            serviceId = s.serviceId,
-                            url = s.url,
-                            title = s.name.orEmpty(),
-                            uploader = s.uploaderName.orEmpty(),
-                            uploaderUrl = s.uploaderUrl,
-                            thumbnailUrl = ImageStrategy.choosePreferredImage(s.thumbnails),
-                            durationSeconds = s.duration
-                        )
-                    }
-                val artists = items.filterIsInstance<ChannelInfoItem>()
-                    .distinctBy { it.url }
-                    .map { ch ->
-                        PlayModeArtistItem(
-                            serviceId = ch.serviceId,
-                            url = ch.url,
-                            name = ch.name.orEmpty(),
-                            avatarUrl = ImageStrategy.choosePreferredImage(ch.thumbnails),
-                            subscriberCount = ch.subscriberCount,
-                            verified = ch.isVerified
-                        )
-                    }
-                val playlists = items.filterIsInstance<PlaylistInfoItem>()
-                    .distinctBy { it.url }
-                    .mapIndexed { idx, pl ->
-                        PlayModePlaylistItem(
-                            id = idx.toLong(),
-                            name = pl.name.orEmpty(),
-                            thumbnailUrl = ImageStrategy.choosePreferredImage(pl.thumbnails),
-                            videoCount = pl.streamCount,
-                            isRemote = true,
-                            serviceId = pl.serviceId,
-                            remoteUrl = pl.url,
-                            uploader = pl.uploaderName
-                        )
-                    }
+                val (songs, artists, playlists) = mapSearchItems(info.relatedItems.orEmpty())
+                val nextPage = info.nextPage?.takeIf { Page.isValid(it) }
+                searchServiceId = serviceId
+                searchActiveQuery = trimmed
+                searchActiveFilters = usedFilters
+                searchNextPage = nextPage
+                searchUsedGeneralFallback = usedFilters.isEmpty()
+                val canFallback = usedFilters.isNotEmpty() &&
+                    (filter == PlayModeSearchFilter.SONGS || filter == PlayModeSearchFilter.ALL)
                 stateFlow.update {
                     it.copy(
                         search = PlayModeSearchState(
                             query = trimmed,
                             filter = filter,
                             loading = false,
+                            loadingMore = false,
+                            hasMore = nextPage != null || canFallback,
                             songs = songs,
                             artists = artists,
                             playlists = playlists
@@ -511,6 +518,8 @@ class AppUpNextHost(
                             query = trimmed,
                             filter = filter,
                             loading = false,
+                            loadingMore = false,
+                            hasMore = false,
                             error = error.localizedMessage ?: "Search failed"
                         )
                     )
@@ -519,8 +528,160 @@ class AppUpNextHost(
         }
     }
 
+    override fun loadMoreSearch() {
+        val targetScope = scope ?: return
+        val currentSearch = stateFlow.value.search
+        if (currentSearch.loading || currentSearch.loadingMore || !currentSearch.hasMore) return
+        if (currentSearch.query.isBlank()) return
+
+        stateFlow.update { it.copy(search = it.search.copy(loadingMore = true)) }
+        searchMoreJob?.cancel()
+        searchMoreJob = targetScope.launch {
+            try {
+                var accSongs = stateFlow.value.search.songs
+                var accArtists = stateFlow.value.search.artists
+                var accPlaylists = stateFlow.value.search.playlists
+                val seenSongUrls = accSongs.mapTo(HashSet(accSongs.size + 32)) { it.url }
+                val seenArtistUrls = accArtists.mapTo(HashSet(accArtists.size + 16)) { it.url }
+                val seenPlaylistUrls = accPlaylists.mapTo(HashSet(accPlaylists.size + 16)) { it.remoteUrl ?: "${it.id}" }
+
+                var addedAny = false
+                var attempts = 0
+                while (!addedAny && attempts < 3) {
+                    attempts++
+                    val page = searchNextPage
+                    if (page != null && Page.isValid(page)) {
+                        val more = withContext(Dispatchers.IO) {
+                            ExtractorHelper.getMoreSearchItems(
+                                searchServiceId,
+                                searchActiveQuery,
+                                searchActiveFilters,
+                                "",
+                                page
+                            )
+                        }
+                        val (newSongs, newArtists, newPlaylists) = mapSearchItems(more.items.orEmpty(), accPlaylists.size)
+                        val freshSongs = newSongs.filter { seenSongUrls.add(it.url) }
+                        val freshArtists = newArtists.filter { seenArtistUrls.add(it.url) }
+                        val freshPlaylists = newPlaylists.filter { seenPlaylistUrls.add(it.remoteUrl ?: "${it.id}") }
+                        if (freshSongs.isNotEmpty() || freshArtists.isNotEmpty() || freshPlaylists.isNotEmpty()) {
+                            accSongs = accSongs + freshSongs
+                            accArtists = accArtists + freshArtists
+                            accPlaylists = accPlaylists + freshPlaylists
+                            addedAny = true
+                        }
+                        searchNextPage = more.nextPage?.takeIf { Page.isValid(it) }
+                    } else if (!searchUsedGeneralFallback &&
+                        (currentSearch.filter == PlayModeSearchFilter.SONGS || currentSearch.filter == PlayModeSearchFilter.ALL)
+                    ) {
+                        // YouTube Music music_songs filter often caps around 20-30 items; seamlessly
+                        // continue with general YouTube search pages so the user gets full artist catalogs.
+                        searchUsedGeneralFallback = true
+                        searchActiveFilters = emptyList()
+                        val fallbackQuery = if (currentSearch.filter == PlayModeSearchFilter.SONGS &&
+                            !searchActiveQuery.contains("song", ignoreCase = true)
+                        ) {
+                            "$searchActiveQuery songs"
+                        } else {
+                            searchActiveQuery
+                        }
+                        searchActiveQuery = fallbackQuery
+                        val info = withContext(Dispatchers.IO) {
+                            ExtractorHelper.searchFor(searchServiceId, fallbackQuery, emptyList(), "")
+                        }
+                        val (newSongs, newArtists, newPlaylists) = mapSearchItems(info.relatedItems.orEmpty(), accPlaylists.size)
+                        val freshSongs = newSongs.filter { seenSongUrls.add(it.url) }
+                        val freshArtists = newArtists.filter { seenArtistUrls.add(it.url) }
+                        val freshPlaylists = newPlaylists.filter { seenPlaylistUrls.add(it.remoteUrl ?: "${it.id}") }
+                        if (freshSongs.isNotEmpty() || freshArtists.isNotEmpty() || freshPlaylists.isNotEmpty()) {
+                            accSongs = accSongs + freshSongs
+                            accArtists = accArtists + freshArtists
+                            accPlaylists = accPlaylists + freshPlaylists
+                            addedAny = true
+                        }
+                        searchNextPage = info.nextPage?.takeIf { Page.isValid(it) }
+                    } else {
+                        searchNextPage = null
+                        break
+                    }
+                }
+
+                val canFallback = !searchUsedGeneralFallback &&
+                    (currentSearch.filter == PlayModeSearchFilter.SONGS || currentSearch.filter == PlayModeSearchFilter.ALL)
+                stateFlow.update {
+                    if (it.search.query != currentSearch.query) return@update it
+                    it.copy(
+                        search = it.search.copy(
+                            loadingMore = false,
+                            hasMore = searchNextPage != null || canFallback,
+                            songs = accSongs,
+                            artists = accArtists,
+                            playlists = accPlaylists
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not load more Play Mode search results", error)
+                stateFlow.update {
+                    it.copy(search = it.search.copy(loadingMore = false, hasMore = false))
+                }
+            }
+        }
+    }
+
+    private fun mapSearchItems(
+        items: List<InfoItem>,
+        playlistIdOffset: Int = 0
+    ): Triple<List<PlayModeTrackItem>, List<PlayModeArtistItem>, List<PlayModePlaylistItem>> {
+        val songs = items.filterIsInstance<StreamInfoItem>()
+            .distinctBy { it.url }
+            .map { s ->
+                PlayModeTrackItem(
+                    serviceId = s.serviceId,
+                    url = s.url,
+                    title = s.name.orEmpty(),
+                    uploader = s.uploaderName.orEmpty(),
+                    uploaderUrl = s.uploaderUrl,
+                    thumbnailUrl = ImageStrategy.choosePreferredImage(s.thumbnails),
+                    durationSeconds = s.duration
+                )
+            }
+        val artists = items.filterIsInstance<ChannelInfoItem>()
+            .distinctBy { it.url }
+            .map { ch ->
+                PlayModeArtistItem(
+                    serviceId = ch.serviceId,
+                    url = ch.url,
+                    name = ch.name.orEmpty(),
+                    avatarUrl = ImageStrategy.choosePreferredImage(ch.thumbnails),
+                    subscriberCount = ch.subscriberCount,
+                    verified = ch.isVerified
+                )
+            }
+        val playlists = items.filterIsInstance<PlaylistInfoItem>()
+            .distinctBy { it.url }
+            .mapIndexed { idx, pl ->
+                PlayModePlaylistItem(
+                    id = (playlistIdOffset + idx).toLong(),
+                    name = pl.name.orEmpty(),
+                    thumbnailUrl = ImageStrategy.choosePreferredImage(pl.thumbnails),
+                    videoCount = pl.streamCount,
+                    isRemote = true,
+                    serviceId = pl.serviceId,
+                    remoteUrl = pl.url,
+                    uploader = pl.uploaderName
+                )
+            }
+        return Triple(songs, artists, playlists)
+    }
+
     override fun clearSearch() {
         searchJob?.cancel()
+        searchMoreJob?.cancel()
+        searchNextPage = null
+        searchUsedGeneralFallback = false
         stateFlow.update { it.copy(search = PlayModeSearchState()) }
     }
 
@@ -593,6 +754,10 @@ class AppUpNextHost(
         val remoteUrl = playlist.remoteUrl?.takeIf { it.isNotBlank() } ?: return
         val targetScope = scope ?: return
         collectionJob?.cancel()
+        collectionMoreJob?.cancel()
+        collectionNextPage = null
+        collectionRemoteUrl = remoteUrl
+        collectionServiceId = playlist.serviceId
         stateFlow.update {
             it.copy(
                 activeCollection = PlayModeCollectionDetail(
@@ -625,6 +790,8 @@ class AppUpNextHost(
                             durationSeconds = s.duration
                         )
                     }
+                val nextPage = info.nextPage?.takeIf { Page.isValid(it) }
+                collectionNextPage = nextPage
                 val cover = ImageStrategy.choosePreferredImage(info.thumbnails)
                     ?: playlist.thumbnailUrl
                     ?: tracks.firstOrNull()?.thumbnailUrl
@@ -639,7 +806,9 @@ class AppUpNextHost(
                             serviceId = playlist.serviceId,
                             remoteUrl = remoteUrl,
                             tracks = tracks,
-                            loading = false
+                            loading = false,
+                            loadingMore = false,
+                            hasMore = nextPage != null
                         )
                     )
                 }
@@ -651,9 +820,64 @@ class AppUpNextHost(
                     current.copy(
                         activeCollection = current.activeCollection?.copy(
                             loading = false,
+                            loadingMore = false,
+                            hasMore = false,
                             error = app.getString(R.string.play_mode_playlist_failed)
                         )
                     )
+                }
+            }
+        }
+    }
+
+    override fun loadMoreCollectionTracks() {
+        val targetScope = scope ?: return
+        val detail = stateFlow.value.activeCollection ?: return
+        val page = collectionNextPage?.takeIf { Page.isValid(it) } ?: return
+        val remoteUrl = collectionRemoteUrl ?: return
+        if (detail.loading || detail.loadingMore || !detail.hasMore) return
+
+        stateFlow.update {
+            it.copy(activeCollection = it.activeCollection?.copy(loadingMore = true))
+        }
+        collectionMoreJob?.cancel()
+        collectionMoreJob = targetScope.launch {
+            try {
+                val more = withContext(Dispatchers.IO) {
+                    ExtractorHelper.getMorePlaylistItems(collectionServiceId, remoteUrl, page)
+                }
+                val nextPage = more.nextPage?.takeIf { Page.isValid(it) }
+                collectionNextPage = nextPage
+                val incoming = more.items.orEmpty().map { s ->
+                    PlayModeTrackItem(
+                        serviceId = s.serviceId,
+                        url = s.url,
+                        title = s.name.orEmpty(),
+                        uploader = s.uploaderName.orEmpty(),
+                        uploaderUrl = s.uploaderUrl,
+                        thumbnailUrl = ImageStrategy.choosePreferredImage(s.thumbnails),
+                        durationSeconds = s.duration
+                    )
+                }
+                stateFlow.update { current ->
+                    val active = current.activeCollection ?: return@update current
+                    if (active.id != detail.id) return@update current
+                    val existing = active.tracks.mapTo(HashSet(active.tracks.size + incoming.size)) { it.url }
+                    val appended = incoming.filter { existing.add(it.url) }
+                    current.copy(
+                        activeCollection = active.copy(
+                            tracks = active.tracks + appended,
+                            loadingMore = false,
+                            hasMore = nextPage != null
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not load more playlist tracks", error)
+                stateFlow.update {
+                    it.copy(activeCollection = it.activeCollection?.copy(loadingMore = false, hasMore = false))
                 }
             }
         }
@@ -675,12 +899,18 @@ class AppUpNextHost(
 
     override fun closeCollectionDetail() {
         collectionJob?.cancel()
+        collectionMoreJob?.cancel()
+        collectionNextPage = null
         stateFlow.update { it.copy(activeCollection = null) }
     }
 
     override fun openArtistDetail(artist: PlayModeArtistItem) {
         val targetScope = scope ?: return
         artistJob?.cancel()
+        artistMoreJob?.cancel()
+        artistNextPage = null
+        artistTabHandler = null
+        artistServiceId = artist.serviceId
         val isSub = stateFlow.value.artists.any { it.url == artist.url }
         val localMatches = stateFlow.value.songs.orEmpty()
             .filter { it.video.channelUrl == artist.url || it.video.channelName.equals(artist.name, ignoreCase = true) }
@@ -717,11 +947,13 @@ class AppUpNextHost(
                     ExtractorHelper.getChannelInfo(artist.serviceId, artist.url, false)
                 }
                 val firstTab = info.tabs.firstOrNull()
+                var nextTabPage: Page? = null
                 val tabTracks = if (firstTab != null) {
                     withContext(Dispatchers.IO) {
                         runCatching {
-                            ExtractorHelper.getChannelTab(artist.serviceId, firstTab, false)
-                                .relatedItems
+                            val tabInfo = ExtractorHelper.getChannelTab(artist.serviceId, firstTab, false)
+                            nextTabPage = tabInfo.nextPage?.takeIf { Page.isValid(it) }
+                            tabInfo.relatedItems
                                 .orEmpty()
                                 .filterIsInstance<StreamInfoItem>()
                                 .map { s ->
@@ -740,6 +972,10 @@ class AppUpNextHost(
                 } else {
                     emptyList()
                 }
+                artistTabHandler = firstTab
+                artistNextPage = nextTabPage
+                artistFallbackName = info.name.ifBlank { artist.name }
+                artistFallbackUrl = info.url
                 val combinedTracks = (tabTracks + localMatches).distinctBy { it.url }
                 stateFlow.update { current ->
                     val currentlySub = current.artists.any { it.url == info.url || it.url == artist.url }
@@ -755,7 +991,9 @@ class AppUpNextHost(
                             verified = info.isVerified,
                             subscribed = currentlySub,
                             tracks = combinedTracks,
-                            loading = false
+                            loading = false,
+                            loadingMore = false,
+                            hasMore = nextTabPage != null
                         )
                     )
                 }
@@ -767,6 +1005,8 @@ class AppUpNextHost(
                     current.copy(
                         activeArtist = current.activeArtist?.copy(
                             loading = false,
+                            loadingMore = false,
+                            hasMore = false,
                             error = if (localMatches.isEmpty()) error.localizedMessage else null
                         )
                     )
@@ -775,8 +1015,64 @@ class AppUpNextHost(
         }
     }
 
+    override fun loadMoreArtistTracks() {
+        val targetScope = scope ?: return
+        val active = stateFlow.value.activeArtist ?: return
+        val handler = artistTabHandler ?: return
+        val page = artistNextPage?.takeIf { Page.isValid(it) } ?: return
+        if (active.loading || active.loadingMore || !active.hasMore) return
+
+        stateFlow.update { it.copy(activeArtist = it.activeArtist?.copy(loadingMore = true)) }
+        artistMoreJob?.cancel()
+        artistMoreJob = targetScope.launch {
+            try {
+                val more = withContext(Dispatchers.IO) {
+                    ExtractorHelper.getMoreChannelTabItems(artistServiceId, handler, page)
+                }
+                val nextPage = more.nextPage?.takeIf { Page.isValid(it) }
+                artistNextPage = nextPage
+                val incoming = more.items.orEmpty()
+                    .filterIsInstance<StreamInfoItem>()
+                    .map { s ->
+                        PlayModeTrackItem(
+                            serviceId = s.serviceId,
+                            url = s.url,
+                            title = s.name.orEmpty(),
+                            uploader = s.uploaderName.orEmpty().ifBlank { artistFallbackName },
+                            uploaderUrl = s.uploaderUrl ?: artistFallbackUrl,
+                            thumbnailUrl = ImageStrategy.choosePreferredImage(s.thumbnails),
+                            durationSeconds = s.duration
+                        )
+                    }
+                stateFlow.update { current ->
+                    val currentArtist = current.activeArtist ?: return@update current
+                    if (currentArtist.url != active.url) return@update current
+                    val existing = currentArtist.tracks.mapTo(HashSet(currentArtist.tracks.size + incoming.size)) { it.url }
+                    val appended = incoming.filter { existing.add(it.url) }
+                    current.copy(
+                        activeArtist = currentArtist.copy(
+                            tracks = currentArtist.tracks + appended,
+                            loadingMore = false,
+                            hasMore = nextPage != null
+                        )
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not load more artist tracks", error)
+                stateFlow.update {
+                    it.copy(activeArtist = it.activeArtist?.copy(loadingMore = false, hasMore = false))
+                }
+            }
+        }
+    }
+
     override fun closeArtistDetail() {
         artistJob?.cancel()
+        artistMoreJob?.cancel()
+        artistNextPage = null
+        artistTabHandler = null
         stateFlow.update { it.copy(activeArtist = null) }
     }
 

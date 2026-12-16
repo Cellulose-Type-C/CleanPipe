@@ -1,5 +1,6 @@
 package org.cleanpipe.upnext.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,15 +34,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -79,30 +87,33 @@ private data class PmBrowseTile(
     val title: String,
     val query: String,
     val color: Color,
-    val badgeColor: Color
+    val coverTop: Color,
+    val coverBottom: Color,
+    val accentDot: Color,
+    val icon: ImageVector
 )
 
-private val TopGenres = listOf(
-    PmBrowseTile("Pop", "pop music hits", Color(0xFF8C67AB), Color(0xFF4F2B6B)),
-    PmBrowseTile("Indie", "indie music playlist", Color(0xFF608108), Color(0xFF3A4F04)),
-    PmBrowseTile("Hip-Hop", "hip hop rap music", Color(0xFFBA5D07), Color(0xFF743703)),
-    PmBrowseTile("Rock", "rock music classics", Color(0xFFE61E32), Color(0xFF8C0D1A))
+private fun topGenres() = listOf(
+    PmBrowseTile("Pop", "pop music hits", Color(0xFF8C67AB), Color(0xFFFF6EC7), Color(0xFF4F2B6B), Color(0xFFFFD166), PmIcons.GenrePop),
+    PmBrowseTile("Indie", "indie music playlist", Color(0xFF608108), Color(0xFFC5E86C), Color(0xFF2B4203), Color(0xFFFFF3B0), PmIcons.GenreIndie),
+    PmBrowseTile("Hip-Hop", "hip hop rap music", Color(0xFFBA5D07), Color(0xFFFFB703), Color(0xFF6D2E02), Color(0xFFFFE5A5), PmIcons.GenreHipHop),
+    PmBrowseTile("Rock", "rock music classics", Color(0xFFE61E32), Color(0xFFFF6B6B), Color(0xFF6B0914), Color(0xFFFFD93D), PmIcons.GenreRock)
 )
 
-private val PopularCategories = listOf(
-    PmBrowseTile("Podcasts", "popular podcasts", Color(0xFF006450), Color(0xFF003B2F)),
-    PmBrowseTile("Comedy", "comedy podcast", Color(0xFFD84000), Color(0xFF7D2400)),
-    PmBrowseTile("News & Talk", "news politics podcast", Color(0xFF2D6CE0), Color(0xFF1A418C)),
-    PmBrowseTile("True Crime", "true crime podcast", Color(0xFFAF2896), Color(0xFF651357))
+private fun popularCategories() = listOf(
+    PmBrowseTile("Podcasts", "popular podcasts", Color(0xFF006450), Color(0xFF2EC4B6), Color(0xFF003329), Color(0xFFCBF3F0), PmIcons.GenrePodcasts),
+    PmBrowseTile("Comedy", "comedy podcast", Color(0xFFD84000), Color(0xFFFF9F1C), Color(0xFF701D00), Color(0xFFFFEC99), PmIcons.GenreComedy),
+    PmBrowseTile("News & Talk", "news politics podcast", Color(0xFF2D6CE0), Color(0xFF66B2FF), Color(0xFF132E66), Color(0xFFD6EAFF), PmIcons.GenreNews),
+    PmBrowseTile("True Crime", "true crime podcast", Color(0xFFAF2896), Color(0xFFE86AD0), Color(0xFF4F0E44), Color(0xFFFFD6F6), PmIcons.GenreCrime)
 )
 
-private val BrowseAllCategories = listOf(
-    PmBrowseTile("Lo-Fi & Chill", "lofi chill beats", Color(0xFF477D95), Color(0xFF284C5C)),
-    PmBrowseTile("Charts", "top music charts", Color(0xFF8D67AB), Color(0xFF53396B)),
-    PmBrowseTile("Focus", "deep focus study music", Color(0xFF503750), Color(0xFF2D1E2D)),
-    PmBrowseTile("Workout", "workout gym music mix", Color(0xFFDC148C), Color(0xFF7D094F)),
-    PmBrowseTile("Electronic", "electronic dance music", Color(0xFF1E3264), Color(0xFF0E1B3B)),
-    PmBrowseTile("Acoustic", "acoustic chill songs", Color(0xFF777777), Color(0xFF404040))
+private fun browseAllCategories() = listOf(
+    PmBrowseTile("Lo-Fi & Chill", "lofi chill beats", Color(0xFF477D95), Color(0xFF8ED6E6), Color(0xFF1D3B49), Color(0xFFE0FBFC), PmIcons.GenreLofi),
+    PmBrowseTile("Charts", "top music charts", Color(0xFF7D4CDB), Color(0xFFB388FF), Color(0xFF3A1D70), Color(0xFFFFD166), PmIcons.GenreCharts),
+    PmBrowseTile("Focus", "deep focus study music", Color(0xFF503750), Color(0xFFA67FA6), Color(0xFF241624), Color(0xFFEADCF0), PmIcons.GenreFocus),
+    PmBrowseTile("Workout", "workout gym music mix", Color(0xFFDC148C), Color(0xFFFF66C4), Color(0xFF6E0645), Color(0xFFFFE066), PmIcons.GenreWorkout),
+    PmBrowseTile("Electronic", "electronic dance music", Color(0xFF1E3264), Color(0xFF4CC9F0), Color(0xFF0C1530), Color(0xFF72EFDD), PmIcons.GenreElectronic),
+    PmBrowseTile("Acoustic", "acoustic chill songs", Color(0xFF7A5C43), Color(0xFFD9A679), Color(0xFF3E2B1C), Color(0xFFFFE8D6), PmIcons.GenreAcoustic)
 )
 
 /**
@@ -118,6 +129,7 @@ internal fun PmSearchPage(
     onEnterActiveSearch: () -> Unit,
     onCancelActiveSearch: () -> Unit,
     onSubmitSearch: (String, PlayModeSearchFilter) -> Unit,
+    onLoadMore: () -> Unit = {},
     onDeleteRecentSearch: (String) -> Unit,
     onPlayTrack: (PlayModeTrackItem, List<PlayModeTrackItem>) -> Unit,
     onTrackMore: (PlayModeTrackItem) -> Unit,
@@ -132,6 +144,7 @@ internal fun PmSearchPage(
             onQueryChange = onQueryChange,
             onCancel = onCancelActiveSearch,
             onSubmit = onSubmitSearch,
+            onLoadMore = onLoadMore,
             onDeleteRecent = onDeleteRecentSearch,
             onPlayTrack = onPlayTrack,
             onTrackMore = onTrackMore,
@@ -208,27 +221,30 @@ private fun PmBrowseView(
         }
 
         item(key = "genres_section") {
+            val tiles = remember { topGenres() }
             BrowseSection(
                 title = stringResource(Res.string.pm_your_top_genres),
-                tiles = TopGenres,
+                tiles = tiles,
                 palette = palette,
                 onTapTile = onTapTile
             )
         }
 
         item(key = "podcasts_section") {
+            val tiles = remember { popularCategories() }
             BrowseSection(
                 title = stringResource(Res.string.pm_popular_categories),
-                tiles = PopularCategories,
+                tiles = tiles,
                 palette = palette,
                 onTapTile = onTapTile
             )
         }
 
         item(key = "browse_all_section") {
+            val tiles = remember { browseAllCategories() }
             BrowseSection(
                 title = stringResource(Res.string.pm_browse_all),
-                tiles = BrowseAllCategories,
+                tiles = tiles,
                 palette = palette,
                 onTapTile = onTapTile
             )
@@ -281,34 +297,57 @@ private fun BrowseGenreCard(
     onClick: () -> Unit
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val cardGradient = remember(tile.color, tile.coverBottom) {
+        Brush.linearGradient(
+            colors = listOf(tile.color, tile.coverBottom.copy(alpha = 0.88f))
+        )
+    }
+    val miniCoverGradient = remember(tile.coverTop, tile.coverBottom) {
+        Brush.linearGradient(
+            colors = listOf(tile.coverTop, tile.coverBottom)
+        )
+    }
     Box(
         modifier = modifier
-            .height(92.dp)
+            .height(98.dp)
             .pressScale(interaction, pressedScale = 0.96f)
             .clip(RoundedCornerShape(8.dp))
-            .background(tile.color)
+            .background(cardGradient)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 onClick = onClick
             )
     ) {
-        // Decorative tilted album square on the bottom-right corner matching PDF Page 4
+        // Distinctive tilted Spotify-style mini-cover artwork per genre
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .offset(x = 12.dp, y = 10.dp)
-                .size(58.dp)
+                .offset(x = 12.dp, y = 8.dp)
+                .size(66.dp)
                 .rotate(24f)
-                .clip(RoundedCornerShape(6.dp))
-                .background(tile.badgeColor)
+                .shadow(8.dp, RoundedCornerShape(7.dp))
+                .clip(RoundedCornerShape(7.dp))
+                .background(miniCoverGradient)
         ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    color = tile.accentDot.copy(alpha = 0.24f),
+                    radius = size.minDimension * 0.44f,
+                    center = Offset(size.width * 0.85f, size.height * 0.18f)
+                )
+                drawCircle(
+                    color = Color.Black.copy(alpha = 0.16f),
+                    radius = size.minDimension * 0.36f,
+                    center = Offset(size.width * 0.14f, size.height * 0.86f)
+                )
+            }
             Icon(
-                UiIcons.Music,
+                imageVector = tile.icon,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.size(22.dp)
+                tint = Color.White,
+                modifier = Modifier.size(30.dp)
             )
         }
         Text(
@@ -316,12 +355,12 @@ private fun BrowseGenreCard(
             color = Color.White,
             fontSize = 15.5.sp,
             lineHeight = 19.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 12.dp, top = 12.dp, end = 52.dp)
+                .padding(start = 12.dp, top = 12.dp, end = 60.dp)
         )
     }
 }
@@ -334,6 +373,7 @@ private fun PmActiveSearchView(
     onQueryChange: (String) -> Unit,
     onCancel: () -> Unit,
     onSubmit: (String, PlayModeSearchFilter) -> Unit,
+    onLoadMore: () -> Unit,
     onDeleteRecent: (String) -> Unit,
     onPlayTrack: (PlayModeTrackItem, List<PlayModeTrackItem>) -> Unit,
     onTrackMore: (PlayModeTrackItem) -> Unit,
@@ -617,7 +657,28 @@ private fun PmActiveSearchView(
             }
 
             else -> {
+                val resultsListState = rememberLazyListState()
+                val shouldLoadMore by remember(
+                    resultsListState,
+                    state.search.hasMore,
+                    state.search.loading,
+                    state.search.loadingMore
+                ) {
+                    derivedStateOf {
+                        if (!state.search.hasMore || state.search.loading || state.search.loadingMore) {
+                            return@derivedStateOf false
+                        }
+                        val total = resultsListState.layoutInfo.totalItemsCount
+                        val lastVisible = resultsListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                        total > 0 && lastVisible >= total - 5
+                    }
+                }
+                LaunchedEffect(shouldLoadMore) {
+                    if (shouldLoadMore) onLoadMore()
+                }
+
                 LazyColumn(
+                    state = resultsListState,
                     contentPadding = PaddingValues(top = 6.dp, bottom = 112.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
@@ -739,6 +800,17 @@ private fun PmActiveSearchView(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
+                        }
+                    }
+
+                    // Infinite-scroll / Load more footer so artist searches load well beyond 29-30 songs
+                    if (state.search.loadingMore || state.search.hasMore) {
+                        item(key = "search_load_more") {
+                            PmLoadMoreFooter(
+                                loadingMore = state.search.loadingMore,
+                                palette = palette,
+                                onLoadMore = onLoadMore
+                            )
                         }
                     }
                 }

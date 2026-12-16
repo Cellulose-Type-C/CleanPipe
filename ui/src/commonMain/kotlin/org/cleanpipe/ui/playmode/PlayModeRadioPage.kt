@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +77,6 @@ import org.cleanpipe.ui.resources.ui_minutes_short
 import org.cleanpipe.ui.resources.ui_more_options
 import org.cleanpipe.ui.resources.ui_pause
 import org.cleanpipe.ui.resources.ui_play
-import org.cleanpipe.ui.resources.ui_radio
 import org.cleanpipe.ui.resources.ui_radio_empty
 import org.cleanpipe.ui.resources.ui_radio_endless_hint
 import org.cleanpipe.ui.resources.ui_radio_load_more
@@ -202,9 +200,8 @@ fun PlayModeRadioPage(
                         modifier = Modifier
                             .size(196.dp)
                             .align(Alignment.CenterHorizontally)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .background(Color(0xFF1F1F1F))
-                            .border(0.75.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
                     ) {
                         if (!coverUrl.isNullOrBlank()) {
                             AsyncImage(
@@ -343,57 +340,35 @@ fun PlayModeRadioPage(
                         Spacer(Modifier.width(12.dp))
 
                         RadioPlainIcon(
-                            icon = UiIcons.Shuffle,
+                            icon = PlayModeIcons.Shuffle,
                             description = stringResource(Res.string.ui_shuffle),
-                            tint = if (model.radioActive && model.shuffled) SpotifyGreen else RadioTextMuted,
+                            tint = if (model.radioActive && model.shuffled) SpotifyGreen else RadioTextPrimary.copy(alpha = 0.85f),
                             enabled = model.radioTracks.size > 1 && !model.radioLoading,
-                            size = 40.dp,
-                            iconSize = 22.dp,
+                            size = 42.dp,
+                            iconSize = 23.dp,
                             onClick = actions::shuffleRadioStation
                         )
 
-                        Spacer(Modifier.width(6.dp))
-
-                        // Circular (+) Save station as playlist — matches the (+) circle button in screenshot
-                        val saveInteraction = remember { MutableInteractionSource() }
-                        val saveDesc = stringResource(Res.string.ui_radio_save_playlist)
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(30.dp)
-                                .pressScale(saveInteraction, pressedScale = 0.9f)
-                                .clip(CircleShape)
-                                .background(if (model.radioSavedPlaylist) SpotifyGreen else Color.Transparent)
-                                .border(
-                                    width = 1.6.dp,
-                                    color = if (model.radioSavedPlaylist) SpotifyGreen else RadioTextMuted,
-                                    shape = CircleShape
-                                )
-                                .semantics { contentDescription = saveDesc }
-                                .clickable(
-                                    interactionSource = saveInteraction,
-                                    indication = LocalIndication.current,
-                                    enabled = model.radioTracks.isNotEmpty() && !model.radioLoading,
-                                    onClickLabel = saveDesc,
-                                    onClick = actions::saveRadioStationAsPlaylist
-                                )
-                        ) {
-                            Icon(
-                                if (model.radioSavedPlaylist) UiIcons.Check else UiIcons.Plus,
-                                contentDescription = null,
-                                tint = if (model.radioSavedPlaylist) SpotifyInk else RadioTextMuted,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(4.dp))
 
                         RadioPlainIcon(
-                            icon = UiIcons.More,
+                            icon = if (model.radioSavedPlaylist) UiIcons.Check else PlayModeIcons.Plus,
+                            description = stringResource(Res.string.ui_radio_save_playlist),
+                            tint = if (model.radioSavedPlaylist) SpotifyGreen else RadioTextPrimary.copy(alpha = 0.88f),
+                            enabled = model.radioTracks.isNotEmpty() && !model.radioLoading,
+                            size = 42.dp,
+                            iconSize = 23.dp,
+                            onClick = actions::saveRadioStationAsPlaylist
+                        )
+
+                        Spacer(Modifier.width(4.dp))
+
+                        RadioPlainIcon(
+                            icon = PlayModeIcons.MoreHoriz,
                             description = stringResource(Res.string.ui_more_options),
-                            tint = RadioTextMuted,
-                            size = 40.dp,
-                            iconSize = 21.dp,
+                            tint = RadioTextPrimary.copy(alpha = 0.85f),
+                            size = 42.dp,
+                            iconSize = 23.dp,
                             onClick = { showStationMenu = true }
                         )
 
@@ -534,7 +509,7 @@ fun PlayModeRadioPage(
                             modifier = Modifier
                                 .pressScale(moreInteraction, pressedScale = 0.95f)
                                 .clip(CircleShape)
-                                .border(0.75.dp, RadioBorderSubtle, CircleShape)
+                                .background(Color.White.copy(alpha = 0.12f))
                                 .clickable(
                                     interactionSource = moreInteraction,
                                     indication = LocalIndication.current,
@@ -852,7 +827,6 @@ private fun RadioMiniNowPlayingBar(
             .fillMaxWidth()
             .clip(shape)
             .background(RadioMiniBarBg)
-            .border(0.75.dp, RadioDivider, shape)
             .clickable(
                 interactionSource = barInteraction,
                 indication = LocalIndication.current,

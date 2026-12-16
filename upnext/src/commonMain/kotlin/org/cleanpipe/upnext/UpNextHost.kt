@@ -52,6 +52,8 @@ interface UpNextHost {
 
     fun search(query: String, filter: PlayModeSearchFilter = PlayModeSearchFilter.ALL) {}
 
+    fun loadMoreSearch() {}
+
     fun clearSearch() {}
 
     suspend fun deleteSearchHistory(query: String) {}
@@ -60,6 +62,8 @@ interface UpNextHost {
 
     fun openRemotePlaylistDetail(playlist: PlayModePlaylistItem) {}
 
+    fun loadMoreCollectionTracks() {}
+
     fun openLikedSongsDetail() {}
 
     fun openTopSongsDetail() {}
@@ -67,6 +71,8 @@ interface UpNextHost {
     fun closeCollectionDetail() {}
 
     fun openArtistDetail(artist: PlayModeArtistItem) {}
+
+    fun loadMoreArtistTracks() {}
 
     fun closeArtistDetail() {}
 

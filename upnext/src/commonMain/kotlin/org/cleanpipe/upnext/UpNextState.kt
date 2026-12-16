@@ -61,6 +61,8 @@ data class PlayModeCollectionDetail(
     val localPlaylistId: Long? = null,
     val tracks: List<PlayModeTrackItem> = emptyList(),
     val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = false,
     val error: String? = null
 )
 
@@ -77,6 +79,8 @@ data class PlayModeArtistDetail(
     val subscribed: Boolean = false,
     val tracks: List<PlayModeTrackItem> = emptyList(),
     val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = false,
     val error: String? = null
 )
 
@@ -88,6 +92,8 @@ data class PlayModeSearchState(
     val query: String = "",
     val filter: PlayModeSearchFilter = PlayModeSearchFilter.ALL,
     val loading: Boolean = false,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = false,
     val error: String? = null,
     val songs: List<PlayModeTrackItem> = emptyList(),
     val artists: List<PlayModeArtistItem> = emptyList(),

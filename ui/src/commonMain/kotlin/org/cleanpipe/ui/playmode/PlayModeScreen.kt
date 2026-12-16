@@ -11,7 +11,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,20 +48,14 @@ import org.cleanpipe.ui.components.InfoboxDoodle
 import org.cleanpipe.ui.components.MotionSpecs
 import org.cleanpipe.ui.components.TextPromptDialog
 import org.cleanpipe.ui.components.pressScale
-import org.cleanpipe.ui.theme.AnimatedColorfulPalette
-import org.cleanpipe.ui.theme.ColorfulMode
 import org.cleanpipe.ui.theme.UiScreenTheme
 import org.cleanpipe.ui.theme.UiTheme
-import org.cleanpipe.ui.theme.rememberAnimatedColorfulPalette
-import org.cleanpipe.ui.theme.rememberVideoPalette
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -78,8 +72,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -123,8 +117,6 @@ import org.cleanpipe.ui.resources.ui_about_channel
 import org.cleanpipe.ui.resources.ui_always_on
 import org.cleanpipe.ui.resources.ui_audio_output
 import org.cleanpipe.ui.resources.ui_back
-import org.cleanpipe.ui.resources.ui_background_listening
-import org.cleanpipe.ui.resources.ui_cancel
 import org.cleanpipe.ui.resources.ui_choose_playlist
 import org.cleanpipe.ui.resources.ui_choose_playlist_to_save
 import org.cleanpipe.ui.resources.ui_choose_speed
@@ -132,12 +124,10 @@ import org.cleanpipe.ui.resources.ui_close_and_stop
 import org.cleanpipe.ui.resources.ui_create
 import org.cleanpipe.ui.resources.ui_create_playlist
 import org.cleanpipe.ui.resources.ui_empty_play_mode
-import org.cleanpipe.ui.resources.ui_exit_play_mode
 import org.cleanpipe.ui.resources.ui_go_to_artist
 import org.cleanpipe.ui.resources.ui_go_to_artist_radio
 import org.cleanpipe.ui.resources.ui_go_to_queue
 import org.cleanpipe.ui.resources.ui_go_to_song_radio
-import org.cleanpipe.ui.resources.ui_jam
 import org.cleanpipe.ui.resources.ui_jam_live_header
 import org.cleanpipe.ui.resources.ui_jam_reconnecting_header
 import org.cleanpipe.ui.resources.ui_jam_start_action
@@ -149,7 +139,6 @@ import org.cleanpipe.ui.resources.ui_lyrics_instrumental
 import org.cleanpipe.ui.resources.ui_lyrics_loading
 import org.cleanpipe.ui.resources.ui_lyrics_not_found
 import org.cleanpipe.ui.resources.ui_loading_suggestions
-import org.cleanpipe.ui.resources.ui_make_listen_yours
 import org.cleanpipe.ui.resources.ui_more_like_this
 import org.cleanpipe.ui.resources.ui_more_options
 import org.cleanpipe.ui.resources.ui_new_playlist
@@ -159,7 +148,6 @@ import org.cleanpipe.ui.resources.ui_now_playing
 import org.cleanpipe.ui.resources.ui_open_playlist
 import org.cleanpipe.ui.resources.ui_pause
 import org.cleanpipe.ui.resources.ui_play
-import org.cleanpipe.ui.resources.ui_playback_options
 import org.cleanpipe.ui.resources.ui_playback_position
 import org.cleanpipe.ui.resources.ui_play_as_video
 import org.cleanpipe.ui.resources.ui_playback_speed
@@ -187,7 +175,6 @@ import org.cleanpipe.ui.resources.ui_stop_radio
 import org.cleanpipe.ui.resources.ui_subscribers
 import org.cleanpipe.ui.resources.ui_tracks
 import org.cleanpipe.ui.resources.ui_up_next
-import org.cleanpipe.ui.resources.ui_video_details
 import org.cleanpipe.ui.resources.ui_view_channel
 import org.cleanpipe.ui.theme.UiIcons
 import org.jetbrains.compose.resources.pluralStringResource
@@ -196,23 +183,24 @@ import org.jetbrains.compose.resources.stringResource
 val PlayModeAccent = Color(0xFFFFFFFF)
 
 /** The dark glyph color drawn on the accent's white surfaces. */
-val PlayModeInk = Color(0xFF120B07)
+val PlayModeInk = Color(0xFF000000)
 
-private val BackgroundTop = Color(0xFF2B2117)
-private val BackgroundMid = Color(0xFF16100A)
-private val BackgroundBottom = Color(0xFF0A0705)
-private val TextPrimary = Color(0xFFF6F3EE)
-private val Muted = Color(0xFFA39B92)
+private val SpotifyGreen = Color(0xFF1ED760)
+private val BackgroundTop = Color(0xFF3A2B20)
+private val BackgroundMid = Color(0xFF181818)
+private val BackgroundBottom = Color(0xFF0E0E0E)
+private val TextPrimary = Color(0xFFFFFFFF)
+private val Muted = Color(0xFFB3B3B3)
 private val TrackIdle = Color(0x3DFFFFFF)
-private val Surface = Color(0xFF1E1711)
-private val DetailsBackground = Color(0xF50E0E0E)
-private val MiniHeaderBackground = Color(0xF5121212)
-private val CardSurface = Color(0x0AFFFFFF)
-private val SheetBackground = Color(0xFF141210)
-private val SheetHandle = Color(0xFF5D564F)
-private val SwitchTrack = Color(0xFF3A3027)
-private val BorderHairline = Color(0x1FFFFFFF)
-private val BorderSubtle = Color(0x30FFFFFF)
+private val Surface = Color(0xFF282828)
+private val DetailsBackground = Color(0xFF121212)
+private val MiniHeaderBackground = Color(0xF8121212)
+private val CardSurface = Color(0xFF1E1E1E)
+private val SheetBackground = Color(0xFF1C1C1C)
+private val SheetHandle = Color(0xFF666666)
+private val SwitchTrack = Color(0xFF3E3E3E)
+private val BorderHairline = Color(0x18FFFFFF)
+private val BorderSubtle = Color(0x28FFFFFF)
 private val BorderFocused = Color(0x4DFFFFFF)
 private val Divider = BorderHairline
 
@@ -255,19 +243,20 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
     }
     val ambientColor = rememberAmbientColor(model.thumbnailUrl)
     val effectiveAccent = accent
+    val topGradient = lerp(ambientColor, Color(0xFF121212), 0.14f)
+    val midGradient = lerp(ambientColor, BackgroundMid, 0.70f)
 
     Box(
         Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to ambientColor,
-                    0.48f to BackgroundMid,
+                    0f to topGradient,
+                    0.56f to midGradient,
                     1f to BackgroundBottom
                 )
             )
     ) {
-        BlurredArtworkBackground(url = model.thumbnailUrl)
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
@@ -342,6 +331,7 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
             model = model,
             actions = actions,
             accent = effectiveAccent,
+            ambientColor = ambientColor,
             onDismiss = { sheet = Sheet.NONE }
         )
     }
@@ -359,35 +349,6 @@ fun PlayModeScreen(model: PlayModeUiModel, actions: PlayModeActions, accent: Col
 }
 
 @Composable
-private fun BlurredArtworkBackground(url: String?) {
-    if (!url.isNullOrBlank()) {
-        AsyncImage(
-            model = url,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = 1.20f
-                    scaleY = 1.20f
-                }
-                .blur(42.dp)
-        )
-    }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.38f),
-                    0.52f to Color.Black.copy(alpha = 0.48f),
-                    1f to Color(0xFF101010).copy(alpha = 0.94f)
-                )
-            )
-    )
-}
-
-@Composable
 private fun Portrait(
     model: PlayModeUiModel,
     actions: PlayModeActions,
@@ -398,6 +359,7 @@ private fun Portrait(
     onOpenPlaylist: () -> Unit,
     onSave: () -> Unit
 ) {
+    val ambientColor = rememberAmbientColor(model.thumbnailUrl)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pageHeight = maxHeight
         val pageHeightPx = with(LocalDensity.current) { pageHeight.toPx() }
@@ -418,11 +380,27 @@ private fun Portrait(
             ) {
                 Header(model, actions, onOptions)
                 if (model.hasItem) {
-                    Spacer(Modifier.weight(1f))
-                    TrackMetadata(model, onSave, horizontalPadding = 20.dp)
-                    Seek(model, accent = accent, onSeek = actions::seekTo, horizontalPadding = 20.dp, topPadding = 12.dp)
-                    Controls(model, actions, accent, horizontalPadding = 20.dp)
-                    PlayerFooter(actions, onQueue, onLyrics)
+                    // Spotify hero square album artwork centerpiece
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 14.dp)
+                    ) {
+                        Artwork(
+                            model = model,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f),
+                            cornerRadius = 8.dp
+                        )
+                    }
+                    TrackMetadata(model, actions, onSave, horizontalPadding = 24.dp)
+                    Seek(model, accent = accent, onSeek = actions::seekTo, horizontalPadding = 24.dp, topPadding = 16.dp)
+                    Controls(model, actions, accent, horizontalPadding = 24.dp)
+                    PlayerFooter(model, actions, onQueue, onLyrics)
+                    Spacer(Modifier.height(10.dp))
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Empty(onOpenPlaylist, Modifier.fillMaxWidth())
@@ -430,7 +408,7 @@ private fun Portrait(
                 }
             }
             if (model.hasItem) {
-                DetailsContent(model, actions)
+                DetailsContent(model, actions, ambientColor, onLyrics)
             }
         }
         AnimatedVisibility(
@@ -438,7 +416,7 @@ private fun Portrait(
             enter = fadeIn(MotionSpecs.stateFade(160)) + slideInVertically(MotionSpecs.snappySpring()) { -it / 2 },
             exit = fadeOut(MotionSpecs.stateFade(120)) + slideOutVertically { -it / 2 }
         ) {
-            MiniPlayerHeader(model, actions, onSave)
+            MiniPlayerHeader(model, actions)
         }
     }
 }
@@ -446,8 +424,7 @@ private fun Portrait(
 @Composable
 private fun MiniPlayerHeader(
     model: PlayModeUiModel,
-    actions: PlayModeActions,
-    onSave: () -> Unit
+    actions: PlayModeActions
 ) {
     Column(
         Modifier
@@ -463,10 +440,9 @@ private fun MiniPlayerHeader(
         ) {
             Box(
                 Modifier
-                    .size(38.dp)
+                    .size(40.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(Surface)
-                    .border(0.75.dp, BorderSubtle, RoundedCornerShape(6.dp))
             ) {
                 if (model.thumbnailUrl != null) {
                     AsyncImage(
@@ -484,7 +460,7 @@ private fun MiniPlayerHeader(
                     color = TextPrimary,
                     fontSize = 15.sp,
                     lineHeight = 19.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -499,22 +475,21 @@ private fun MiniPlayerHeader(
                     )
                 }
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             IconAction(
-                icon = UiIcons.Plus,
-                description = stringResource(Res.string.ui_save_to_playlist),
-                tint = TextPrimary,
-                onClick = onSave,
-                modifier = Modifier.border(1.dp, BorderFocused, CircleShape),
-                size = 34.dp,
-                iconSize = 18.dp
+                icon = if (model.loved) PlayModeIcons.HeartFilled else PlayModeIcons.Heart,
+                description = stringResource(if (model.loved) Res.string.ui_remove_from_loved else Res.string.ui_add_to_loved),
+                tint = if (model.loved) SpotifyGreen else TextPrimary,
+                onClick = actions::toggleLoved,
+                size = 38.dp,
+                iconSize = 22.dp
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(4.dp))
             if (model.buffering && !model.playing) {
                 Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         color = TextPrimary,
-                        strokeWidth = 2.dp,
+                        strokeWidth = 2.2.dp,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -534,8 +509,8 @@ private fun MiniPlayerHeader(
                     ),
                     tint = TextPrimary,
                     onClick = actions::playPause,
-                    size = 38.dp,
-                    iconSize = 22.dp
+                    size = 40.dp,
+                    iconSize = 24.dp
                 )
             }
         }
@@ -554,6 +529,7 @@ private fun Landscape(
     onOpenPlaylist: () -> Unit,
     onSave: () -> Unit
 ) {
+    val ambientColor = rememberAmbientColor(model.thumbnailUrl)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pageWidth = maxWidth
         val pageHeight = maxHeight
@@ -575,28 +551,28 @@ private fun Landscape(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
+                            .padding(horizontal = 24.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             Modifier.weight(0.75f).fillMaxHeight(),
                             contentAlignment = Alignment.Center
                         ) {
-                            Artwork(model, Modifier.size(minOf(pageWidth, pageHeight) * 0.56f), cornerRadius = 10.dp)
+                            Artwork(model, Modifier.size(minOf(pageWidth, pageHeight) * 0.58f), cornerRadius = 8.dp)
                         }
-                        Spacer(Modifier.width(20.dp))
+                        Spacer(Modifier.width(24.dp))
                         Column(Modifier.weight(1f)) {
                             TrackMetadata(
-                                model,
-                                onSave,
-                                horizontalPadding = 0.dp,
-                                showArtwork = false
+                                model = model,
+                                actions = actions,
+                                onSave = onSave,
+                                horizontalPadding = 0.dp
                             )
-                            Seek(model, accent = accent, onSeek = actions::seekTo, horizontalPadding = 0.dp, topPadding = 10.dp)
+                            Seek(model, accent = accent, onSeek = actions::seekTo, horizontalPadding = 0.dp, topPadding = 12.dp)
                             Controls(model, actions, accent, horizontalPadding = 0.dp)
                         }
                     }
-                    PlayerFooter(actions, onQueue, onLyrics)
+                    PlayerFooter(model, actions, onQueue, onLyrics)
                 } else {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Empty(onOpenPlaylist, Modifier.fillMaxWidth())
@@ -604,7 +580,7 @@ private fun Landscape(
                 }
             }
             if (model.hasItem) {
-                DetailsContent(model, actions)
+                DetailsContent(model, actions, ambientColor, onLyrics)
             }
         }
     }
@@ -616,104 +592,98 @@ private fun Header(
     actions: PlayModeActions,
     onOptions: () -> Unit
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconAction(
+            icon = PlayModeIcons.ChevronDown,
+            description = stringResource(Res.string.ui_back),
+            tint = TextPrimary,
+            onClick = actions::close,
+            size = 44.dp,
+            iconSize = 25.dp
+        )
+        Column(
             Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .weight(1f)
+                .clickable(enabled = model.jamActive || model.radioActive) {
+                    if (model.jamActive) actions.openJamSheet() else actions.openSongRadioPage()
+                },
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            IconAction(
-                icon = PlayModeIcons.ChevronDown,
-                description = stringResource(Res.string.ui_back),
-                tint = TextPrimary,
-                onClick = actions::close,
-                size = 42.dp,
-                iconSize = 22.dp
-            )
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clickable(enabled = model.jamActive || model.radioActive) {
-                        if (model.jamActive) actions.openJamSheet() else actions.openSongRadioPage()
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                val headerLabel = when {
-                    model.jamActive && model.jamReconnecting -> stringResource(Res.string.ui_jam_reconnecting_header)
-                    model.jamActive -> stringResource(
-                        Res.string.ui_jam_live_header,
-                        model.jamParticipants.size.coerceAtLeast(1)
-                    )
-                    model.radioLoading -> stringResource(Res.string.ui_starting_radio)
-                    model.radioActive -> stringResource(Res.string.ui_playing_from_radio)
-                    model.queueTitle.isBlank() -> stringResource(Res.string.ui_now_playing)
-                    else -> stringResource(Res.string.ui_playing_from_queue)
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    if (model.jamActive) {
-                        Box(
-                            Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (model.jamReconnecting) Color(0xFFF59E0B) else Color(0xFF22C55E)
-                                )
-                        )
-                    } else if (model.radioActive || model.radioLoading) {
-                        Icon(
-                            PlayModeIcons.Radio,
-                            contentDescription = null,
-                            tint = TextPrimary.copy(alpha = 0.85f),
-                            modifier = Modifier.size(12.dp)
-                        )
-                    }
-                    Text(
-                        headerLabel,
-                        color = TextPrimary.copy(alpha = if (model.jamActive || model.radioActive) 0.86f else 0.68f),
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.6.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                }
-                val headerTitle = when {
-                    model.jamActive && model.jamRoomCode.isNotBlank() -> model.jamRoomCode
-                    model.radioActive && model.radioStationName.isNotBlank() -> model.radioStationName
-                    else -> model.queueTitle
-                }
-                if (headerTitle.isNotBlank()) {
-                    Text(
-                        headerTitle,
-                        color = TextPrimary,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                }
+            val headerLabel = when {
+                model.jamActive && model.jamReconnecting -> stringResource(Res.string.ui_jam_reconnecting_header)
+                model.jamActive -> stringResource(
+                    Res.string.ui_jam_live_header,
+                    model.jamParticipants.size.coerceAtLeast(1)
+                )
+                model.radioLoading -> stringResource(Res.string.ui_starting_radio)
+                model.radioActive -> stringResource(Res.string.ui_playing_from_radio)
+                model.queueTitle.isBlank() -> stringResource(Res.string.ui_now_playing)
+                else -> stringResource(Res.string.ui_playing_from_queue)
             }
-            IconAction(
-                icon = UiIcons.More,
-                description = stringResource(Res.string.ui_more_options),
-                tint = TextPrimary,
-                onClick = onOptions,
-                size = 42.dp,
-                iconSize = 20.dp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                if (model.jamActive) {
+                    Box(
+                        Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (model.jamReconnecting) Color(0xFFF59E0B) else SpotifyGreen
+                            )
+                    )
+                } else if (model.radioActive || model.radioLoading) {
+                    Icon(
+                        PlayModeIcons.Radio,
+                        contentDescription = null,
+                        tint = SpotifyGreen,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                Text(
+                    headerLabel.uppercase(),
+                    color = TextPrimary.copy(alpha = if (model.jamActive || model.radioActive) 0.90f else 0.72f),
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 1.1.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+            val headerTitle = when {
+                model.jamActive && model.jamRoomCode.isNotBlank() -> model.jamRoomCode
+                model.radioActive && model.radioStationName.isNotBlank() -> model.radioStationName
+                else -> model.queueTitle
+            }
+            if (headerTitle.isNotBlank()) {
+                Text(
+                    headerTitle,
+                    color = TextPrimary,
+                    fontSize = 13.5.sp,
+                    lineHeight = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
-        HorizontalDivider(
-            color = BorderHairline,
-            thickness = 0.75.dp,
-            modifier = Modifier.padding(horizontal = 20.dp)
+        IconAction(
+            icon = PlayModeIcons.MoreHoriz,
+            description = stringResource(Res.string.ui_more_options),
+            tint = TextPrimary,
+            onClick = onOptions,
+            size = 44.dp,
+            iconSize = 23.dp
         )
     }
 }
@@ -723,9 +693,9 @@ private fun Artwork(model: PlayModeUiModel, modifier: Modifier, cornerRadius: Dp
     val shape = RoundedCornerShape(cornerRadius)
     Box(
         modifier
+            .shadow(18.dp, shape, ambientColor = Color.Black.copy(alpha = 0.65f), spotColor = Color.Black.copy(alpha = 0.75f))
             .clip(shape)
             .background(Surface)
-            .border(1.dp, BorderSubtle, shape)
     ) {
         if (model.thumbnailUrl != null) {
             AsyncImage(
@@ -738,19 +708,19 @@ private fun Artwork(model: PlayModeUiModel, modifier: Modifier, cornerRadius: Dp
             Icon(
                 PlayModeIcons.Play,
                 contentDescription = null,
-                tint = TextPrimary.copy(alpha = 0.16f),
+                tint = TextPrimary.copy(alpha = 0.22f),
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(28.dp)
+                    .size(48.dp)
             )
         }
         if (model.buffering) {
             CircularProgressIndicator(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(24.dp),
+                    .size(30.dp),
                 color = TextPrimary,
-                strokeWidth = 2.dp
+                strokeWidth = 2.5.dp
             )
         }
     }
@@ -759,30 +729,31 @@ private fun Artwork(model: PlayModeUiModel, modifier: Modifier, cornerRadius: Dp
 @Composable
 private fun TrackMetadata(
     model: PlayModeUiModel,
+    actions: PlayModeActions,
     onSave: () -> Unit,
-    horizontalPadding: Dp,
-    showArtwork: Boolean = true
+    horizontalPadding: Dp
 ) {
-    val saveInteraction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (showArtwork) {
-            Artwork(model, Modifier.size(54.dp))
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clickable(enabled = model.channel?.url?.isNotBlank() == true) {
+                    actions.openChannel()
+                }
+        ) {
             Text(
                 model.title,
                 color = TextPrimary,
-                fontSize = 19.sp,
-                lineHeight = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.3).sp,
-                maxLines = 2,
+                fontSize = 22.sp,
+                lineHeight = 27.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (model.uploader.isNotBlank()) {
@@ -790,35 +761,33 @@ private fun TrackMetadata(
                 Text(
                     model.uploader,
                     color = Muted,
-                    fontSize = 13.5.sp,
-                    lineHeight = 18.sp,
+                    fontSize = 15.5.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier
-                .size(36.dp)
-                .pressScale(saveInteraction, pressedScale = 0.90f)
-                .clip(CircleShape)
-                .border(1.dp, BorderFocused, CircleShape)
-                .clickable(
-                    interactionSource = saveInteraction,
-                    indication = LocalIndication.current,
-                    onClickLabel = stringResource(Res.string.ui_save_to_playlist),
-                    onClick = onSave
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                UiIcons.Plus,
-                contentDescription = stringResource(Res.string.ui_save_to_playlist),
-                tint = TextPrimary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        Spacer(Modifier.width(8.dp))
+        IconAction(
+            icon = PlayModeIcons.Plus,
+            description = stringResource(Res.string.ui_save_to_playlist),
+            tint = TextPrimary.copy(alpha = 0.88f),
+            onClick = onSave,
+            size = 40.dp,
+            iconSize = 22.dp
+        )
+        IconAction(
+            icon = if (model.loved) PlayModeIcons.HeartFilled else PlayModeIcons.Heart,
+            description = stringResource(
+                if (model.loved) Res.string.ui_remove_from_loved else Res.string.ui_add_to_loved
+            ),
+            tint = if (model.loved) SpotifyGreen else TextPrimary,
+            onClick = actions::toggleLoved,
+            size = 42.dp,
+            iconSize = 25.dp
+        )
     }
 }
 
@@ -831,7 +800,14 @@ private fun Seek(
     topPadding: Dp
 ) {
     var scrubPositionMs by remember { mutableStateOf<Long?>(null) }
+    var showRemaining by rememberSaveable { mutableStateOf(true) }
     val shownPositionMs = scrubPositionMs ?: model.positionMs
+    val remainingSeconds = ((model.durationMs - shownPositionMs).coerceAtLeast(0L)) / 1000L
+    val rightLabel = if (showRemaining && model.durationMs > 0L) {
+        "-${Formats.duration(remainingSeconds)}"
+    } else {
+        Formats.duration(model.durationMs / 1000L)
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -850,17 +826,25 @@ private fun Seek(
         )
         Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
             Text(
-                Formats.duration(shownPositionMs / 1000),
+                Formats.duration(shownPositionMs / 1000L),
                 color = Muted,
-                fontSize = 11.sp,
-                lineHeight = 14.sp
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Medium
             )
             Spacer(Modifier.weight(1f))
             Text(
-                Formats.duration(model.durationMs / 1000),
+                rightLabel,
                 color = Muted,
-                fontSize = 11.sp,
-                lineHeight = 14.sp
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { showRemaining = !showRemaining }
             )
         }
     }
@@ -943,7 +927,7 @@ private fun PlayModeSeekBar(
             }
     ) {
         if (size.width <= 0f) return@Canvas
-        val trackHeight = if (draggingFraction != null) 3.5.dp.toPx() else 2.dp.toPx()
+        val trackHeight = if (draggingFraction != null) 4.5.dp.toPx() else 3.dp.toPx()
         val centerY = size.height / 2f
         val radius = trackHeight / 2f
         drawRoundRect(
@@ -954,17 +938,17 @@ private fun PlayModeSeekBar(
         )
         if (fraction > 0f) {
             drawRoundRect(
-                color = accent,
+                color = Color.White,
                 topLeft = Offset(0f, centerY - radius),
                 size = Size(size.width * fraction, trackHeight),
                 cornerRadius = CornerRadius(radius, radius)
             )
         }
-        val thumbRadius = if (draggingFraction != null) 6.dp.toPx() else 4.5.dp.toPx()
+        val thumbRadius = if (draggingFraction != null) 7.dp.toPx() else 5.5.dp.toPx()
         val minThumbX = thumbRadius.coerceAtMost(size.width / 2f)
         val maxThumbX = (size.width - thumbRadius).coerceAtLeast(minThumbX)
         drawCircle(
-            color = accent,
+            color = Color.White,
             radius = thumbRadius,
             center = Offset(
                 (size.width * fraction).coerceIn(minThumbX, maxThumbX),
@@ -985,14 +969,14 @@ private fun Controls(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalPadding)
-            .padding(top = 14.dp, bottom = 14.dp),
+            .padding(top = 12.dp, bottom = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         ControlButton(
-            icon = UiIcons.Shuffle,
+            icon = PlayModeIcons.Shuffle,
             description = stringResource(Res.string.ui_shuffle),
-            tint = if (model.shuffled) accent else Muted,
+            tint = if (model.shuffled) SpotifyGreen else TextPrimary.copy(alpha = 0.90f),
             active = model.shuffled,
             onClick = actions::toggleShuffle
         )
@@ -1001,8 +985,8 @@ private fun Controls(
             description = stringResource(Res.string.ui_previous),
             tint = TextPrimary,
             onClick = actions::previous,
-            size = 44.dp,
-            iconSize = 24.dp
+            size = 48.dp,
+            iconSize = 32.dp
         )
         PlayPauseButton(model, actions, accent)
         IconAction(
@@ -1010,8 +994,8 @@ private fun Controls(
             description = stringResource(Res.string.ui_next),
             tint = TextPrimary,
             onClick = actions::next,
-            size = 44.dp,
-            iconSize = 24.dp
+            size = 48.dp,
+            iconSize = 32.dp
         )
         ControlButton(
             icon = if (model.repeatMode == PlayModeRepeat.ONE) {
@@ -1026,7 +1010,7 @@ private fun Controls(
                     Res.string.ui_repeat
                 }
             ),
-            tint = if (model.repeatMode == PlayModeRepeat.OFF) Muted else accent,
+            tint = if (model.repeatMode == PlayModeRepeat.OFF) TextPrimary.copy(alpha = 0.90f) else SpotifyGreen,
             active = model.repeatMode != PlayModeRepeat.OFF,
             onClick = actions::cycleRepeat
         )
@@ -1050,10 +1034,10 @@ private fun PlayPauseButton(
 
     Box(
         Modifier
-            .size(56.dp)
+            .size(66.dp)
             .pressScale(interaction, pressedScale = 0.92f)
             .clip(CircleShape)
-            .background(accent)
+            .background(Color.White)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -1062,12 +1046,11 @@ private fun PlayPauseButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        val onAccentInk = org.cleanpipe.ui.theme.contrastInkFor(accent)
         if (model.buffering && !model.playing) {
             CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = onAccentInk,
-                strokeWidth = 2.dp
+                modifier = Modifier.size(26.dp),
+                color = Color.Black,
+                strokeWidth = 2.5.dp
             )
         } else {
             Icon(
@@ -1077,8 +1060,8 @@ private fun PlayPauseButton(
                     else -> PlayModeIcons.Play
                 },
                 contentDescription = description,
-                tint = onAccentInk,
-                modifier = Modifier.size(24.dp)
+                tint = Color.Black,
+                modifier = Modifier.size(30.dp)
             )
         }
     }
@@ -1096,7 +1079,7 @@ private fun ControlButton(
 
     Box(
         Modifier
-            .size(42.dp)
+            .size(44.dp)
             .pressScale(interaction, pressedScale = 0.90f)
             .clip(CircleShape)
             .clickable(
@@ -1112,15 +1095,15 @@ private fun ControlButton(
             contentDescription = description,
             tint = tint,
             modifier = Modifier
-                .size(20.dp)
+                .size(23.dp)
                 .offset(y = if (active) (-2).dp else 0.dp)
         )
         if (active) {
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 5.dp)
-                    .size(3.5.dp)
+                    .padding(bottom = 4.dp)
+                    .size(4.dp)
                     .clip(CircleShape)
                     .background(tint)
             )
@@ -1135,8 +1118,8 @@ private fun IconAction(
     tint: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 42.dp,
-    iconSize: Dp = 20.dp,
+    size: Dp = 44.dp,
+    iconSize: Dp = 22.dp,
     enabled: Boolean = true
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -1166,99 +1149,92 @@ private fun IconAction(
 
 @Composable
 private fun PlayerFooter(
+    model: PlayModeUiModel,
     actions: PlayModeActions,
     onQueue: () -> Unit,
     onLyrics: () -> Unit
 ) {
-    val lyricsInteraction = remember { MutableInteractionSource() }
-    Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(
-            color = BorderHairline,
-            thickness = 0.75.dp,
-            modifier = Modifier.padding(horizontal = 20.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconAction(
+            icon = PlayModeIcons.Cast,
+            description = stringResource(Res.string.ui_audio_output),
+            tint = TextPrimary.copy(alpha = 0.92f),
+            onClick = actions::openOutput,
+            size = 42.dp,
+            iconSize = 21.dp
         )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconAction(
-                icon = PlayModeIcons.Cast,
-                description = stringResource(Res.string.ui_audio_output),
-                tint = TextPrimary,
-                onClick = actions::openOutput,
-                size = 40.dp,
-                iconSize = 19.dp
-            )
-            Spacer(Modifier.width(4.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .pressScale(lyricsInteraction, pressedScale = 0.94f)
-                    .clip(CircleShape)
-                    .border(0.75.dp, BorderSubtle, CircleShape)
-                    .clickable(
-                        interactionSource = lyricsInteraction,
-                        indication = LocalIndication.current,
-                        onClickLabel = stringResource(Res.string.ui_lyrics),
-                        onClick = onLyrics
-                    )
-                    .padding(horizontal = 11.dp, vertical = 5.dp)
-            ) {
-                Text(
-                    stringResource(Res.string.ui_lyrics).uppercase(),
-                    color = TextPrimary.copy(alpha = 0.85f),
-                    fontSize = 10.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.9.sp
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            IconAction(
-                icon = UiIcons.Share,
-                description = stringResource(Res.string.ui_share),
-                tint = TextPrimary,
-                onClick = actions::share,
-                size = 40.dp,
-                iconSize = 19.dp
-            )
-            IconAction(
-                icon = PlayModeIcons.Queue,
-                description = stringResource(Res.string.ui_up_next),
-                tint = TextPrimary,
-                onClick = onQueue,
-                size = 40.dp,
-                iconSize = 19.dp
-            )
-        }
+        IconAction(
+            icon = PlayModeIcons.Jam,
+            description = stringResource(Res.string.ui_live_jam),
+            tint = if (model.jamActive) SpotifyGreen else TextPrimary.copy(alpha = 0.88f),
+            onClick = actions::openJamSheet,
+            size = 42.dp,
+            iconSize = 21.dp
+        )
+        Spacer(Modifier.weight(1f))
+        IconAction(
+            icon = PlayModeIcons.Lyrics,
+            description = stringResource(Res.string.ui_lyrics),
+            tint = TextPrimary.copy(alpha = 0.92f),
+            onClick = onLyrics,
+            size = 42.dp,
+            iconSize = 21.dp
+        )
+        IconAction(
+            icon = PlayModeIcons.Share,
+            description = stringResource(Res.string.ui_share),
+            tint = TextPrimary.copy(alpha = 0.92f),
+            onClick = actions::share,
+            size = 42.dp,
+            iconSize = 21.dp
+        )
+        IconAction(
+            icon = PlayModeIcons.Queue,
+            description = stringResource(Res.string.ui_up_next),
+            tint = TextPrimary.copy(alpha = 0.92f),
+            onClick = onQueue,
+            size = 42.dp,
+            iconSize = 22.dp
+        )
     }
 }
 
 @Composable
-private fun DetailsContent(model: PlayModeUiModel, actions: PlayModeActions) {
+private fun DetailsContent(
+    model: PlayModeUiModel,
+    actions: PlayModeActions,
+    ambientColor: Color,
+    onLyrics: () -> Unit
+) {
     Column(
         Modifier
             .fillMaxWidth()
             .background(DetailsBackground)
     ) {
-        HorizontalDivider(color = BorderHairline, thickness = 0.75.dp)
         Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+            SpotifyLyricsPreviewCard(
+                model = model,
+                actions = actions,
+                ambientColor = ambientColor,
+                onClick = onLyrics
+            )
+            Spacer(Modifier.height(14.dp))
             ChannelCard(model, actions)
             if (model.suggestionsLoading || model.suggestions.isNotEmpty()) {
-                HorizontalDivider(
-                    color = BorderHairline,
-                    thickness = 0.75.dp,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
-                )
+                Spacer(Modifier.height(22.dp))
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Text(
                         stringResource(Res.string.ui_more_like_this),
                         color = TextPrimary,
-                        fontSize = 15.5.sp,
-                        lineHeight = 20.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         stringResource(Res.string.ui_related_to_current_track),
@@ -1305,6 +1281,128 @@ private fun DetailsContent(model: PlayModeUiModel, actions: PlayModeActions) {
 }
 
 @Composable
+private fun SpotifyLyricsPreviewCard(
+    model: PlayModeUiModel,
+    actions: PlayModeActions,
+    ambientColor: Color,
+    onClick: () -> Unit
+) {
+    LaunchedEffect(model.trackUrl, model.hasItem, model.lyricsStatus) {
+        if (model.hasItem &&
+            model.trackUrl != null &&
+            model.lyricsStatus == PlayModeLyricsStatus.IDLE
+        ) {
+            actions.loadLyrics()
+        }
+    }
+    val cardColor = lerp(ambientColor, Color(0xFF282828), 0.18f)
+    val interaction = remember { MutableInteractionSource() }
+    val previewLines = remember(model.lyrics, model.positionMs, model.lyricsStatus) {
+        if (model.lyricsStatus != PlayModeLyricsStatus.READY || model.lyrics.isEmpty()) {
+            emptyList()
+        } else {
+            val synced = model.lyrics.firstOrNull()?.let { it.startMs >= 0L } == true
+            val startIdx = if (synced) {
+                model.lyrics.indexOfLast { it.startMs <= model.positionMs }.coerceAtLeast(0)
+            } else {
+                0
+            }
+            model.lyrics.drop(startIdx).filter { it.text.isNotBlank() }.take(4)
+        }
+    }
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
+            .pressScale(interaction, pressedScale = 0.985f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(cardColor)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClickLabel = stringResource(Res.string.ui_lyrics),
+                onClick = onClick
+            )
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                stringResource(Res.string.ui_lyrics),
+                color = TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.28f))
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
+            ) {
+                Icon(
+                    PlayModeIcons.Lyrics,
+                    contentDescription = null,
+                    tint = TextPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+                Icon(
+                    UiIcons.Chevron,
+                    contentDescription = null,
+                    tint = TextPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        when {
+            previewLines.isNotEmpty() -> {
+                previewLines.forEachIndexed { idx, line ->
+                    Text(
+                        text = line.text,
+                        color = if (idx == 0) Color.White else Color.White.copy(alpha = 0.65f),
+                        fontSize = 18.sp,
+                        lineHeight = 25.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(vertical = 3.dp)
+                    )
+                }
+            }
+            model.lyricsStatus == PlayModeLyricsStatus.LOADING -> {
+                Text(
+                    text = stringResource(Res.string.ui_lyrics_loading),
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            model.lyricsStatus == PlayModeLyricsStatus.INSTRUMENTAL -> {
+                Text(
+                    text = stringResource(Res.string.ui_lyrics_instrumental),
+                    color = Color.White.copy(alpha = 0.78f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            else -> {
+                Text(
+                    text = stringResource(Res.string.ui_lyrics_idle),
+                    color = Color.White.copy(alpha = 0.78f),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ChannelCard(model: PlayModeUiModel, actions: PlayModeActions) {
     val channel = model.channel
     val name = channel?.name?.ifBlank { model.uploader } ?: model.uploader
@@ -1317,8 +1415,7 @@ private fun ChannelCard(model: PlayModeUiModel, actions: PlayModeActions) {
             .fillMaxWidth()
             .clip(cardShape)
             .background(CardSurface)
-            .border(0.75.dp, BorderHairline, cardShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(
             stringResource(Res.string.ui_about_channel).uppercase(),
@@ -1382,7 +1479,7 @@ private fun ChannelCard(model: PlayModeUiModel, actions: PlayModeActions) {
                     Modifier
                         .pressScale(channelInteraction, pressedScale = 0.94f)
                         .clip(CircleShape)
-                        .border(0.75.dp, BorderSubtle, CircleShape)
+                        .background(Color.White.copy(alpha = 0.12f))
                         .clickable(
                             interactionSource = channelInteraction,
                             indication = LocalIndication.current,
@@ -1423,10 +1520,9 @@ private fun ChannelCard(model: PlayModeUiModel, actions: PlayModeActions) {
 private fun ChannelAvatar(url: String?, name: String) {
     Box(
         Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(CircleShape)
-            .background(Surface)
-            .border(0.75.dp, BorderSubtle, CircleShape),
+            .background(Surface),
         contentAlignment = Alignment.Center
     ) {
         if (url != null) {
@@ -1441,7 +1537,7 @@ private fun ChannelAvatar(url: String?, name: String) {
                 UiIcons.Person,
                 contentDescription = null,
                 tint = Muted,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -1469,7 +1565,6 @@ private fun SuggestionRow(suggestion: PlayModeSuggestion, actions: PlayModeActio
                 .height(46.dp)
                 .clip(thumbShape)
                 .background(Surface)
-                .border(0.75.dp, BorderHairline, thumbShape)
         ) {
             if (suggestion.thumbnailUrl != null) {
                 AsyncImage(
@@ -1482,8 +1577,8 @@ private fun SuggestionRow(suggestion: PlayModeSuggestion, actions: PlayModeActio
                 Icon(
                     PlayModeIcons.Play,
                     contentDescription = null,
-                    tint = Muted.copy(alpha = 0.5f),
-                    modifier = Modifier.align(Alignment.Center).size(20.dp)
+                    tint = Muted.copy(alpha = 0.6f),
+                    modifier = Modifier.align(Alignment.Center).size(22.dp)
                 )
             }
             if (suggestion.durationSeconds > 0) {
@@ -1506,7 +1601,7 @@ private fun SuggestionRow(suggestion: PlayModeSuggestion, actions: PlayModeActio
             Text(
                 suggestion.title,
                 color = TextPrimary,
-                fontSize = 13.5.sp,
+                fontSize = 14.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
@@ -1528,8 +1623,8 @@ private fun SuggestionRow(suggestion: PlayModeSuggestion, actions: PlayModeActio
         Icon(
             PlayModeIcons.Play,
             contentDescription = stringResource(Res.string.ui_play),
-            tint = Muted,
-            modifier = Modifier.size(18.dp)
+            tint = TextPrimary.copy(alpha = 0.85f),
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -1544,15 +1639,15 @@ private fun Empty(onOpenPlaylist: () -> Unit, modifier: Modifier = Modifier) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(56.dp)
+                .size(64.dp)
                 .clip(CircleShape)
-                .border(0.75.dp, BorderSubtle, CircleShape)
+                .background(Color.White.copy(alpha = 0.08f))
         ) {
             Icon(
                 PlayModeIcons.Queue,
                 contentDescription = null,
-                tint = TextPrimary.copy(alpha = 0.55f),
-                modifier = Modifier.size(24.dp)
+                tint = TextPrimary.copy(alpha = 0.82f),
+                modifier = Modifier.size(28.dp)
             )
         }
         Spacer(Modifier.height(14.dp))
@@ -1584,6 +1679,7 @@ private fun PlayModeSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     sheetGesturesEnabled: Boolean = true,
+    containerColor: Color = SheetBackground,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -1594,7 +1690,7 @@ private fun PlayModeSheet(
         modifier = modifier,
         sheetState = sheetState,
         sheetGesturesEnabled = sheetGesturesEnabled,
-        containerColor = SheetBackground,
+        containerColor = containerColor,
         contentColor = TextPrimary,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         dragHandle = {
@@ -1696,22 +1792,15 @@ private fun OptionsSheet(
             if (model.hasItem) {
                 SheetTrack(model)
                 OptionRow(
-                    icon = UiIcons.Share,
-                    label = stringResource(Res.string.ui_share),
-                    onClick = {
-                        onDismiss()
-                        actions.share()
-                    }
-                )
-                OptionRow(
                     icon = if (model.loved) PlayModeIcons.HeartFilled else PlayModeIcons.Heart,
+                    iconTint = if (model.loved) SpotifyGreen else TextPrimary,
                     label = stringResource(
                         if (model.loved) Res.string.ui_remove_from_loved else Res.string.ui_add_to_loved
                     ),
                     onClick = actions::toggleLoved
                 )
                 OptionRow(
-                    icon = UiIcons.Plus,
+                    icon = PlayModeIcons.Plus,
                     label = stringResource(Res.string.ui_add_to_playlist),
                     onClick = onSave
                 )
@@ -1721,6 +1810,14 @@ private fun OptionsSheet(
                     onClick = {
                         onDismiss()
                         actions.addCurrentToQueue()
+                    }
+                )
+                OptionRow(
+                    icon = PlayModeIcons.Share,
+                    label = stringResource(Res.string.ui_share),
+                    onClick = {
+                        onDismiss()
+                        actions.share()
                     }
                 )
                 OptionRow(
@@ -1825,18 +1922,18 @@ private fun SheetTrack(model: PlayModeUiModel) {
         source
     ).joinToString(" • ")
     val thumbShape = RoundedCornerShape(8.dp)
-    Row(
-        Modifier
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(top = 8.dp, bottom = 16.dp)
     ) {
         Box(
             Modifier
-                .size(48.dp)
+                .size(96.dp)
+                .shadow(14.dp, thumbShape, clip = false)
                 .clip(thumbShape)
                 .background(Surface)
-                .border(0.75.dp, BorderSubtle, thumbShape)
         ) {
             if (model.thumbnailUrl != null) {
                 AsyncImage(
@@ -1849,35 +1946,37 @@ private fun SheetTrack(model: PlayModeUiModel) {
                 Icon(
                     PlayModeIcons.Queue,
                     contentDescription = null,
-                    tint = Muted.copy(alpha = 0.4f),
+                    tint = Muted.copy(alpha = 0.45f),
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .size(18.dp)
+                        .size(28.dp)
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+        Spacer(Modifier.height(14.dp))
+        Text(
+            model.title,
+            color = TextPrimary,
+            fontSize = 18.sp,
+            lineHeight = 23.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
             Text(
-                model.title,
-                color = TextPrimary,
-                fontSize = 15.5.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                subtitle,
+                color = Muted,
+                fontSize = 13.5.sp,
+                lineHeight = 18.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp)
             )
-            if (subtitle.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    subtitle,
-                    color = Muted,
-                    fontSize = 12.5.sp,
-                    lineHeight = 17.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
     HorizontalDivider(color = BorderHairline, thickness = 0.75.dp, modifier = Modifier.padding(bottom = 8.dp))
@@ -1887,6 +1986,7 @@ private fun SheetTrack(model: PlayModeUiModel) {
 private fun OptionRow(
     icon: ImageVector,
     label: String,
+    iconTint: Color = TextPrimary.copy(alpha = 0.88f),
     value: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
@@ -1907,23 +2007,24 @@ private fun OptionRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 46.dp)
+            .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(8.dp))
             .then(clickModifier)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             icon,
             contentDescription = null,
-            tint = Muted,
-            modifier = Modifier.size(20.dp)
+            tint = iconTint,
+            modifier = Modifier.size(23.dp)
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             label,
             color = TextPrimary,
-            fontSize = 14.5.sp,
+            fontSize = 15.5.sp,
+            fontWeight = FontWeight.Medium,
             lineHeight = 20.sp,
             modifier = Modifier.weight(1f)
         )
@@ -1931,7 +2032,7 @@ private fun OptionRow(
             Text(
                 value,
                 color = Muted,
-                fontSize = 12.5.sp,
+                fontSize = 13.sp,
                 lineHeight = 16.sp
             )
         }
@@ -1999,9 +2100,7 @@ private fun SpeedSheet(
                     .clip(rowShape)
                     .then(
                         if (selected) {
-                            Modifier
-                                .background(accent.copy(alpha = 0.08f))
-                                .border(0.75.dp, accent.copy(alpha = 0.35f), rowShape)
+                            Modifier.background(SpotifyGreen.copy(alpha = 0.14f))
                         } else {
                             Modifier
                         }
@@ -2014,23 +2113,23 @@ private fun SpeedSheet(
                         actions.setPlaybackSpeed(speed)
                         onDismiss()
                     }
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     speedLabel(speed),
-                    color = if (selected) accent else TextPrimary,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (selected) SpotifyGreen else TextPrimary,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.weight(1f)
                 )
                 if (selected) {
                     Icon(
                         UiIcons.Check,
                         contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(18.dp)
+                        tint = SpotifyGreen,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -2046,6 +2145,7 @@ private fun LyricsSheet(
     model: PlayModeUiModel,
     actions: PlayModeActions,
     accent: Color,
+    ambientColor: Color,
     onDismiss: () -> Unit
 ) {
     LaunchedEffect(model.trackUrl, model.hasItem, model.lyricsStatus) {
@@ -2056,25 +2156,29 @@ private fun LyricsSheet(
             actions.loadLyrics()
         }
     }
-    PlayModeSheet(onDismiss) {
+    val lyricsBg = lerp(ambientColor, Color(0xFF141414), 0.24f)
+    PlayModeSheet(onDismiss = onDismiss, containerColor = lyricsBg) {
         Text(
             stringResource(Res.string.ui_lyrics),
-            color = TextPrimary,
-            fontSize = 18.sp,
-            lineHeight = 22.sp,
-            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            fontSize = 20.sp,
+            lineHeight = 24.sp,
+            fontWeight = FontWeight.ExtraBold,
             letterSpacing = (-0.3).sp
         )
         Spacer(Modifier.height(3.dp))
         Text(
-            model.title.ifBlank { stringResource(Res.string.ui_now_playing) },
-            color = Muted,
-            fontSize = 12.5.sp,
+            listOfNotNull(
+                model.title.takeIf { it.isNotBlank() },
+                model.uploader.takeIf { it.isNotBlank() }
+            ).joinToString(" • ").ifBlank { stringResource(Res.string.ui_now_playing) },
+            color = Color.White.copy(alpha = 0.72f),
+            fontSize = 13.sp,
             lineHeight = 17.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        HorizontalDivider(color = BorderHairline, thickness = 0.75.dp, modifier = Modifier.padding(vertical = 10.dp))
+        HorizontalDivider(color = Color.White.copy(alpha = 0.14f), thickness = 0.75.dp, modifier = Modifier.padding(vertical = 12.dp))
         when (model.lyricsStatus) {
             PlayModeLyricsStatus.IDLE -> LyricsMessage(
                 stringResource(Res.string.ui_lyrics_idle),
@@ -2086,14 +2190,14 @@ private fun LyricsSheet(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 28.dp)
+                        .padding(vertical = 36.dp)
                         .semantics { contentDescription = loadingDescription },
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = accent,
-                        strokeWidth = 2.dp
+                        modifier = Modifier.size(24.dp),
+                        color = Color.White,
+                        strokeWidth = 2.4.dp
                     )
                 }
             }
@@ -2114,7 +2218,7 @@ private fun LyricsSheet(
             )
             PlayModeLyricsStatus.READY -> LyricsList(model)
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
     }
 }
 
@@ -2123,26 +2227,27 @@ private fun LyricsMessage(text: String, accent: Color, onRetry: (() -> Unit)?) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 24.dp),
+            .padding(vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text,
-            color = Muted,
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
+            color = Color.White.copy(alpha = 0.80f),
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center
         )
         if (onRetry != null) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             TextButton(onClick = onRetry) {
-                Text(stringResource(Res.string.ui_retry), color = accent)
+                Text(stringResource(Res.string.ui_retry), color = accent, fontWeight = FontWeight.Bold)
             }
         }
     }
 }
 
-/** Lyrics follow playback when they are time-synced; the active line is highlighted. */
+/** Lyrics follow playback when they are time-synced; the active line pops in bold white Spotify style. */
 @Composable
 private fun LyricsList(model: PlayModeUiModel) {
     val lines = model.lyrics
@@ -2160,19 +2265,24 @@ private fun LyricsList(model: PlayModeUiModel) {
         state = listState,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = 480.dp)
+            .heightIn(max = 500.dp)
     ) {
         itemsIndexed(lines) { index, line ->
             val active = synced && index == currentIndex
+            val past = synced && currentIndex >= 0 && index < currentIndex
             Text(
                 line.text,
-                color = if (active) TextPrimary else Muted.copy(alpha = 0.72f),
-                fontSize = if (active) 16.5.sp else 15.sp,
-                lineHeight = 22.sp,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                color = when {
+                    active -> Color.White
+                    past -> Color.White.copy(alpha = 0.42f)
+                    else -> Color.White.copy(alpha = 0.72f)
+                },
+                fontSize = if (active) 21.sp else 19.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 5.dp)
+                    .padding(vertical = 7.dp)
             )
         }
     }
@@ -2225,26 +2335,25 @@ private fun QueueSheet(
                     modifier = Modifier
                         .pressScale(stopInteraction, pressedScale = 0.94f)
                         .clip(CircleShape)
-                        .background(accent.copy(alpha = 0.14f))
-                        .border(0.75.dp, accent.copy(alpha = 0.55f), CircleShape)
+                        .background(SpotifyGreen.copy(alpha = 0.16f))
                         .clickable(
                             interactionSource = stopInteraction,
                             indication = LocalIndication.current,
                             onClickLabel = stringResource(Res.string.ui_stop_radio)
                         ) { actions.stopRadio() }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Icon(
                         PlayModeIcons.Radio,
                         contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(13.dp)
+                        tint = SpotifyGreen,
+                        modifier = Modifier.size(14.dp)
                     )
                     Text(
                         stringResource(Res.string.ui_stop_radio),
-                        color = accent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        color = SpotifyGreen,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -2262,53 +2371,42 @@ private fun QueueSheet(
                 textAlign = TextAlign.Center
             )
         } else {
+            val currentItem = model.queue.getOrNull(model.queueIndex)
             LazyColumn(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 480.dp),
+                    .heightIn(max = 420.dp),
                 contentPadding = PaddingValues(bottom = 6.dp)
             ) {
-                itemsIndexed(model.queue) { index, item ->
-                    val current = index == model.queueIndex
-                    val rowShape = RoundedCornerShape(10.dp)
-                    val thumbShape = RoundedCornerShape(6.dp)
-                    val interaction = remember { MutableInteractionSource() }
-                    Column(Modifier.fillMaxWidth()) {
+                if (currentItem != null) {
+                    item(key = "queue_now_playing_header") {
+                        Text(
+                            stringResource(Res.string.ui_now_playing),
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
+                        )
+                    }
+                    item(key = "queue_now_playing_row") {
+                        val thumbShape = RoundedCornerShape(6.dp)
                         Row(
-                            Modifier
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
                                 .fillMaxWidth()
-                                .pressScale(interaction, pressedScale = 0.985f)
-                                .clip(rowShape)
-                                .then(
-                                    if (current) {
-                                        Modifier
-                                            .background(accent.copy(alpha = 0.08f))
-                                            .border(0.75.dp, accent.copy(alpha = 0.35f), rowShape)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .clickable(
-                                    interactionSource = interaction,
-                                    indication = LocalIndication.current,
-                                    onClickLabel = item.title
-                                ) {
-                                    actions.selectQueueItem(index)
-                                    onDismiss()
-                                }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .padding(horizontal = 8.dp, vertical = 8.dp)
                         ) {
                             Box(
                                 Modifier
-                                    .size(36.dp)
+                                    .size(44.dp)
                                     .clip(thumbShape)
                                     .background(Surface)
-                                    .border(0.75.dp, BorderHairline, thumbShape)
                             ) {
-                                if (item.thumbnailUrl != null) {
+                                if (currentItem.thumbnailUrl != null) {
                                     AsyncImage(
-                                        model = item.thumbnailUrl,
+                                        model = currentItem.thumbnailUrl,
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize()
@@ -2318,60 +2416,129 @@ private fun QueueSheet(
                                         PlayModeIcons.Queue,
                                         contentDescription = null,
                                         tint = Muted.copy(alpha = 0.4f),
-                                        modifier = Modifier
-                                            .align(Alignment.Center)
-                                            .size(16.dp)
+                                        modifier = Modifier.align(Alignment.Center).size(18.dp)
                                     )
                                 }
                             }
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    item.title,
-                                    color = if (current) accent else TextPrimary,
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 17.sp,
-                                    fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
+                                    currentItem.title,
+                                    color = SpotifyGreen,
+                                    fontSize = 14.5.sp,
+                                    lineHeight = 19.sp,
+                                    fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                if (item.uploader.isNotBlank()) {
+                                if (currentItem.uploader.isNotBlank()) {
                                     Spacer(Modifier.height(2.dp))
                                     Text(
-                                        item.uploader,
+                                        currentItem.uploader,
                                         color = Muted,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp,
+                                        fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
-                            if (item.durationSeconds > 0) {
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    Formats.duration(item.durationSeconds),
-                                    color = Muted,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            stringResource(Res.string.ui_up_next),
+                            color = TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+                    }
+                }
+                itemsIndexed(model.queue) { index, item ->
+                    if (index == model.queueIndex) return@itemsIndexed
+                    val rowShape = RoundedCornerShape(10.dp)
+                    val thumbShape = RoundedCornerShape(6.dp)
+                    val interaction = remember { MutableInteractionSource() }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .pressScale(interaction, pressedScale = 0.985f)
+                            .clip(rowShape)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = LocalIndication.current,
+                                onClickLabel = item.title
+                            ) {
+                                actions.selectQueueItem(index)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 4.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .clip(thumbShape)
+                                .background(Surface)
+                        ) {
+                            if (item.thumbnailUrl != null) {
+                                AsyncImage(
+                                    model = item.thumbnailUrl,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Icon(
+                                    PlayModeIcons.Queue,
+                                    contentDescription = null,
+                                    tint = Muted.copy(alpha = 0.4f),
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .size(16.dp)
                                 )
                             }
-                            IconAction(
-                                icon = UiIcons.Remove,
-                                description = removeLabel,
-                                tint = Muted,
-                                onClick = { actions.removeQueueItem(index) },
-                                size = 34.dp,
-                                iconSize = 17.dp
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                item.title,
+                                color = TextPrimary,
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (item.uploader.isNotBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    item.uploader,
+                                    color = Muted,
+                                    fontSize = 12.sp,
+                                    lineHeight = 15.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (item.durationSeconds > 0) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                Formats.duration(item.durationSeconds),
+                                color = Muted,
+                                fontSize = 11.5.sp,
+                                lineHeight = 14.sp
                             )
                         }
-                        if (index < model.queue.lastIndex && !current) {
-                            HorizontalDivider(
-                                color = BorderHairline,
-                                thickness = 0.5.dp,
-                                modifier = Modifier.padding(start = 54.dp, end = 8.dp)
-                            )
-                        }
+                        IconAction(
+                            icon = UiIcons.Remove,
+                            description = removeLabel,
+                            tint = Muted,
+                            onClick = { actions.removeQueueItem(index) },
+                            size = 34.dp,
+                            iconSize = 17.dp
+                        )
                     }
                 }
                 if (model.radioActive) {
@@ -2399,6 +2566,8 @@ private fun QueueSheet(
                     }
                 }
             }
+            HorizontalDivider(color = BorderHairline, thickness = 0.75.dp, modifier = Modifier.padding(top = 6.dp))
+            Controls(model = model, actions = actions, accent = accent, horizontalPadding = 6.dp)
         }
     }
 }

@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -186,8 +185,7 @@ fun PlayModeJamPage(
                         modifier = Modifier
                             .padding(end = 10.dp)
                             .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.28f))
-                            .border(0.75.dp, JamBorderHairline, CircleShape)
+                            .background(Color.Black.copy(alpha = 0.32f))
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     ) {
                         Box(
@@ -285,8 +283,7 @@ private fun SetupJamContent(
             modifier = Modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(JamLiveGreen.copy(alpha = 0.16f))
-                .border(0.75.dp, JamLiveGreen.copy(alpha = 0.45f), CircleShape)
+                .background(JamLiveGreen.copy(alpha = 0.18f))
         ) {
             Icon(
                 PlayModeIcons.Jam,
@@ -319,7 +316,6 @@ private fun SetupJamContent(
             .fillMaxWidth()
             .clip(CircleShape)
             .background(JamCardBg)
-            .border(0.75.dp, JamBorderHairline, CircleShape)
             .padding(4.dp)
     ) {
         JamModeTab(
@@ -395,7 +391,6 @@ private fun SetupJamContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(JamCardBg)
-                .border(0.75.dp, JamBorderHairline, RoundedCornerShape(12.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Text(
@@ -527,7 +522,6 @@ private fun ActiveJamContent(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(JamCardBg)
-            .border(0.75.dp, JamBorderSubtle, RoundedCornerShape(16.dp))
             .padding(18.dp)
     ) {
         Row(
@@ -561,8 +555,7 @@ private fun ActiveJamContent(
                 modifier = Modifier
                     .pressScale(copyInteraction, pressedScale = 0.94f)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.1f))
-                    .border(0.75.dp, JamBorderSubtle, CircleShape)
+                    .background(Color.White.copy(alpha = 0.12f))
                     .clickable(
                         interactionSource = copyInteraction,
                         indication = LocalIndication.current,
@@ -689,7 +682,6 @@ private fun ActiveJamContent(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(JamCardBg)
-                .border(0.75.dp, JamBorderHairline, RoundedCornerShape(12.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             Text(
@@ -724,7 +716,6 @@ private fun ActiveJamContent(
             .pressScale(leaveInteraction, pressedScale = 0.96f)
             .clip(CircleShape)
             .background(JamErrorBg)
-            .border(0.75.dp, JamErrorText.copy(alpha = 0.38f), CircleShape)
             .clickable(
                 interactionSource = leaveInteraction,
                 indication = LocalIndication.current,
@@ -779,8 +770,7 @@ private fun JamBadge(text: String, color: Color) {
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .background(color.copy(alpha = 0.16f))
-            .border(0.6.dp, color.copy(alpha = 0.45f), CircleShape)
+            .background(color.copy(alpha = 0.18f))
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(
@@ -809,7 +799,6 @@ private fun JamMiniNowPlayingBar(
             .fillMaxWidth()
             .clip(shape)
             .background(JamMiniBarBg)
-            .border(0.75.dp, JamBorderHairline, shape)
             .clickable(
                 interactionSource = barInteraction,
                 indication = LocalIndication.current,
